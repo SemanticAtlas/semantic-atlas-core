@@ -1,0 +1,55 @@
+{
+	"name": "@semanticatlas/core",
+	"version": "0.1.0",
+	"description": "Semantic Atlas core: layered note graph, hybrid search, local embeddings, Leiden clustering, projections, force physics and rendering, with no dependency on any notes application.",
+	"type": "module",
+	"license": "MIT",
+	"author": "Sébastien Celles (https://github.com/s-celles)",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/SemanticAtlas/semantic-atlas-core.git"
+	},
+	"engines": {
+		"node": ">=22.12"
+	},
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"LICENSE",
+		"README.md",
+		"CHANGELOG.md"
+	],
+	"scripts": {
+		"build": "tsc -p tsconfig.build.json",
+		"typecheck": "tsc --noEmit",
+		"lint": "eslint .",
+		"test": "vitest run",
+		"test:watch": "vitest",
+		"docs:llms": "node scripts/build-llms.mjs",
+		"prepack": "npm run build"
+	},
+	"keywords": [
+		"knowledge-graph",
+		"embeddings",
+		"semantic-search",
+		"leiden",
+		"graph-layout"
+	],
+	"devDependencies": {
+		"@eslint/js": "9.39.5",
+		"@types/node": "22.20.7",
+		"eslint": "9.39.5",
+		"eslint-plugin-obsidianmd": "0.6.0",
+		"fast-check": "4.11.0",
+		"globals": "17.14.0",
+		"typescript": "6.0.3",
+		"typescript-eslint": "8.74.0",
+		"vitest": "5.1.2"
+	}
+}

@@ -1,0 +1,112 @@
+<!-- README.md -->
+
+# Semantic Atlas core
+
+`@semanticatlas/core` is the application-independent core of [Semantic Atlas](https://github.com/SemanticAtlas): it maps a set of linked Markdown notes by meaning.
+
+It has no dependency on any notes application or UI framework. Each application provides an adapter that reads its notes and hands the core plain data (see [the input contract](docs/ARCHITECTURE.md#input-contract)). It is used by:
+
+- [semantic-atlas](https://github.com/SemanticAtlas/semantic-atlas), the Obsidian plugin;
+- [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
+
+> **Status: early development, not published on npm yet.** Available today: the input contract, the explicit-link layers of the note graph in CSR form, and a seeded random generator. Planned modules (search, embeddings, clustering, projections, physics, rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
+
+## Principles
+
+- **Local first.** No network access, except the optional download of an embedding model's weights, done by the host application after the user's explicit consent.
+- **Runs everywhere a browser runs**: no Node.js built-ins, no `eval` (strict CSP), no regex lookbehind (iOS before 16.4). Heavy work runs in Web Workers.
+- **Reproducible.** Every random step takes an explicit seed.
+- **Honest measures.** Every measure has an entry in [docs/METRICS.md](docs/METRICS.md) with its validity limits.
+
+## Usage
+
+```ts
+import { buildLinkGraph, createRng } from '@semanticatlas/core';
+
+const graph = buildLinkGraph(['a.md', 'b.md'], [{ from: 'a.md', to: 'b.md', kind: 'link', count: 2 }]);
+graph.layers.link; // CSR matrix: offsets, targets, weights
+```
+
+## Development
+
+Requires Node.js 22.12 or later and [just](https://github.com/casey/just).
+
+```sh
+just install
+just check   # lint, types, tests, build, llms.txt
+```
+
+The `spikes/` folder holds time-boxed experiments (sources and reports only); it is not part of the package.
+
+## License
+
+[MIT](LICENSE) © Sébastien Celles.
+
+
+<!-- CHANGELOG.md -->
+
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Neutral input contract (`NoteInput`, `EdgeInput`) between application adapters and the core.
+- Explicit-link layers of the note graph (`buildLinkGraph`): one directed CSR layer per edge kind (link, embed, property), duplicates merged by summing counts, unresolved targets kept apart; `transpose`, `symmetrize`, `totalWeight`, `csrFromTriplets`.
+- Seeded random generator `createRng` (xoshiro128** seeded with splitmix32): integers without modulo bias, floats in [0, 1), shuffle, saved state.
+- Spike S1 inputs: pinned model manifest, test sentences and a reference embedding script.
+
+
+<!-- docs/ARCHITECTURE.md -->
+
+# Architecture
+
+## Modules (current)
+
+| Path | Role |
+|---|---|
+| `src/model/contract.ts` | Input contract between application adapters and the core |
+| `src/model/graph.ts` | Explicit-link layers in compressed sparse row (CSR) form |
+| `src/rng/xoshiro.ts` | Seeded pseudo-random numbers |
+
+The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md#42-modules).
+
+## Input contract
+
+An application adapter reads the notes with its own tools and gives the core:
+
+- `NoteInput`: id (normalised path), title, aliases, folder, tags, dates (absent when unknown, never 0) with their source, optional front-matter id, properties, raw text without front matter, sections (with headings, block ids) and link spans (to replace link syntax by the displayed text).
+- `EdgeInput`: from, to, kind (`link`, `embed`, `property`, `unresolved`), syntax (`wiki` or `markdown`), target type, anchor (heading or block), occurrence count (≥ 1), and optional contexts.
+
+Resolving link targets (aliases, ambiguous names, nearest folder) is the adapter's job. The core only receives resolved edges, plus the targets that could not be resolved.
+
+## Link graph
+
+`buildLinkGraph(nodeIds, edges)` returns:
+
+- `nodeIds` and `indexOf(id)`: node indices follow the given order;
+- `layers.link`, `layers.embed`, `layers.property`: directed CSR matrices. In row `i`, targets are sorted increasingly with no duplicates, and weights are summed occurrence counts;
+- `unresolved`: targets outside the node set (including every `unresolved` edge), summed per (source, target);
+- `ignoredEdges`: edges whose source is not a node.
+
+It throws on duplicate node ids and on counts that are not positive integers.
+
+A `CsrMatrix` is `{ n, offsets: Uint32Array(n + 1), targets: Uint32Array, weights: Float32Array }`. `symmetrize` gives the undirected matrix w(i, j) = w_ij + w_ji without self-loops. Building costs O(m log m) for m edges.
+
+## Random numbers
+
+`createRng(seed)` seeds xoshiro128** 1.1 (Blackman and Vigna) with splitmix32. `int(n)` uses rejection sampling, so it has no modulo bias. `state()` and `rngFromState()` resume a sequence exactly. The output matches the reference C implementation (tested).
+
+
+<!-- docs/METRICS.md -->
+
+# Metrics
+
+Every measure computed by the core has an entry here: definition, layer used, complexity, validity limit and reference. A measure without an entry must not be displayed by an application.
+
+No measure is implemented yet.

@@ -1,0 +1,10 @@
+# Semantic Atlas core
+
+> @semanticatlas/core: the application-independent core of Semantic Atlas (layered note graph, hybrid search, local embeddings, clustering, projections, force physics and rendering), shared by the Obsidian plugin and by progressive-web-office.
+
+## Documentation
+
+- [Semantic Atlas core](https://github.com/SemanticAtlas/semantic-atlas-core/blob/main/README.md): `@semanticatlas/core` is the application-independent core of [Semantic Atlas](https://github.com/SemanticAtlas): it maps a set of linked Markdown notes by meaning.
+- [Changelog](https://github.com/SemanticAtlas/semantic-atlas-core/blob/main/CHANGELOG.md): All notable changes to this project are documented in this file.
+- [Architecture](https://github.com/SemanticAtlas/semantic-atlas-core/blob/main/docs/ARCHITECTURE.md): The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md#42-modules).
+- [Metrics](https://github.com/SemanticAtlas/semantic-atlas-core/blob/main/docs/METRICS.md): Every measure computed by the core has an entry here: definition, layer used, complexity, validity limit and reference. A measure without an entry must not be displayed by an application.
