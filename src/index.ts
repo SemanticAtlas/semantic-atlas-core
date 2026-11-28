@@ -10,6 +10,8 @@ export * from './search/bm25.js';
 export * from './embed/client.js';
 export * from './analysis/naming.js';
 export * from './analysis/matching.js';
+export * from './analysis/axes.js';
+export * from './analysis/temporal.js';
 export type * from './embed/protocol.js';
 export type { EmbeddedNote, SessionConfig } from './embed/session.js';
 export * from './relations/neighbourhood.js';

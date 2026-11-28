@@ -33,3 +33,35 @@ Every measure computed by the core has an entry here: definition, layer used, co
 - **Complexity**: O(new clusters × previous clusters × members) at worst.
 - **Validity**: when a cluster splits or merges, only one side keeps the identifier and name, by design.
 - **Reference**: Jaccard (1912).
+
+## Interest axes: score, relevance, nearest axis, centiles
+
+- **Definition**: the score of a note on an axis is the cosine between the note vector and the axis vector. An axis vector is the embedded description, or the normalised mean of example notes. Relevance is the best score; the nearest axis is the one that gives it. Each score is also given as a centile among the vault's notes on that axis, and the relevance as a centile among relevances.
+- **Input**: note vectors (semantic layer).
+- **Complexity**: notes × axes × dimensions.
+- **Validity**: compare centiles, not raw cosines. An axis described by one short phrase is a coarse probe. The "nearest axis" of a note far from every axis is meaningless: show its relevance centile beside it.
+- **Reference**: cosine similarity of sentence embeddings (Reimers and Gurevych, 2019).
+
+## Recent activity
+
+- **Definition**: share of a note's semantic neighbours modified (or dated) within the last N days, among its dated neighbours.
+- **Input**: kNN neighbours (semantic layer), modification dates.
+- **Complexity**: O(k) per note.
+- **Validity**: undefined below a minimum number of dated neighbours (never 0). A modification date may reflect a bulk edit or a sync rather than real work.
+- **Reference**: —
+
+## Precursor
+
+- **Definition**: observed share of a note's dated neighbours dated after it, minus the share expected by chance (the share of the vault's other dated notes dated after it). A positive excess means the note came before its neighbourhood.
+- **Input**: kNN neighbours, note dates (property, creation or modification, as configured).
+- **Complexity**: O(k) per note plus a scan of the sorted vault dates.
+- **Validity**: undefined for an undated note or below a minimum number of dated neighbours. Creation dates change when files are copied: prefer a date property.
+- **Reference**: —
+
+## Cluster growth
+
+- **Definition**: number of notes per cluster and per period (year, quarter or month), over every period from the first to the last dated note. Undated notes are counted apart.
+- **Input**: cluster assignment, note dates.
+- **Complexity**: linear.
+- **Validity**: depends on the date chosen. Notes imported in bulk show up as a spike.
+- **Reference**: —
