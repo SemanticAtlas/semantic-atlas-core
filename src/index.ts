@@ -27,3 +27,4 @@ export { drawGraph, nodeRadius, type GraphScene } from './render/canvas2d.js';
 export * from './links/suggest.js';
 export * from './explorer/encode.js';
 export * from './explorer/drift.js';
+export * from './explorer/view.js';

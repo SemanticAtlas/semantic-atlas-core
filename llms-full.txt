@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Suggested links (`suggestLinks`, see `docs/LINKS.md`): unlinked kNN pairs ranked by cosine, optionally combined with Adamic-Adar on the explicit links and shared tags, each with its reasons (common neighbours, shared tags, two links apart); near duplicates and pairs judged by the user are left out.
 - `evaluateLinkScores`: masks 20 % of the links, tunes the weights on half of them and measures on the other half (AUC against random pairs, precision at 50); the combination is kept only if it beats the cosine alone by 0.02 of AUC without losing precision. `auc` (Mann-Whitney).
 - Spike S4 (`spikes/s4-links`): real Wikipedia links between the S2 documents; cosine AUC 0.865, combined 0.886 to 0.894.
+- `ExplorerView` (see `docs/EXPLORER.md`): notes placed by meaning with host-chosen colours and sizes, links by kind and suggested links (dashed), interactive legend (hover highlights, press isolates) or colour scale, cluster names, drift path and camera follow, animated change of layout (not with reduced motion), filter by title, keyboard navigation, selection callback.
 - Explorer encodings: `categoricalColours`, `numericColours` (viridis by rank, missing values grey), `sizes`; `driftStep` (walk to the most similar note not visited yet).
 
 ## [0.5.1] - 2026-11-28
@@ -258,6 +259,47 @@ A `CsrMatrix` is `{ n, offsets: Uint32Array(n + 1), targets: Uint32Array, weight
 ## Engine
 
 All numerical work is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine), loaded by `createAtlas(engineWasm)` from bytes the host provides. The core maps note ids to indices and passes typed arrays to the engine. The engine's seeded generator (xoshiro128**) is reachable through `atlas.randomSequence(seed, length)`.
+
+
+<!-- docs/EXPLORER.md -->
+
+# Explorer
+
+`ExplorerView` draws every note placed by meaning, with the variables, links and paths the host chooses. It knows nothing of where the positions come from (a projection, the force simulation) nor of what the colours mean: the host computes them with the encodings below. Canvas 2D, no dependency.
+
+```ts
+const view = new ExplorerView(container, {
+	labels: { canvas, legend, shown, selected },   // translated strings
+	onSelect: (id) => showCard(id),                 // null when cleared
+	onOpen: (id) => openNote(id),
+	maxEdges: 3000,
+});
+view.setData({ nodes, edges, legend, areas });
+view.setPositions(xs, ys);          // animated change of layout (not with reduced motion)
+view.setEdgeKinds(['link', 'suggested']);
+view.setFilter('jazz');             // title words, accents and case ignored
+view.highlight(indices);            // dims the other notes
+view.setPath(ids);                  // drift path
+view.follow(id);                    // selects and centres
+view.fitAll();
+```
+
+- **Nodes**: `{ id, label, x, y, colour, size }`, size from 0 to 1.
+- **Edges**: `{ a, b, kind }`, kind `link`, `embed`, `property` or `suggested` (dashed, accent colour). Above `maxEdges`, only the edges of the hovered or selected note are drawn.
+- **Legend**: categories (`categoricalColours(...).legend`: hovering an entry highlights its notes, pressing it shows them alone) or a scale (`numericColours`: minimum, colours, maximum and the colour of missing values).
+- **Areas**: names drawn at the centre of their visible members (clusters); overlapping names are skipped.
+- **Keyboard**: arrows move the view, + and − zoom, 0 shows everything, N and P select the next and previous note (announced in the status line), Enter opens it, Escape clears the selection.
+- **Theme**: the `--sa-*` custom properties, as for the other views; `refreshTheme()` after a theme change. `EXPLORER_CSS` gives default styles; a host with its own stylesheet may copy and adapt them.
+
+## Encodings
+
+- `categoricalColours(values, { max, colourOf, otherLabel, missingLabel })`: the 17 most frequent values get a colour of the palette (or the colour given by `colourOf`, for example a cluster's), the others "other", missing values grey.
+- `numericColours(values)`: viridis by rank; missing values (NaN) grey and counted apart.
+- `sizes(values)`: 0 to 1 by rank; `null` gives a fixed size.
+
+## Drift
+
+`driftStep(current, knn, visited)` gives the next step of a walk to the most similar note not visited yet (or, when every neighbour was visited, the best neighbour of a neighbour), with its similarity, or `null` when nothing new is reachable. The host runs the timer and calls `follow`.
 
 
 <!-- docs/INDEXING.md -->
