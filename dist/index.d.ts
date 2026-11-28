@@ -39,4 +39,5 @@ export * from './space/view.js';
 export * from './render/pack.js';
 export * from './analysis/links.js';
 export * from './semantic/index.js';
+export * from './search/centring.js';
 //# sourceMappingURL=index.d.ts.map

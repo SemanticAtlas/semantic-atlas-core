@@ -23,6 +23,8 @@ export interface NoteRecord {
     title: string;
     vector: Float32Array;
     chunks: ChunkRecord[];
+    /** Language guessed from the note's common words (for per-language centring); absent in older records. */
+    lang?: 'fr' | 'en' | null;
 }
 /** What is kept of the last analysis: enough to keep identifiers, names and the map stable. */
 export interface AnalysisSnapshot {

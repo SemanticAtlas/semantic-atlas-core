@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-28
+
+### Added
+
+- Per-language centring (decision D14): `detectLanguage` (French and English common words) and `LanguageCentring` (running means per language). `SemanticIndex` centres note, passage, query and axis vectors by language by default (`centring: 'none'` to turn it off); stored vectors stay raw and records keep their language (`NoteRecord.lang`). On the S2 bench, topic purity 0.686 → 0.705 for granite.
+
 ## [0.14.0] - 2026-11-28
 
 ### Added
@@ -183,7 +189,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.12.0...v0.13.0

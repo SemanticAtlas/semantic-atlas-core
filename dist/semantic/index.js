@@ -11,6 +11,7 @@ import { TextIndex } from '../search/bm25.js';
 import { reciprocalRankFusion } from '../search/fusion.js';
 import { VectorIndex } from '../search/vectors.js';
 import { INDEX_FORMAT_VERSION } from '../store/idb.js';
+import { LanguageCentring, detectLanguage } from '../search/centring.js';
 export const DEFAULT_SEMANTIC_SETTINGS = Object.freeze({ titleWeight: 0.2, maxChunkTokens: 256, overlapTokens: 32, minTokens: 8, includeCode: false });
 /** The passage settings as the embedding session expects them. */
 export function chunkSettings(s) {
@@ -24,26 +25,38 @@ export class SemanticIndex {
     store;
     spec;
     settingsKey;
+    /** Centred vectors (rebuilt from the raw records when the language means change). */
     notes;
     passages;
+    centredChunks = new Map();
+    centredVersion = -1;
+    dirty = true;
+    /** Raw records, as stored. */
+    records = new Map();
+    centring;
     words = new TextIndex();
     chunks = new Map();
     hashes = new Map();
     /** Sorted similarities of random pairs, and the index size they were drawn for. */
     baseline = null;
-    constructor(embedder, store, spec, settingsKey) {
+    constructor(embedder, store, spec, settingsKey, centring) {
         this.embedder = embedder;
         this.store = store;
         this.spec = spec;
         this.settingsKey = settingsKey;
         this.notes = new VectorIndex(spec.dims);
         this.passages = new VectorIndex(spec.dims);
+        this.centring = centring === 'language' ? new LanguageCentring(spec.dims) : null;
     }
     /** Opens the index of a store: its vectors are read back, or it is emptied if built otherwise. */
+    /**
+     * `centring` (default 'language'): vectors are centred on the mean of the notes of their
+     * language (decision D14), so that neighbours and clusters follow topics across languages.
+     */
     static async open(options) {
         const s = { ...DEFAULT_SEMANTIC_SETTINGS, ...options.settings };
         const key = JSON.stringify([options.spec.assets.weights.sha256, s.titleWeight, s.maxChunkTokens, s.overlapTokens, s.minTokens, s.includeCode]);
-        const index = new SemanticIndex(options.embedder, options.store, options.spec, key);
+        const index = new SemanticIndex(options.embedder, options.store, options.spec, key, options.centring ?? 'language');
         const meta = await options.store.meta();
         if (!meta || meta.formatVersion !== INDEX_FORMAT_VERSION || meta.modelId !== options.spec.id || meta.settingsHash !== key) {
             await options.store.clear();
@@ -54,29 +67,58 @@ export class SemanticIndex {
         return index;
     }
     get size() {
-        return this.notes.size;
+        return this.records.size;
     }
     has(id) {
-        return this.notes.has(id);
+        return this.records.has(id);
     }
     remember(r, text) {
         this.forget(r.id);
-        this.notes.set(r.id, r.vector);
-        r.chunks.forEach((c, i) => {
-            this.passages.set(`${r.id}${SEP}${i}`, c.vector);
-        });
+        const lang = text !== null ? detectLanguage(`${r.title} ${text}`) : (r.lang ?? null);
+        const record = { ...r, lang };
+        this.records.set(r.id, record);
+        this.centring?.add(r.id, r.vector, lang);
         this.chunks.set(r.id, r.chunks);
         this.hashes.set(r.id, r.hash);
         if (text !== null)
             this.words.set(r.id, r.title, cleanMarkdown(text));
+        this.dirty = true;
     }
     forget(id) {
-        this.notes.delete(id);
-        for (let i = 0; i < (this.chunks.get(id)?.length ?? 0); i++)
-            this.passages.delete(`${id}${SEP}${i}`);
+        if (!this.records.has(id))
+            return;
+        this.records.delete(id);
+        this.centring?.remove(id);
         this.chunks.delete(id);
         this.hashes.delete(id);
         this.words.delete(id);
+        this.dirty = true;
+    }
+    /** Centres a vector for its language (or leaves it raw without centring). */
+    centre(vector, lang) {
+        return this.centring ? this.centring.centre(vector, lang) : vector;
+    }
+    /** Rebuilds the centred indexes when notes or language means changed since the last query. */
+    ensure() {
+        const version = this.centring?.version ?? 0;
+        if (!this.dirty && version === this.centredVersion)
+            return;
+        const dims = this.spec.dims;
+        this.notes = new VectorIndex(dims);
+        this.passages = new VectorIndex(dims);
+        this.centredChunks = new Map();
+        for (const r of this.records.values()) {
+            const lang = r.lang ?? null;
+            this.notes.set(r.id, this.centre(r.vector, lang));
+            const cs = r.chunks.map((c) => this.centre(c.vector, lang));
+            cs.forEach((v, i) => {
+                this.passages.set(`${r.id}${SEP}${i}`, v);
+            });
+            this.centredChunks.set(r.id, cs);
+        }
+        this.dirty = false;
+        this.centredVersion = version;
+        this.baseline = null;
     }
     hash(note) {
         return sha256Hex(new TextEncoder().encode(`${this.settingsKey}${SEP}${note.id}${SEP}${note.title}${SEP}${note.text}`));
@@ -89,14 +131,24 @@ export class SemanticIndex {
     async update(notes, options = {}) {
         const changed = [];
         const hashes = new Map();
+        const relabelled = [];
         for (const n of notes) {
             const h = await this.hash(n);
             hashes.set(n.id, h);
-            if (this.hashes.get(n.id) === h)
+            if (this.hashes.get(n.id) === h) {
                 this.words.set(n.id, n.title, cleanMarkdown(n.text));
+                // Records written before the language was kept: guess it now, and keep it.
+                const r = this.records.get(n.id);
+                if (r && r.lang === null && detectLanguage(`${n.title} ${n.text}`) !== null) {
+                    this.remember(r, n.text);
+                    relabelled.push(this.records.get(n.id));
+                }
+            }
             else
                 changed.push(n);
         }
+        if (relabelled.length > 0)
+            await this.store.putNotes(relabelled);
         const batch = Math.max(1, options.batch ?? 4);
         let done = 0;
         for (let i = 0; i < changed.length; i += batch) {
@@ -108,7 +160,7 @@ export class SemanticIndex {
             await this.embedder.embedNotes(part, (e) => {
                 const n = texts.get(e.id);
                 if (n)
-                    records.push({ id: e.id, hash: hashes.get(e.id), title: n.title, vector: e.vector, chunks: e.chunks });
+                    records.push({ id: e.id, hash: hashes.get(e.id), title: n.title, vector: e.vector, chunks: e.chunks, lang: detectLanguage(`${n.title} ${n.text}`) });
             });
             await this.store.putNotes(records);
             for (const r of records)
@@ -124,18 +176,22 @@ export class SemanticIndex {
             this.forget(id);
     }
     bestPassage(id, query) {
+        const chunks = this.chunks.get(id) ?? [];
+        const vectors = this.centredChunks.get(id) ?? [];
         let best = null;
         let bestScore = -Infinity;
-        for (const c of this.chunks.get(id) ?? []) {
+        chunks.forEach((c, k) => {
+            const v = vectors[k] ?? c.vector;
             let s = 0;
             for (let i = 0; i < query.length; i++)
-                s += query[i] * c.vector[i];
+                s += query[i] * v[i];
             if (s > bestScore) {
                 bestScore = s;
                 best = c;
             }
-        }
-        return best ? { start: best.start, end: best.end, headings: best.headings } : null;
+        });
+        const b = best;
+        return b ? { start: b.start, end: b.end, headings: b.headings } : null;
     }
     /** Similarities of random pairs of notes, sorted; drawn again when the index grew or shrank by 10 %. */
     randomPairs() {
@@ -188,6 +244,7 @@ export class SemanticIndex {
      * among random pairs; `minCentile` leaves out the pairs below it (e.g. 90).
      */
     related(id, k, options = {}) {
+        this.ensure();
         const v = this.notes.get(id);
         if (!v)
             return [];
@@ -201,7 +258,8 @@ export class SemanticIndex {
     async search(query, k) {
         if (!query.trim())
             return [];
-        const q = await this.embedder.embedQuery(query);
+        const q = this.centre(await this.embedder.embedQuery(query), detectLanguage(query));
+        this.ensure();
         const byNote = new Map();
         for (const h of this.passages.search(q, 200)) {
             const id = h.id.split(SEP)[0];
@@ -212,17 +270,18 @@ export class SemanticIndex {
             if (!byNote.has(h.id))
                 byNote.set(h.id, h.score);
         const semantic = [...byNote.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 50);
-        const words = this.words.search(query, 50).map((h) => h.id).filter((id) => this.notes.has(id));
+        const words = this.words.search(query, 50).map((h) => h.id).filter((id) => this.records.has(id));
         return reciprocalRankFusion([semantic, words])
             .slice(0, k)
             .map((h) => ({ id: h.id, score: h.score, passage: this.bestPassage(h.id, q) }));
     }
-    /** Vector of a free text (an interest axis). */
-    embedText(text) {
-        return this.embedder.embedQuery(text);
+    /** Vector of a free text (an interest axis), centred like the notes. */
+    async embedText(text) {
+        return this.centre(await this.embedder.embedQuery(text), detectLanguage(text));
     }
     /** Ids (sorted) and vectors of the indexed notes, for the analysis. */
     noteVectors() {
+        this.ensure();
         const ids = [...this.chunks.keys()].filter((id) => this.notes.has(id)).sort();
         const dims = this.spec.dims;
         const vectors = new Float32Array(ids.length * dims);

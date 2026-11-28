@@ -46,8 +46,15 @@ export declare class SemanticIndex {
     private readonly store;
     private readonly spec;
     private readonly settingsKey;
-    private readonly notes;
-    private readonly passages;
+    /** Centred vectors (rebuilt from the raw records when the language means change). */
+    private notes;
+    private passages;
+    private centredChunks;
+    private centredVersion;
+    private dirty;
+    /** Raw records, as stored. */
+    private readonly records;
+    private readonly centring;
     private readonly words;
     private readonly chunks;
     private readonly hashes;
@@ -55,16 +62,25 @@ export declare class SemanticIndex {
     private baseline;
     private constructor();
     /** Opens the index of a store: its vectors are read back, or it is emptied if built otherwise. */
+    /**
+     * `centring` (default 'language'): vectors are centred on the mean of the notes of their
+     * language (decision D14), so that neighbours and clusters follow topics across languages.
+     */
     static open(options: {
         embedder: Embedder;
         store: IndexStore;
         spec: ModelSpec;
         settings?: Partial<SemanticIndexSettings>;
+        centring?: 'language' | 'none';
     }): Promise<SemanticIndex>;
     get size(): number;
     has(id: string): boolean;
     private remember;
     private forget;
+    /** Centres a vector for its language (or leaves it raw without centring). */
+    private centre;
+    /** Rebuilds the centred indexes when notes or language means changed since the last query. */
+    private ensure;
     private hash;
     /**
      * Embeds the notes whose content changed since they were indexed (or that are new), in
@@ -94,7 +110,7 @@ export declare class SemanticIndex {
     }): IndexHit[];
     /** Hybrid search: passages and notes by meaning, words by BM25, merged by rank. */
     search(query: string, k: number): Promise<IndexHit[]>;
-    /** Vector of a free text (an interest axis). */
+    /** Vector of a free text (an interest axis), centred like the notes. */
     embedText(text: string): Promise<Float32Array>;
     /** Ids (sorted) and vectors of the indexed notes, for the analysis. */
     noteVectors(): {
