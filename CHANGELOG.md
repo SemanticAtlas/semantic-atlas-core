@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-28
+
+### Fixed
+
+- Relations view: the colours are read again when the canvas is attached and sized. A view built before being attached (for example a tab restored by the host application) kept the default colours instead of the theme's (seen in Obsidian's dark theme).
+
+### Added
+
+- `RelationsView.currentTheme()` and `RelationsView.notifyResize()`.
+
 ## [0.2.1] - 2026-11-28
 
 ### Fixed
@@ -33,7 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SemanticAtlas/semantic-atlas-core/releases/tag/v0.1.0

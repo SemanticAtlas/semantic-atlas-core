@@ -9,6 +9,7 @@
 import type { Atlas, ForceParams } from '../atlas.js';
 import type { EdgeInput } from '../model/contract.js';
 import type { LinkLayer } from '../model/graph.js';
+import { type Theme } from '../render/theme.js';
 export interface RelationsNode {
     id: string;
     label: string;
@@ -93,6 +94,10 @@ export declare class RelationsView {
     setFocus(id: string | null, depth?: number): void;
     /** Re-reads the colours (call it when the theme changes). */
     refreshTheme(): void;
+    /** Colours in use (read from the CSS custom properties). */
+    currentTheme(): Theme;
+    /** Re-measures the canvas and re-reads the colours (also done automatically on resize). */
+    notifyResize(): void;
     isAnimating(): boolean;
     /** Copy of the positions of the visible notes (in the order of the table). */
     positions(): {
