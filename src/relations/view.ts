@@ -115,6 +115,8 @@ export class RelationsView {
 	private visible: number[] = [];
 	/** Notes drawn: the visible notes, then the ghosts. */
 	private items: DisplayNode[] = [];
+	/** Room kept to the right of the layout for labels, measured once per data change. */
+	private labelSpace = 0;
 	private triplets: Triplets = { n: 0, rows: new Uint32Array(0), cols: new Uint32Array(0), vals: new Float32Array(0), kinds: [] };
 	private localAdjacency: number[][] = [];
 	private degrees: number[] = [];
@@ -212,6 +214,7 @@ export class RelationsView {
 	/** Re-reads the colours (call it when the theme changes). */
 	refreshTheme(): void {
 		this.theme = readTheme(this.canvas);
+		this.labelSpace = this.measureLabels();
 		this.draw();
 	}
 
@@ -284,6 +287,7 @@ export class RelationsView {
 		}
 		this.selected = focus === undefined ? -1 : (position.get(focus) ?? -1);
 		this.hovered = -1;
+		this.labelSpace = this.measureLabels();
 		this.renderTable();
 		this.renderStatus();
 		this.restartSimulation();
@@ -429,7 +433,24 @@ export class RelationsView {
 	}
 
 	private fit(): void {
-		this.cam = fitCamera(this.xs, this.ys, this.cam.width, this.cam.height, 24);
+		// Labels are drawn to the right of the nodes: keep room for them on that side.
+		const right = Math.min(this.cam.width / 3, 24 + this.labelSpace);
+		this.cam = fitCamera(this.xs, this.ys, this.cam.width, this.cam.height, { top: 24, right, bottom: 24, left: 24 });
+	}
+
+	/** Width of the longest label in pixels (estimated when the canvas cannot measure text). */
+	private measureLabels(): number {
+		const ctx = this.canvas.getContext('2d');
+		let longest = 0;
+		for (const item of this.items) {
+			if (ctx) {
+				ctx.font = this.theme.font;
+				longest = Math.max(longest, ctx.measureText(item.label).width);
+			} else {
+				longest = Math.max(longest, item.label.length * 7);
+			}
+		}
+		return Math.min(longest, 160) + 12;
 	}
 
 	private draw(): void {

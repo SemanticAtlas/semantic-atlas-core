@@ -47,6 +47,16 @@ describe('camera', () => {
 		}
 	});
 
+	it('fits with a wider right margin, so that labels drawn to the right of nodes stay visible', () => {
+		const xs = Float32Array.of(0, 100);
+		const ys = Float32Array.of(0, 100);
+		const cam = fitCamera(xs, ys, 400, 400, { top: 20, right: 120, bottom: 20, left: 20 });
+		const right = worldToScreen(cam, 100, 50);
+		const left = worldToScreen(cam, 0, 50);
+		expect(right.x).toBeLessThanOrEqual(400 - 120 + 0.01);
+		expect(left.x).toBeGreaterThanOrEqual(20 - 0.01);
+	});
+
 	it('fits an empty or single-point layout without dividing by zero', () => {
 		expect(fitCamera(new Float32Array(0), new Float32Array(0), 800, 600, 40).scale).toBe(1);
 		const one = fitCamera(Float32Array.of(5), Float32Array.of(7), 800, 600, 40);
