@@ -1,10 +1,11 @@
 /**
  * Analysis worker: loads the engine (engine.wasm bytes given by the host) and runs
- * `analyzeVault` off the main thread. Build it as its own bundle.
+ * `analyzeVault` and `projectVault` off the main thread. Build it as its own bundle.
  */
 import { loadEngine, type Engine } from '@semanticatlas/engine';
 import type { AnalysisRequest, AnalysisResponse } from '../analysis/protocol.js';
 import { analyzeVault } from '../analysis/pipeline.js';
+import { projectVault } from '../analysis/projection.js';
 
 interface WorkerScope {
 	onmessage: ((event: MessageEvent<AnalysisRequest>) => void) | null;
@@ -25,6 +26,11 @@ scope.onmessage = (event) => {
 			}
 			if (!engine) throw new Error('Analysis worker not initialised');
 			const started = performance.now();
+			if (req.type === 'project') {
+				const projection = projectVault(engine, req.input, req.options);
+				scope.postMessage({ id: req.id, type: 'projection', projection, ms: performance.now() - started });
+				return;
+			}
 			const result = analyzeVault(engine, req.input, req.options, req.previous);
 			scope.postMessage({ id: req.id, type: 'result', result, ms: performance.now() - started });
 		} catch (error) {

@@ -88,3 +88,11 @@ Every measure computed by the core has an entry here: definition, layer used, co
 - **Complexity**: O(n log n).
 - **Validity**: ranks show order, not distance: two notes of very different values may get close colours. The legend gives the minimum and maximum values.
 - **Reference**: Nuñez, Anderton and Renslow (2018), cividis/viridis for colour-vision deficiency.
+
+## Projection quality: trustworthiness, continuity, k-NN preservation
+
+- **Definition**: for k = 10, **trustworthiness** penalises notes that are neighbours on the map but not in the embedding space (by how far down their true rank is), **continuity** the reverse (true neighbours pushed away on the map); both from 0 to 1, 1 being best. **k-NN preservation** is the mean share of a note's 10 nearest neighbours (cosine) that are also among its 10 nearest on the map. Computed by the engine on up to 2,000 sampled notes.
+- **Layer**: semantic (vectors) against the 2D map.
+- **Complexity**: O(s n d) for s sampled notes.
+- **Validity**: local measures only: they say nothing of the distances between far groups. Thresholds of the specification: trustworthiness ≥ 0.90 for t-SNE and ≥ 0.85 for UMAP and PaCMAP, continuity ≥ 0.85, preservation ≥ 0.35.
+- **Reference**: Venna and Kaski (2001), Neighborhood preservation in nonlinear projection methods; Kaski et al. (2003).

@@ -1,6 +1,7 @@
 /** Main-thread client of the analysis worker (one request at a time is enough). */
 import type { AnalysisRequest, AnalysisResponse } from './protocol.js';
 import type { AnalysisInput, AnalysisOptions, AnalysisResult, PreviousAnalysis } from './pipeline.js';
+import type { ProjectionInput, ProjectionOptions, ProjectionResult } from './projection.js';
 
 export interface AnalysisWorkerLike {
 	postMessage(message: AnalysisRequest, transfer?: Transferable[]): void;
@@ -37,6 +38,13 @@ export class AnalysisClient {
 		const r = await this.send(body);
 		if (r.type !== 'result') throw new Error('Unexpected answer of the analysis worker');
 		return { result: r.result, ms: r.ms };
+	}
+
+	/** A map of the notes by t-SNE, UMAP or PaCMAP (see `projectVault`). */
+	async project(input: ProjectionInput, options: ProjectionOptions): Promise<{ projection: ProjectionResult; ms: number }> {
+		const r = await this.send({ type: 'project', input, options });
+		if (r.type !== 'projection') throw new Error('Unexpected answer of the analysis worker');
+		return { projection: r.projection, ms: r.ms };
 	}
 
 	terminate(): void {

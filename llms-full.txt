@@ -58,6 +58,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-28
+
+### Added
+
+- `projectVault` (see `docs/PROJECTIONS.md`): t-SNE, UMAP or PaCMAP map of the notes, from principal components or warm-started from the previous map and aligned on it (Procrustes), sampling above 5,000 notes with the others placed among their neighbours, and its quality (trustworthiness, continuity, k-NN preservation). `AnalysisClient.project` runs it in the analysis worker.
+
+### Changed
+
+- `@semanticatlas/engine` 0.4.0 (projections).
+
 ## [0.6.0] - 2026-11-28
 
 ### Added
@@ -154,7 +164,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.4.0...v0.5.0
@@ -542,6 +553,54 @@ Every measure computed by the core has an entry here: definition, layer used, co
 - **Complexity**: O(n log n).
 - **Validity**: ranks show order, not distance: two notes of very different values may get close colours. The legend gives the minimum and maximum values.
 - **Reference**: Nuñez, Anderton and Renslow (2018), cividis/viridis for colour-vision deficiency.
+
+## Projection quality: trustworthiness, continuity, k-NN preservation
+
+- **Definition**: for k = 10, **trustworthiness** penalises notes that are neighbours on the map but not in the embedding space (by how far down their true rank is), **continuity** the reverse (true neighbours pushed away on the map); both from 0 to 1, 1 being best. **k-NN preservation** is the mean share of a note's 10 nearest neighbours (cosine) that are also among its 10 nearest on the map. Computed by the engine on up to 2,000 sampled notes.
+- **Layer**: semantic (vectors) against the 2D map.
+- **Complexity**: O(s n d) for s sampled notes.
+- **Validity**: local measures only: they say nothing of the distances between far groups. Thresholds of the specification: trustworthiness ≥ 0.90 for t-SNE and ≥ 0.85 for UMAP and PaCMAP, continuity ≥ 0.85, preservation ≥ 0.35.
+- **Reference**: Venna and Kaski (2001), Neighborhood preservation in nonlinear projection methods; Kaski et al. (2003).
+
+
+<!-- docs/PROJECTIONS.md -->
+
+# Projections
+
+`projectVault(engine, input, options)` draws a map of the notes by meaning with **t-SNE**, **UMAP** or **PaCMAP** (engine 0.4.0, see its `docs/PROJECTIONS.md`), and measures how faithful the map is. It runs in the analysis worker: `AnalysisClient.project(input, options)`.
+
+```ts
+const { projection, ms } = await client.project(
+	{ ids, vectors, dims },
+	{ method: 'tsne', seed: 1, previous },   // previous: Map<id, [x, y]> of the last map, optional
+);
+projection.x; projection.y;                  // one position per note, in the order of ids
+projection.quality;                          // { trustworthiness, continuity, knnPreservation, evaluated, k }
+projection.warm;                             // started from the previous map
+projection.sampled;                          // sample size, or null
+```
+
+## How
+
+1. **Start**: principal components, or, when the previous map covers at least half of the notes, the previous positions (new notes placed among their neighbours) with a shorter, gentler run.
+2. **Method**: t-SNE and UMAP work on the kNN graph (k = max(15, the engine's default for n)); PaCMAP on the vectors (its own exact neighbours).
+3. **Alignment**: a warm-started map is rotated, scaled and shifted onto the previous one (Procrustes, on the notes it had), so that the map changes little when a few notes change.
+4. **Large vaults**: above `sampleAbove` notes (default 5,000), a seeded sample is projected and the other notes are placed at the similarity-weighted mean of their placed neighbours.
+5. **Quality**: trustworthiness, continuity and k-NN preservation at k = 10, on up to 2,000 notes (`qualitySample`). See [METRICS.md](METRICS.md).
+
+Fewer than 8 notes: no projection (`skipped`).
+
+## Measured (engine 0.4.0, WebAssembly, one core, 480 Wikipedia introductions)
+
+| Method | Time | Trustworthiness | Continuity | 10 neighbours kept | Old notes moved after +5 % notes |
+|---|--:|--:|--:|--:|--:|
+| t-SNE | 1.16 s | 0.924 | 0.904 | 0.476 | 2.2 % of the map |
+| UMAP | 0.64 s | 0.930 | 0.915 | 0.492 | 4.3 % |
+| PaCMAP | 0.33 s | 0.915 | 0.909 | 0.445 | 4.3 % |
+
+## Reading a map
+
+On a t-SNE or UMAP map, **close notes are close in meaning**, but the distance between far groups and the size of a group mean little. PaCMAP keeps more of the global layout. Show this warning next to the map.
 
 
 <!-- docs/RELATIONS.md -->
