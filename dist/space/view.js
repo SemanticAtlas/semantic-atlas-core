@@ -1,0 +1,600 @@
+/**
+ * The 3D space: every note as a point in three dimensions (a 3D projection or the 3D physics),
+ * drawn with WebGL2 (points and segments), with an orbit camera, free flight with the keyboard,
+ * cluster names facing the camera and fading with distance, and selection. A 2D canvas on top
+ * draws the names and labels. Handles the loss of the WebGL context.
+ *
+ * Mouse: drag to orbit, Shift-drag or right-drag to pan, wheel to zoom; click selects,
+ * double-click opens. Keyboard: arrows orbit, W A S D move, Q and E go down and up, + and −
+ * zoom, 0 shows everything, N and P select the next and previous note, Enter opens it.
+ */
+import { cameraAxes, fitOrbit, project, viewProjection } from './camera3d.js';
+import { readTheme } from '../render/theme.js';
+export const DEFAULT_SPACE_LABELS = {
+    canvas: 'Space of the notes by meaning, in three dimensions',
+    noWebgl: 'This device cannot draw in 3D (WebGL 2 is not available).',
+    shown: (shown, total) => `${shown} notes shown of ${total}`,
+    selected: (label) => `Selected: ${label}`,
+};
+export const SPACE_CSS = `
+.sa-space { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.sa-space-stage { position: relative; flex: 1 1 auto; min-height: 260px; }
+.sa-space-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sa-space-gl:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); outline-offset: 2px; }
+.sa-space-overlay { pointer-events: none; }
+.sa-space-status { margin: 0; font-size: 0.85em; }
+`;
+const VERTEX = `#version 300 es
+in vec3 position;
+in vec3 colour;
+in float size;
+uniform mat4 viewProjection;
+uniform float pointScale;
+uniform float alpha;
+out vec4 vColour;
+void main() {
+	gl_Position = viewProjection * vec4(position, 1.0);
+	gl_PointSize = max(2.0, pointScale * size / gl_Position.w);
+	vColour = vec4(colour, alpha);
+}`;
+const FRAGMENT_POINT = `#version 300 es
+precision mediump float;
+in vec4 vColour;
+out vec4 outColour;
+void main() {
+	vec2 d = gl_PointCoord - vec2(0.5);
+	if (dot(d, d) > 0.25) discard;
+	outColour = vColour;
+}`;
+const FRAGMENT_LINE = `#version 300 es
+precision mediump float;
+in vec4 vColour;
+out vec4 outColour;
+void main() { outColour = vColour; }`;
+const rgb = (css) => {
+    const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(css.trim());
+    return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [0.5, 0.5, 0.5];
+};
+export class SpaceView {
+    options;
+    doc;
+    root;
+    canvas;
+    overlay;
+    status;
+    labels;
+    cleanups = [];
+    data = { nodes: [], edges: [] };
+    xs = new Float32Array(0);
+    ys = new Float32Array(0);
+    zs = new Float32Array(0);
+    orbit = { target: [0, 0, 0], distance: 10, yaw: 0.6, pitch: 0.35, fov: Math.PI / 3, width: 300, height: 260 };
+    fitted = false;
+    gl = null;
+    theme;
+    selected = -1;
+    hovered = -1;
+    drag = null;
+    frame = null;
+    disposed = false;
+    constructor(container, options = {}) {
+        this.options = options;
+        this.doc = container.ownerDocument;
+        this.labels = { ...DEFAULT_SPACE_LABELS, ...options.labels };
+        this.root = this.el('div', 'sa-space');
+        const stage = this.el('div', 'sa-space-stage');
+        this.canvas = this.el('canvas', 'sa-space-gl');
+        this.canvas.tabIndex = 0;
+        this.canvas.setAttribute('role', 'img');
+        this.canvas.setAttribute('aria-label', this.labels.canvas);
+        this.overlay = this.el('canvas', 'sa-space-overlay');
+        this.overlay.setAttribute('aria-hidden', 'true');
+        stage.append(this.canvas, this.overlay);
+        this.status = this.el('p', 'sa-space-status');
+        this.status.setAttribute('role', 'status');
+        this.status.setAttribute('aria-live', 'polite');
+        this.root.append(stage, this.status);
+        container.append(this.root);
+        this.theme = readTheme(this.canvas);
+        this.initGl();
+        const lost = (e) => {
+            e.preventDefault();
+            this.gl = null;
+        };
+        const restored = () => {
+            this.initGl();
+            this.upload();
+            this.requestDraw();
+        };
+        this.canvas.addEventListener('webglcontextlost', lost);
+        this.canvas.addEventListener('webglcontextrestored', restored);
+        this.cleanups.push(() => {
+            this.canvas.removeEventListener('webglcontextlost', lost);
+            this.canvas.removeEventListener('webglcontextrestored', restored);
+        });
+        this.listen(this.canvas, 'contextmenu', (e) => {
+            e.preventDefault();
+        });
+        this.listen(this.canvas, 'pointerdown', (e) => {
+            this.canvas.setPointerCapture(e.pointerId);
+            this.drag = { x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button === 2, moved: false };
+        });
+        this.listen(this.canvas, 'pointermove', (e) => {
+            if (this.drag) {
+                const dx = e.clientX - this.drag.x;
+                const dy = e.clientY - this.drag.y;
+                if (!this.drag.moved && Math.hypot(dx, dy) < 4)
+                    return;
+                this.drag = { ...this.drag, x: e.clientX, y: e.clientY, moved: true };
+                if (this.drag.pan)
+                    this.pan(-dx, dy);
+                else
+                    this.rotate(-dx * 0.008, dy * 0.008);
+                return;
+            }
+            const i = this.pick(e);
+            if (i !== this.hovered) {
+                this.hovered = i;
+                this.requestDraw();
+            }
+        });
+        this.listen(this.canvas, 'pointerup', (e) => {
+            const click = this.drag && !this.drag.moved;
+            this.drag = null;
+            if (click)
+                this.selectIndex(this.pick(e));
+        });
+        this.listen(this.canvas, 'dblclick', (e) => {
+            const n = this.data.nodes[this.pick(e)];
+            if (n)
+                this.options.onOpen?.(n.id);
+        });
+        this.listen(this.canvas, 'wheel', (e) => {
+            e.preventDefault();
+            this.zoom(Math.exp(e.deltaY * 0.0015));
+        }, { passive: false });
+        this.listen(this.canvas, 'keydown', (e) => {
+            this.onKey(e);
+        });
+        const win = this.doc.defaultView;
+        if (win && 'ResizeObserver' in win) {
+            const observer = new win.ResizeObserver(() => {
+                this.resize();
+            });
+            observer.observe(stage);
+            this.cleanups.push(() => {
+                observer.disconnect();
+            });
+        }
+        this.resize();
+    }
+    /** False when WebGL 2 is not available (a message is shown instead). */
+    supported() {
+        return this.gl !== null;
+    }
+    setData(data) {
+        const selectedId = this.data.nodes[this.selected]?.id;
+        this.data = data;
+        this.xs = Float32Array.from(data.nodes, (n) => n.x);
+        this.ys = Float32Array.from(data.nodes, (n) => n.y);
+        this.zs = Float32Array.from(data.nodes, (n) => n.z);
+        this.selected = selectedId === undefined ? -1 : data.nodes.findIndex((n) => n.id === selectedId);
+        this.hovered = -1;
+        if (!this.fitted)
+            this.fitAll();
+        this.upload();
+        this.announce();
+        this.requestDraw();
+    }
+    /** Positions computed elsewhere, frame after frame (3D physics). */
+    setLivePositions(xs, ys, zs) {
+        if (xs.length !== this.data.nodes.length)
+            return;
+        this.xs.set(xs);
+        this.ys.set(ys);
+        this.zs.set(zs);
+        this.uploadPositions();
+        this.requestDraw();
+    }
+    fitAll() {
+        this.orbit = fitOrbit(this.xs, this.ys, this.zs, this.orbit);
+        this.fitted = this.data.nodes.length > 0;
+        this.requestDraw();
+    }
+    select(id) {
+        this.selectIndex(id === null ? -1 : this.data.nodes.findIndex((n) => n.id === id), false);
+        const i = this.selected;
+        if (i >= 0) {
+            this.orbit = { ...this.orbit, target: [this.xs[i], this.ys[i], this.zs[i]] };
+            this.requestDraw();
+        }
+    }
+    refreshTheme() {
+        this.theme = readTheme(this.canvas);
+        this.requestDraw();
+    }
+    notifyResize() {
+        this.resize();
+    }
+    dispose() {
+        if (this.disposed)
+            return;
+        this.disposed = true;
+        if (this.frame !== null)
+            this.doc.defaultView?.cancelAnimationFrame(this.frame);
+        for (const c of this.cleanups.splice(0))
+            c();
+        if (this.gl) {
+            const { gl } = this.gl;
+            for (const b of this.gl.buffers)
+                gl.deleteBuffer(b);
+            gl.deleteProgram(this.gl.points);
+            gl.deleteProgram(this.gl.lines);
+            gl.getExtension('WEBGL_lose_context')?.loseContext();
+            this.gl = null;
+        }
+        this.root.remove();
+    }
+    // ---- WebGL --------------------------------------------------------------------------------
+    initGl() {
+        const gl = this.canvas.getContext('webgl2', { antialias: true, premultipliedAlpha: false });
+        if (!gl) {
+            this.status.textContent = this.labels.noWebgl;
+            return;
+        }
+        const shader = (type, src) => {
+            const s = gl.createShader(type);
+            gl.shaderSource(s, src);
+            gl.compileShader(s);
+            if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
+                throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
+            return s;
+        };
+        const program = (fragment) => {
+            const p = gl.createProgram();
+            gl.attachShader(p, shader(gl.VERTEX_SHADER, VERTEX));
+            gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fragment));
+            gl.bindAttribLocation(p, 0, 'position');
+            gl.bindAttribLocation(p, 1, 'colour');
+            gl.bindAttribLocation(p, 2, 'size');
+            gl.linkProgram(p);
+            if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+                throw new Error(gl.getProgramInfoLog(p) ?? 'program');
+            return p;
+        };
+        this.gl = {
+            gl,
+            points: program(FRAGMENT_POINT),
+            lines: program(FRAGMENT_LINE),
+            pointVao: gl.createVertexArray(),
+            lineVao: gl.createVertexArray(),
+            buffers: [gl.createBuffer(), gl.createBuffer(), gl.createBuffer(), gl.createBuffer(), gl.createBuffer()],
+            lineCount: 0,
+        };
+    }
+    attribute(vao, buffer, location, components, data) {
+        const gl = this.gl.gl;
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, components, gl.FLOAT, false, 0, 0);
+    }
+    positionsArray() {
+        const n = this.data.nodes.length;
+        const out = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+            out[3 * i] = this.xs[i];
+            out[3 * i + 1] = this.ys[i];
+            out[3 * i + 2] = this.zs[i];
+        }
+        return out;
+    }
+    lineArrays() {
+        const edges = this.data.edges;
+        const positions = new Float32Array(edges.length * 6);
+        const colours = new Float32Array(edges.length * 6);
+        const c = rgb(this.theme.edge);
+        edges.forEach((e, k) => {
+            for (const [j, i] of [
+                [0, e.a],
+                [1, e.b],
+            ]) {
+                positions.set([this.xs[i], this.ys[i], this.zs[i]], k * 6 + j * 3);
+                colours.set(c, k * 6 + j * 3);
+            }
+        });
+        return { positions, colours };
+    }
+    /** Sends everything to the GPU (after setData or a restored context). */
+    upload() {
+        if (!this.gl)
+            return;
+        const [pos, col, size, linePos, lineCol] = this.gl.buffers;
+        const nodes = this.data.nodes;
+        this.attribute(this.gl.pointVao, pos, 0, 3, this.positionsArray());
+        this.attribute(this.gl.pointVao, col, 1, 3, Float32Array.from(nodes.flatMap((n) => rgb(n.colour))));
+        this.attribute(this.gl.pointVao, size, 2, 1, Float32Array.from(nodes, (n) => 0.6 + Math.sqrt(Math.max(0, Math.min(1, n.size)))));
+        const lines = this.lineArrays();
+        this.attribute(this.gl.lineVao, linePos, 0, 3, lines.positions);
+        this.attribute(this.gl.lineVao, lineCol, 1, 3, lines.colours);
+        this.gl.lineCount = this.data.edges.length * 2;
+        this.gl.gl.bindVertexArray(null);
+    }
+    uploadPositions() {
+        if (!this.gl)
+            return;
+        const { gl } = this.gl;
+        const [pos, , , linePos] = this.gl.buffers;
+        gl.bindBuffer(gl.ARRAY_BUFFER, pos);
+        gl.bufferData(gl.ARRAY_BUFFER, this.positionsArray(), gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, linePos);
+        gl.bufferData(gl.ARRAY_BUFFER, this.lineArrays().positions, gl.DYNAMIC_DRAW);
+    }
+    // ---- drawing ------------------------------------------------------------------------------
+    requestDraw() {
+        const win = this.doc.defaultView;
+        if (!win || this.frame !== null || this.disposed)
+            return;
+        this.frame = win.requestAnimationFrame(() => {
+            this.frame = null;
+            this.draw();
+        });
+    }
+    resize() {
+        const ratio = this.doc.defaultView?.devicePixelRatio ?? 1;
+        const width = Math.max(1, this.canvas.clientWidth || this.orbit.width);
+        const height = Math.max(1, this.canvas.clientHeight || this.orbit.height);
+        for (const c of [this.canvas, this.overlay]) {
+            c.width = Math.round(width * ratio);
+            c.height = Math.round(height * ratio);
+        }
+        this.orbit = { ...this.orbit, width, height };
+        if (this.canvas.isConnected)
+            this.theme = readTheme(this.canvas);
+        this.requestDraw();
+    }
+    draw() {
+        if (this.disposed)
+            return;
+        const m = viewProjection(this.orbit);
+        const ratio = this.doc.defaultView?.devicePixelRatio ?? 1;
+        if (this.gl) {
+            const { gl } = this.gl;
+            gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+            const bg = rgb(this.theme.background);
+            gl.clearColor(bg[0], bg[1], bg[2], 1);
+            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+            gl.enable(gl.DEPTH_TEST);
+            gl.enable(gl.BLEND);
+            gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            const uniforms = (p, alpha) => {
+                gl.useProgram(p);
+                gl.uniformMatrix4fv(gl.getUniformLocation(p, 'viewProjection'), false, m);
+                gl.uniform1f(gl.getUniformLocation(p, 'pointScale'), 6 * ratio * this.orbit.distance * 0.25);
+                gl.uniform1f(gl.getUniformLocation(p, 'alpha'), alpha);
+            };
+            if (this.gl.lineCount > 0) {
+                uniforms(this.gl.lines, 0.35);
+                gl.bindVertexArray(this.gl.lineVao);
+                gl.drawArrays(gl.LINES, 0, this.gl.lineCount);
+            }
+            uniforms(this.gl.points, 0.95);
+            gl.bindVertexArray(this.gl.pointVao);
+            gl.drawArrays(gl.POINTS, 0, this.data.nodes.length);
+            gl.bindVertexArray(null);
+        }
+        this.drawOverlay(m, ratio);
+    }
+    /** Cluster names (facing the camera, fading with distance) and the focused labels. */
+    drawOverlay(m, ratio) {
+        const ctx = this.overlay.getContext('2d');
+        if (!ctx)
+            return;
+        const { width, height } = this.orbit;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        const family = this.theme.font.replace(/^[\d.]+px\s*/, '');
+        const boxes = [];
+        const areas = (this.data.areas ?? []).filter((a) => a.members.length > 0).sort((a, b) => b.members.length - a.members.length);
+        const biggest = Math.max(1, ...areas.map((a) => a.members.length));
+        for (const a of areas) {
+            let x = 0;
+            let y = 0;
+            let z = 0;
+            for (const i of a.members) {
+                x += this.xs[i];
+                y += this.ys[i];
+                z += this.zs[i];
+            }
+            const n = a.members.length;
+            const s = project(m, [x / n, y / n, z / n], width, height);
+            if (!s.visible)
+                continue;
+            const size = Math.round(11 + 6 * Math.sqrt(n / biggest));
+            ctx.font = `600 ${size}px ${family}`;
+            const w = ctx.measureText(a.name).width;
+            const px = Math.min(width - w / 2 - 4, Math.max(w / 2 + 4, s.x));
+            const py = Math.min(height - size, Math.max(size, s.y));
+            const box = [px - w / 2, py - size / 2, px + w / 2, py + size / 2];
+            if (boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]))
+                continue;
+            boxes.push(box);
+            // Farther names fade.
+            ctx.globalAlpha = Math.max(0.25, Math.min(1, 1.6 - s.depth ** 8));
+            ctx.strokeStyle = this.theme.background;
+            ctx.lineWidth = 4;
+            ctx.strokeText(a.name, px, py);
+            ctx.fillStyle = this.theme.text;
+            ctx.fillText(a.name, px, py);
+        }
+        ctx.globalAlpha = 1;
+        ctx.font = this.theme.font;
+        ctx.textAlign = 'left';
+        for (const i of new Set([this.hovered, this.selected].filter((k) => k >= 0))) {
+            const s = project(m, [this.xs[i], this.ys[i], this.zs[i]], width, height);
+            if (!s.visible)
+                continue;
+            ctx.strokeStyle = this.theme.text;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, 8, 0, 2 * Math.PI);
+            ctx.stroke();
+            const label = this.data.nodes[i].label;
+            ctx.strokeStyle = this.theme.background;
+            ctx.lineWidth = 3;
+            ctx.strokeText(label, s.x + 12, s.y);
+            ctx.fillStyle = this.theme.text;
+            ctx.fillText(label, s.x + 12, s.y);
+        }
+    }
+    // ---- interaction --------------------------------------------------------------------------
+    rotate(dYaw, dPitch) {
+        this.orbit = { ...this.orbit, yaw: this.orbit.yaw + dYaw, pitch: Math.max(-1.5, Math.min(1.5, this.orbit.pitch + dPitch)) };
+        this.requestDraw();
+    }
+    zoom(factor) {
+        this.orbit = { ...this.orbit, distance: Math.max(1e-3, this.orbit.distance * factor) };
+        this.requestDraw();
+    }
+    /** Moves the target in the screen plane (pixels). */
+    pan(dx, dy) {
+        const { right, up } = cameraAxes(this.orbit);
+        const k = (this.orbit.distance * Math.tan(this.orbit.fov / 2) * 2) / this.orbit.height;
+        const t = this.orbit.target;
+        this.orbit = { ...this.orbit, target: [t[0] + (right[0] * dx + up[0] * dy) * k, t[1] + (right[1] * dx + up[1] * dy) * k, t[2] + (right[2] * dx + up[2] * dy) * k] };
+        this.requestDraw();
+    }
+    /** Flies forward (towards the target direction) by a share of the distance. */
+    fly(forwardShare, rightShare, upShare) {
+        const { right, up, forward } = cameraAxes(this.orbit);
+        const d = this.orbit.distance;
+        const t = this.orbit.target;
+        this.orbit = {
+            ...this.orbit,
+            target: [0, 1, 2].map((k) => t[k] + (forward[k] * forwardShare + right[k] * rightShare + up[k] * upShare) * d),
+        };
+        this.requestDraw();
+    }
+    pick(e) {
+        const r = this.canvas.getBoundingClientRect();
+        const sx = e.clientX - r.left;
+        const sy = e.clientY - r.top;
+        const m = viewProjection(this.orbit);
+        let best = -1;
+        let bestScore = Infinity;
+        for (let i = 0; i < this.data.nodes.length; i++) {
+            const s = project(m, [this.xs[i], this.ys[i], this.zs[i]], this.orbit.width, this.orbit.height);
+            if (!s.visible)
+                continue;
+            const d = Math.hypot(s.x - sx, s.y - sy);
+            // Nearest on screen, the nearer to the camera on a tie.
+            if (d <= 10 && d + s.depth < bestScore) {
+                bestScore = d + s.depth;
+                best = i;
+            }
+        }
+        return best;
+    }
+    announce() {
+        const n = this.data.nodes.length;
+        const base = this.labels.shown(n, n);
+        const sel = this.data.nodes[this.selected];
+        if (this.gl)
+            this.status.textContent = sel ? `${base}. ${this.labels.selected(sel.label)}` : base;
+    }
+    selectIndex(i, notify = true) {
+        const changed = i !== this.selected;
+        this.selected = i;
+        this.announce();
+        this.requestDraw();
+        if (changed && notify)
+            this.options.onSelect?.(this.data.nodes[i]?.id ?? null);
+    }
+    onKey(e) {
+        const step = 0.1;
+        let handled = true;
+        switch (e.key) {
+            case 'ArrowLeft':
+                this.rotate(-step, 0);
+                break;
+            case 'ArrowRight':
+                this.rotate(step, 0);
+                break;
+            case 'ArrowUp':
+                this.rotate(0, step);
+                break;
+            case 'ArrowDown':
+                this.rotate(0, -step);
+                break;
+            case 'w':
+                this.fly(0.1, 0, 0);
+                break;
+            case 's':
+                this.fly(-0.1, 0, 0);
+                break;
+            case 'a':
+                this.fly(0, -0.1, 0);
+                break;
+            case 'd':
+                this.fly(0, 0.1, 0);
+                break;
+            case 'q':
+                this.fly(0, 0, -0.1);
+                break;
+            case 'e':
+                this.fly(0, 0, 0.1);
+                break;
+            case '+':
+            case '=':
+                this.zoom(0.8);
+                break;
+            case '-':
+                this.zoom(1.25);
+                break;
+            case '0':
+                this.fitAll();
+                break;
+            case 'n':
+            case 'p': {
+                const n = this.data.nodes.length;
+                if (n === 0)
+                    break;
+                const next = e.key === 'n' ? (this.selected + 1) % n : (this.selected <= 0 ? n : this.selected) - 1;
+                this.select(this.data.nodes[next].id);
+                this.options.onSelect?.(this.data.nodes[next].id);
+                break;
+            }
+            case 'Enter': {
+                const node = this.data.nodes[this.selected];
+                if (node)
+                    this.options.onOpen?.(node.id);
+                break;
+            }
+            case 'Escape':
+                this.selectIndex(-1);
+                break;
+            default:
+                handled = false;
+        }
+        if (handled)
+            e.preventDefault();
+    }
+    // ---- helpers ------------------------------------------------------------------------------
+    el(tag, cls) {
+        const el = this.doc.createElement(tag);
+        if (cls)
+            el.className = cls;
+        return el;
+    }
+    listen(target, type, handler, options) {
+        target.addEventListener(type, handler, options);
+        this.cleanups.push(() => {
+            target.removeEventListener(type, handler, options);
+        });
+    }
+}
+//# sourceMappingURL=view.js.map

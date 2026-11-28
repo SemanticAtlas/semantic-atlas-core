@@ -9,24 +9,27 @@ function rows(vectors, dims, indices) {
     return out;
 }
 /** Projects `n` vectors (no sampling), from `init` when given. */
-function project(engine, vectors, n, dims, method, seed, k, init) {
-    const start = init ?? engine.pca(vectors, n, dims, 2, seed);
+function project(engine, vectors, n, dims, method, seed, k, init, out) {
+    const start = init ?? engine.pca(vectors, n, dims, out, seed);
     const warm = init !== null;
     if (method === 'pacmap')
-        return engine.pacmap(vectors, n, dims, { outDims: 2, seed, init: start, warmStart: warm });
+        return engine.pacmap(vectors, n, dims, { outDims: out, seed, init: start, warmStart: warm });
     const knn = engine.knnGraph(vectors, n, dims, Math.min(k, n - 1));
-    return method === 'tsne' ? engine.tsne(knn, { outDims: 2, seed, init: start, warmStart: warm }) : engine.umap(knn, { outDims: 2, seed, init: start, warmStart: warm });
+    return method === 'tsne' ? engine.tsne(knn, { outDims: out, seed, init: start, warmStart: warm }) : engine.umap(knn, { outDims: out, seed, init: start, warmStart: warm });
 }
 export function projectVault(engine, input, options) {
     const { ids, vectors, dims } = input;
     const n = ids.length;
     const { method } = options;
     const seed = options.seed ?? 1;
+    const out = options.dims ?? 2;
     if (n < MIN_NOTES) {
         return {
             method,
             x: new Float32Array(n),
             y: new Float32Array(n),
+            z: new Float32Array(out === 3 ? n : 0),
+            dims: out,
             quality: { trustworthiness: Number.NaN, continuity: Number.NaN, knnPreservation: Number.NaN, evaluated: 0, k: QUALITY_K },
             warm: false,
             sampled: null,
@@ -35,21 +38,21 @@ export function projectVault(engine, input, options) {
     }
     const k = Math.min(options.k ?? Math.max(15, engine.defaultK(n)), n - 1);
     // Previous map: known notes keep their place, new ones start among their neighbours.
-    const prev = new Float32Array(n * 2);
+    const prev = new Float32Array(n * out);
     const known = new Uint8Array(n);
     let knownCount = 0;
     ids.forEach((id, i) => {
         const p = options.previous?.get(id);
-        if (p && Number.isFinite(p[0]) && Number.isFinite(p[1])) {
-            prev[2 * i] = p[0];
-            prev[2 * i + 1] = p[1];
+        if (p && p.length >= out && p.slice(0, out).every(Number.isFinite)) {
+            for (let d = 0; d < out; d++)
+                prev[out * i + d] = p[d];
             known[i] = 1;
             knownCount++;
         }
     });
     const warm = knownCount >= n / 2 && knownCount >= MIN_NOTES;
     const fullKnn = engine.knnGraph(vectors, n, dims, k);
-    const init = warm ? engine.placeAmong(fullKnn, 2, prev, known, seed) : null;
+    const init = warm ? engine.placeAmong(fullKnn, out, prev, known, seed) : null;
     // Sample above the limit: a seeded random subset is projected, the rest placed.
     const limit = options.sampleAbove ?? 5000;
     let embedding;
@@ -65,30 +68,33 @@ export function projectVault(engine, input, options) {
             [order[i], order[j]] = [order[j], order[i]];
         }
         const sample = order.slice(0, limit).sort((a, b) => a - b);
-        const sub = project(engine, rows(vectors, dims, sample), sample.length, dims, method, seed, k, init ? rows(init, 2, sample) : null);
-        const positions = new Float32Array(n * 2);
+        const sub = project(engine, rows(vectors, dims, sample), sample.length, dims, method, seed, k, init ? rows(init, out, sample) : null, out);
+        const positions = new Float32Array(n * out);
         const placed = new Uint8Array(n);
         sample.forEach((i, r) => {
-            positions[2 * i] = sub[2 * r];
-            positions[2 * i + 1] = sub[2 * r + 1];
+            for (let d = 0; d < out; d++)
+                positions[out * i + d] = sub[out * r + d];
             placed[i] = 1;
         });
-        embedding = engine.placeAmong(fullKnn, 2, positions, placed, seed);
+        embedding = engine.placeAmong(fullKnn, out, positions, placed, seed);
         sampled = limit;
     }
     else {
-        embedding = project(engine, vectors, n, dims, method, seed, k, init);
+        embedding = project(engine, vectors, n, dims, method, seed, k, init, out);
     }
     // Align on the previous map, on the notes it had.
     if (warm)
-        embedding = engine.procrustes(prev, embedding, n, 2, Float32Array.from(known));
-    const quality = engine.projectionQuality(vectors, n, dims, embedding, 2, { k: Math.min(QUALITY_K, n - 1), sample: options.qualitySample ?? 2000, seed });
+        embedding = engine.procrustes(prev, embedding, n, out, Float32Array.from(known));
+    const quality = engine.projectionQuality(vectors, n, dims, embedding, out, { k: Math.min(QUALITY_K, n - 1), sample: options.qualitySample ?? 2000, seed });
     const x = new Float32Array(n);
     const y = new Float32Array(n);
+    const z = new Float32Array(out === 3 ? n : 0);
     for (let i = 0; i < n; i++) {
-        x[i] = embedding[2 * i];
-        y[i] = embedding[2 * i + 1];
+        x[i] = embedding[out * i];
+        y[i] = embedding[out * i + 1];
+        if (out === 3)
+            z[i] = embedding[3 * i + 2];
     }
-    return { method, x, y, quality: { ...quality, k: Math.min(QUALITY_K, n - 1) }, warm, sampled };
+    return { method, x, y, z, dims: out, quality: { ...quality, k: Math.min(QUALITY_K, n - 1) }, warm, sampled };
 }
 //# sourceMappingURL=projection.js.map

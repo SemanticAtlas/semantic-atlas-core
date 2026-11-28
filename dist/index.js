@@ -30,4 +30,6 @@ export * from './analysis/structure.js';
 export * from './physics/graph.js';
 export * from './physics/client.js';
 export * from './analysis/llm-naming.js';
+export * from './space/camera3d.js';
+export * from './space/view.js';
 //# sourceMappingURL=index.js.map

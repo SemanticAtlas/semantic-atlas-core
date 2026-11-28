@@ -23,8 +23,10 @@ export interface ProjectionOptions {
     seed?: number;
     /** Neighbours of the kNN graph (default: the engine's choice for n). */
     k?: number;
-    /** Previous positions; used when they cover at least half of the notes. */
-    previous?: ReadonlyMap<string, readonly [number, number]>;
+    /** 2 (default) or 3 dimensions. */
+    dims?: 2 | 3;
+    /** Previous positions (same number of dimensions); used when they cover at least half of the notes. */
+    previous?: ReadonlyMap<string, readonly number[]>;
     /** Above this number of notes, project a sample and place the rest (default 5,000). */
     sampleAbove?: number;
     /** Notes evaluated for the quality measures (default 2,000). */
@@ -34,6 +36,9 @@ export interface ProjectionResult {
     method: ProjectionMethod;
     x: Float32Array;
     y: Float32Array;
+    /** Third coordinate in 3D (empty in 2D). */
+    z: Float32Array;
+    dims: 2 | 3;
     quality: {
         trustworthiness: number;
         continuity: number;
