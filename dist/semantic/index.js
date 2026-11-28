@@ -1,0 +1,183 @@
+/**
+ * The semantic index of a set of notes, independent of the host application: notes are
+ * embedded (by the embedding worker) only when their content changed, vectors are kept in the
+ * index store (IndexedDB), and the index answers related notes and hybrid search (vectors of
+ * passages and notes, words by BM25, merged by rank). A different model, format or passage
+ * settings rebuild it, never read it partially.
+ */
+import { cleanMarkdown } from '../index/chunk.js';
+import { sha256Hex } from '../models/download.js';
+import { TextIndex } from '../search/bm25.js';
+import { reciprocalRankFusion } from '../search/fusion.js';
+import { VectorIndex } from '../search/vectors.js';
+import { INDEX_FORMAT_VERSION } from '../store/idb.js';
+export const DEFAULT_SEMANTIC_SETTINGS = Object.freeze({ titleWeight: 0.2, maxChunkTokens: 256, overlapTokens: 32, minTokens: 8, includeCode: false });
+/** The passage settings as the embedding session expects them. */
+export function chunkSettings(s) {
+    return { maxTokens: s.maxChunkTokens, overlapTokens: s.overlapTokens, minTokens: s.minTokens, excludeKinds: s.includeCode ? ['query'] : ['code', 'query'] };
+}
+const SEP = '\u0000';
+export class SemanticIndex {
+    embedder;
+    store;
+    spec;
+    settingsKey;
+    notes;
+    passages;
+    words = new TextIndex();
+    chunks = new Map();
+    hashes = new Map();
+    constructor(embedder, store, spec, settingsKey) {
+        this.embedder = embedder;
+        this.store = store;
+        this.spec = spec;
+        this.settingsKey = settingsKey;
+        this.notes = new VectorIndex(spec.dims);
+        this.passages = new VectorIndex(spec.dims);
+    }
+    /** Opens the index of a store: its vectors are read back, or it is emptied if built otherwise. */
+    static async open(options) {
+        const s = { ...DEFAULT_SEMANTIC_SETTINGS, ...options.settings };
+        const key = JSON.stringify([options.spec.assets.weights.sha256, s.titleWeight, s.maxChunkTokens, s.overlapTokens, s.minTokens, s.includeCode]);
+        const index = new SemanticIndex(options.embedder, options.store, options.spec, key);
+        const meta = await options.store.meta();
+        if (!meta || meta.formatVersion !== INDEX_FORMAT_VERSION || meta.modelId !== options.spec.id || meta.settingsHash !== key) {
+            await options.store.clear();
+            await options.store.setMeta({ formatVersion: INDEX_FORMAT_VERSION, modelId: options.spec.id, modelSha256: options.spec.assets.weights.sha256, settingsHash: key });
+        }
+        for (const r of await options.store.allNotes())
+            index.remember(r, null);
+        return index;
+    }
+    get size() {
+        return this.notes.size;
+    }
+    has(id) {
+        return this.notes.has(id);
+    }
+    remember(r, text) {
+        this.forget(r.id);
+        this.notes.set(r.id, r.vector);
+        r.chunks.forEach((c, i) => {
+            this.passages.set(`${r.id}${SEP}${i}`, c.vector);
+        });
+        this.chunks.set(r.id, r.chunks);
+        this.hashes.set(r.id, r.hash);
+        if (text !== null)
+            this.words.set(r.id, r.title, cleanMarkdown(text));
+    }
+    forget(id) {
+        this.notes.delete(id);
+        for (let i = 0; i < (this.chunks.get(id)?.length ?? 0); i++)
+            this.passages.delete(`${id}${SEP}${i}`);
+        this.chunks.delete(id);
+        this.hashes.delete(id);
+        this.words.delete(id);
+    }
+    hash(note) {
+        return sha256Hex(new TextEncoder().encode(`${this.settingsKey}${SEP}${note.id}${SEP}${note.title}${SEP}${note.text}`));
+    }
+    /**
+     * Embeds the notes whose content changed since they were indexed (or that are new), in
+     * batches; the words of every given note are indexed too. Notes not given are kept: remove
+     * them with `remove`.
+     */
+    async update(notes, options = {}) {
+        const changed = [];
+        const hashes = new Map();
+        for (const n of notes) {
+            const h = await this.hash(n);
+            hashes.set(n.id, h);
+            if (this.hashes.get(n.id) === h)
+                this.words.set(n.id, n.title, cleanMarkdown(n.text));
+            else
+                changed.push(n);
+        }
+        const batch = Math.max(1, options.batch ?? 4);
+        let done = 0;
+        for (let i = 0; i < changed.length; i += batch) {
+            if (options.signal?.aborted)
+                throw new Error('Indexing cancelled');
+            const part = changed.slice(i, i + batch);
+            const texts = new Map(part.map((n) => [n.id, n]));
+            const records = [];
+            await this.embedder.embedNotes(part, (e) => {
+                const n = texts.get(e.id);
+                if (n)
+                    records.push({ id: e.id, hash: hashes.get(e.id), title: n.title, vector: e.vector, chunks: e.chunks });
+            });
+            await this.store.putNotes(records);
+            for (const r of records)
+                this.remember(r, texts.get(r.id).text);
+            done += part.length;
+            options.onProgress?.(done, changed.length);
+        }
+        return { embedded: changed.length, unchanged: notes.length - changed.length };
+    }
+    async remove(ids) {
+        await this.store.deleteNotes(ids);
+        for (const id of ids)
+            this.forget(id);
+    }
+    bestPassage(id, query) {
+        let best = null;
+        let bestScore = -Infinity;
+        for (const c of this.chunks.get(id) ?? []) {
+            let s = 0;
+            for (let i = 0; i < query.length; i++)
+                s += query[i] * c.vector[i];
+            if (s > bestScore) {
+                bestScore = s;
+                best = c;
+            }
+        }
+        return best ? { start: best.start, end: best.end, headings: best.headings } : null;
+    }
+    /** Notes closest in meaning to `id`, with the passage that makes them close. */
+    related(id, k) {
+        const v = this.notes.get(id);
+        if (!v)
+            return [];
+        return this.notes.search(v, k, (other) => other !== id).map((h) => ({ id: h.id, score: h.score, passage: this.bestPassage(h.id, v) }));
+    }
+    /** Hybrid search: passages and notes by meaning, words by BM25, merged by rank. */
+    async search(query, k) {
+        if (!query.trim())
+            return [];
+        const q = await this.embedder.embedQuery(query);
+        const byNote = new Map();
+        for (const h of this.passages.search(q, 200)) {
+            const id = h.id.split(SEP)[0];
+            if (!byNote.has(id))
+                byNote.set(id, h.score);
+        }
+        for (const h of this.notes.search(q, 50))
+            if (!byNote.has(h.id))
+                byNote.set(h.id, h.score);
+        const semantic = [...byNote.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, 50);
+        const words = this.words.search(query, 50).map((h) => h.id).filter((id) => this.notes.has(id));
+        return reciprocalRankFusion([semantic, words])
+            .slice(0, k)
+            .map((h) => ({ id: h.id, score: h.score, passage: this.bestPassage(h.id, q) }));
+    }
+    /** Vector of a free text (an interest axis). */
+    embedText(text) {
+        return this.embedder.embedQuery(text);
+    }
+    /** Ids (sorted) and vectors of the indexed notes, for the analysis. */
+    noteVectors() {
+        const ids = [...this.chunks.keys()].filter((id) => this.notes.has(id)).sort();
+        const dims = this.spec.dims;
+        const vectors = new Float32Array(ids.length * dims);
+        ids.forEach((id, i) => {
+            const v = this.notes.get(id);
+            if (v)
+                vectors.set(v, i * dims);
+        });
+        return { ids, vectors, dims };
+    }
+    close() {
+        this.store.close();
+    }
+}
+//# sourceMappingURL=index.js.map

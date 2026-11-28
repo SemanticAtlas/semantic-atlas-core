@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-28
+
+### Added
+
+- `analyzeLinks` (and `AnalysisClient.analyzeLinks`): analysis without vectors, from the explicit links: Leiden communities by consensus, notes without links in a cluster of their own, keyword names, roles, centralities and map, stable identifiers and names; `mode: 'links'`. `AnalysisResult.mode` tells which analysis made a result.
+- `SemanticIndex` (see `docs/SEMANTIC-INDEX.md`): host-independent semantic index over an embedder and an index store: incremental update by content hash, removal, related notes, hybrid search, note vectors; `chunkSettings`, `DEFAULT_SEMANTIC_SETTINGS`.
+
 ## [0.12.0] - 2026-11-28
 
 ### Added
@@ -164,7 +171,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.10.0...v0.11.0

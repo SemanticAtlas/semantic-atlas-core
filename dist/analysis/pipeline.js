@@ -177,6 +177,7 @@ export function analyzeVault(engine, input, options = {}, previous) {
         });
     });
     return {
+        mode: 'meaning',
         k,
         hubSkewness: hub.skewness,
         hubCorrection: correction,

@@ -37,4 +37,6 @@ export * from './analysis/llm-naming.js';
 export * from './space/camera3d.js';
 export * from './space/view.js';
 export * from './render/pack.js';
+export * from './analysis/links.js';
+export * from './semantic/index.js';
 //# sourceMappingURL=index.d.ts.map

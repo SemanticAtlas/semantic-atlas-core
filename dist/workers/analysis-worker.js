@@ -6,6 +6,7 @@ import { loadEngine } from '@semanticatlas/engine';
 import { analyzeVault } from '../analysis/pipeline.js';
 import { projectVault } from '../analysis/projection.js';
 import { compareStructure } from '../analysis/structure.js';
+import { analyzeLinks } from '../analysis/links.js';
 const scope = globalThis;
 let engine = null;
 scope.onmessage = (event) => {
@@ -20,6 +21,11 @@ scope.onmessage = (event) => {
             if (!engine)
                 throw new Error('Analysis worker not initialised');
             const started = performance.now();
+            if (req.type === 'analyzeLinks') {
+                const result = analyzeLinks(engine, req.input, req.options, req.previous);
+                scope.postMessage({ id: req.id, type: 'result', result, ms: performance.now() - started });
+                return;
+            }
             if (req.type === 'structure') {
                 const report = compareStructure(engine, req.input, req.options);
                 scope.postMessage({ id: req.id, type: 'structure', report, ms: performance.now() - started });

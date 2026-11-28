@@ -96,6 +96,8 @@ export interface NoteAnalysis {
     y: number;
 }
 export interface AnalysisResult {
+    /** By meaning (vectors, `analyzeVault`) or by the links only (`analyzeLinks`). */
+    mode?: 'meaning' | 'links';
     k: number;
     hubSkewness: number;
     hubCorrection: AnalysisOptions['hubCorrection'];

@@ -3,6 +3,7 @@ import type { AnalysisRequest, AnalysisResponse } from './protocol.js';
 import type { AnalysisInput, AnalysisOptions, AnalysisResult, PreviousAnalysis } from './pipeline.js';
 import type { ProjectionInput, ProjectionOptions, ProjectionResult } from './projection.js';
 import type { StructureInput, StructureOptions, StructureReport } from './structure.js';
+import type { LinkAnalysisInput, LinkAnalysisOptions } from './links.js';
 export interface AnalysisWorkerLike {
     postMessage(message: AnalysisRequest, transfer?: Transferable[]): void;
     addEventListener(type: 'message', listener: (event: MessageEvent<AnalysisResponse>) => void): void;
@@ -23,6 +24,11 @@ export declare class AnalysisClient {
     /** A map of the notes by t-SNE, UMAP or PaCMAP (see `projectVault`). */
     project(input: ProjectionInput, options: ProjectionOptions): Promise<{
         projection: ProjectionResult;
+        ms: number;
+    }>;
+    /** Analysis without vectors: clusters from the links (see `analyzeLinks`). */
+    analyzeLinks(input: LinkAnalysisInput, options?: LinkAnalysisOptions, previous?: PreviousAnalysis): Promise<{
+        result: AnalysisResult;
         ms: number;
     }>;
     /** Compares the semantic clusters with links, folders and tags (see `compareStructure`). */
