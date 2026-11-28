@@ -41,6 +41,8 @@ export default tseslint.config(
 		rules: {
 			'@typescript-eslint/no-non-null-assertion': 'off',
 			'no-restricted-imports': 'off',
+			// Test doubles implement async interfaces without awaiting anything.
+			'@typescript-eslint/require-await': 'off',
 		},
 	},
 );
