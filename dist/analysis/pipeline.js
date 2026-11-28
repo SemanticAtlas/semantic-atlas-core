@@ -1,6 +1,7 @@
 import { centileRank } from './axes.js';
 import { carryNames, matchClusters } from './matching.js';
 import { keywordLabels } from './naming.js';
+import { NO_COMBINATION, evaluateLinkScores, pairKey, suggestLinks } from '../links/suggest.js';
 const ROLES = ['core', 'connector', 'peripheral'];
 const empty = (reason) => ({
     k: 0,
@@ -11,6 +12,8 @@ const empty = (reason) => ({
     nearDuplicates: [],
     quality: { modularity: 0, silhouette: 0, clusterCount: 0, sizes: [], mergedClusters: 0 },
     similarityCentiles: new Float64Array(0),
+    knn: { k: 0, neighbours: new Uint32Array(0), similarities: new Float32Array(0) },
+    suggestions: { items: [], evaluation: { status: 'insufficient', links: 0, positives: 0 }, weights: { ...NO_COMBINATION } },
     skipped: reason,
 });
 export function analyzeVault(engine, input, options = {}, previous) {
@@ -137,6 +140,23 @@ export function analyzeVault(engine, input, options = {}, previous) {
         sim.positionsInto(xs, ys);
         sim.dispose();
     }
+    // Suggested links: evaluated on the vault's own links, near duplicates and judged pairs left out.
+    const linkInput = {
+        ids,
+        vectors,
+        dims,
+        knn: { k: plain.k, neighbours: plain.neighbours, similarities: plain.similarities },
+        links: input.links,
+        tags: input.tags ?? ids.map(() => []),
+    };
+    const evaluation = evaluateLinkScores(linkInput, { seed });
+    const weights = evaluation.status === 'ok' ? evaluation.weights : { ...NO_COMBINATION };
+    const items = suggestLinks(linkInput, {
+        weights,
+        limit: options.suggestions?.limit ?? 200,
+        exclude: new Set((options.suggestions?.exclude ?? []).map(([a, b]) => pairKey(a, b))),
+        duplicates: new Set(duplicates.pairs.map((p) => pairKey(ids[p.a], ids[p.b]))),
+    });
     const notes = new Map();
     ids.forEach((id, i) => {
         notes.set(id, {
@@ -165,6 +185,8 @@ export function analyzeVault(engine, input, options = {}, previous) {
         nearDuplicates: duplicates.pairs.map((p) => ({ a: ids[p.a], b: ids[p.b], similarity: p.similarity })),
         quality: { modularity, silhouette: silhouette.mean, clusterCount: clusters.length, sizes: clusters.map((c) => c.size), mergedClusters: consensus.clusterCount - merged.count },
         similarityCentiles: distribution.centiles,
+        knn: { k: plain.k, neighbours: plain.neighbours, similarities: plain.similarities },
+        suggestions: { items, evaluation, weights },
     };
 }
 //# sourceMappingURL=pipeline.js.map

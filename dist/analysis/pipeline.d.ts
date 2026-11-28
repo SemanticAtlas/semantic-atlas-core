@@ -8,6 +8,7 @@ import type { Engine } from '@semanticatlas/engine';
 import type { EdgeInput } from '../model/contract.js';
 import { type NamedCluster } from './matching.js';
 import { type ClusterDocs } from './naming.js';
+import { type LinkEvaluation, type LinkWeights, type Suggestion } from '../links/suggest.js';
 export interface AnalysisInput {
     ids: string[];
     /** n x dims L2-normalised note vectors, row by row. */
@@ -17,6 +18,8 @@ export interface AnalysisInput {
     docs: ClusterDocs['docs'];
     /** Explicit links between the notes (other targets are ignored). */
     links: EdgeInput[];
+    /** Tags of each note (for suggested links); empty when missing. */
+    tags?: string[][];
 }
 export interface AnalysisOptions {
     /** Neighbours per note (default round(sqrt(n)) clamped to [5, 15]). */
@@ -40,6 +43,11 @@ export interface AnalysisOptions {
     nameTerms?: number;
     /** Lay the notes out on a 2D map with the force simulation of the semantic graph (default true). */
     layout?: boolean;
+    /** Suggested links: pairs judged by the user (left out) and how many to return (default 200). */
+    suggestions?: {
+        exclude?: [string, string][];
+        limit?: number;
+    };
 }
 export interface PreviousAnalysis {
     /** Cluster of each note in the previous run. */
@@ -107,6 +115,18 @@ export interface AnalysisResult {
     };
     /** Centiles 0 to 100 of the similarities between random pairs of notes. */
     similarityCentiles: Float64Array;
+    /** Nearest neighbours of each note (n x k, most similar first). */
+    knn: {
+        k: number;
+        neighbours: Uint32Array;
+        similarities: Float32Array;
+    };
+    /** Suggested links, ranked with the weights the evaluation kept (zero: cosine alone). */
+    suggestions: {
+        items: Suggestion[];
+        evaluation: LinkEvaluation;
+        weights: LinkWeights;
+    };
     /** Why nothing was computed, if so. */
     skipped?: string;
 }
