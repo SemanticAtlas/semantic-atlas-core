@@ -25,4 +25,5 @@ export * from './links/suggest.js';
 export * from './explorer/encode.js';
 export * from './explorer/drift.js';
 export * from './explorer/view.js';
+export * from './analysis/projection.js';
 //# sourceMappingURL=index.js.map

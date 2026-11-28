@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-28
+
+### Added
+
+- `projectVault` (see `docs/PROJECTIONS.md`): t-SNE, UMAP or PaCMAP map of the notes, from principal components or warm-started from the previous map and aligned on it (Procrustes), sampling above 5,000 notes with the others placed among their neighbours, and its quality (trustworthiness, continuity, k-NN preservation). `AnalysisClient.project` runs it in the analysis worker.
+
+### Changed
+
+- `@semanticatlas/engine` 0.4.0 (projections).
+
 ## [0.6.0] - 2026-11-28
 
 ### Added
@@ -103,7 +113,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.4.0...v0.5.0

@@ -31,6 +31,13 @@ export class AnalysisClient {
             throw new Error('Unexpected answer of the analysis worker');
         return { result: r.result, ms: r.ms };
     }
+    /** A map of the notes by t-SNE, UMAP or PaCMAP (see `projectVault`). */
+    async project(input, options) {
+        const r = await this.send({ type: 'project', input, options });
+        if (r.type !== 'projection')
+            throw new Error('Unexpected answer of the analysis worker');
+        return { projection: r.projection, ms: r.ms };
+    }
     terminate() {
         this.worker.terminate();
         this.fail(new Error('Analysis worker stopped'));
