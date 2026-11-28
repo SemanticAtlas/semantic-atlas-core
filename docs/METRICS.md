@@ -65,3 +65,26 @@ Every measure computed by the core has an entry here: definition, layer used, co
 - **Complexity**: linear.
 - **Validity**: depends on the date chosen. Notes imported in bulk show up as a spike.
 - **Reference**: —
+
+## Suggested link score
+
+- **Definition**: for an unlinked pair (a, b), `cosine(a, b) + w_AA × AA / (1 + AA) + w_tags × J`, where AA is the Adamic-Adar index on the explicit links (Σ over the notes linked to both of 1 / log(degree)) and J the Jaccard index of their tag sets. Candidates are the kNN pairs that are not linked, judged by the user or near duplicates. A pair with a common neighbour is flagged as "two links apart". The weights are zero (cosine alone) unless the evaluation below keeps the combination.
+- **Layer**: semantic (cosine), explicit links (Adamic-Adar), tags.
+- **Complexity**: O(n k) candidates, each O(min degree) for the common neighbours.
+- **Validity**: a ranking, not a probability. A high score means "worth a look"; on Wikipedia, 20 to 30 % of the 50 best candidates are real links.
+- **Reference**: Adamic and Adar (2003); Liben-Nowell and Kleinberg (2007), The link-prediction problem for social networks.
+
+## Link evaluation: AUC and precision at k
+
+- **Definition**: 20 % of the links are masked at random (seeded); the score is computed on the remaining graph. Half of the masked links tune the weights (grid 0 to 0.4); on the other half, **AUC** is the probability that a masked link scores higher than a random unlinked pair (10 per link, ties count half; Mann-Whitney U), and **precision at k** the share of masked links among the k best candidates (k = 50). The combination is kept when its AUC beats the cosine alone by at least 0.02 and its precision is not lower.
+- **Layer**: explicit links (truth), plus the score's layers.
+- **Complexity**: O(links × degree + n k) per weight setting; 25 settings.
+- **Validity**: needs at least 15 masked links in the test half (about 150 links); below that, "insufficient data" and the cosine alone. Random negatives make the AUC optimistic (most random pairs are far apart): precision at k is the harder measure. Links missing from the vault count as false positives, so precision is a lower bound.
+- **Reference**: Hanley and McNeil (1982), on the AUC; Lü and Zhou (2011), Link prediction in complex networks: a survey.
+
+## Explorer encodings: colour and size by rank
+
+- **Definition**: a numeric variable is mapped to a 9-step viridis scale, and a size to 0 to 1, by its rank among the notes (ties share their mean rank), not by its value. Missing values are grey (colour) or the middle size, never zero. A category keeps its own colour for the 17 most frequent values; the rest are "other".
+- **Complexity**: O(n log n).
+- **Validity**: ranks show order, not distance: two notes of very different values may get close colours. The legend gives the minimum and maximum values.
+- **Reference**: Nuñez, Anderton and Renslow (2018), cividis/viridis for colour-vision deficiency.

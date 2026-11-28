@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Suggested links (`suggestLinks`, see `docs/LINKS.md`): unlinked kNN pairs ranked by cosine, optionally combined with Adamic-Adar on the explicit links and shared tags, each with its reasons (common neighbours, shared tags, two links apart); near duplicates and pairs judged by the user are left out.
+- `evaluateLinkScores`: masks 20 % of the links, tunes the weights on half of them and measures on the other half (AUC against random pairs, precision at 50); the combination is kept only if it beats the cosine alone by 0.02 of AUC without losing precision. `auc` (Mann-Whitney).
+- Spike S4 (`spikes/s4-links`): real Wikipedia links between the S2 documents; cosine AUC 0.865, combined 0.886 to 0.894.
+- Explorer encodings: `categoricalColours`, `numericColours` (viridis by rank, missing values grey), `sizes`; `driftStep` (walk to the most similar note not visited yet).
+
 ## [0.5.1] - 2026-11-28
 
 ### Fixed

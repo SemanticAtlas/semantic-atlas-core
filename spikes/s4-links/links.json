@@ -1,0 +1,4842 @@
+{
+"license": "CC BY-SA 4.0 (links between Wikipedia articles)",
+"built_with": "fetch_links.py: prop=links of each article, links through redirects resolved, both languages",
+"links": [
+[
+"en:2008 financial crisis",
+"en:History of the United States"
+],
+[
+"en:Ahura Mazda",
+"en:Bactria"
+],
+[
+"en:Ahura Mazda",
+"en:Brahman"
+],
+[
+"en:Ahura Mazda",
+"en:Durga"
+],
+[
+"en:Ahura Mazda",
+"en:Lakshmi"
+],
+[
+"en:Ahura Mazda",
+"en:Legendary creature"
+],
+[
+"en:Ahura Mazda",
+"en:Manichaeism"
+],
+[
+"en:Ahura Mazda",
+"en:Sasanian Empire"
+],
+[
+"en:Albedo",
+"en:Climate change"
+],
+[
+"en:Albedo",
+"en:Minor planet"
+],
+[
+"en:Alternative rock",
+"en:Electronic dance music"
+],
+[
+"en:Amplitude",
+"en:Logarithm"
+],
+[
+"en:Amplitude",
+"en:Water"
+],
+[
+"en:Amun",
+"en:Byzantine Empire"
+],
+[
+"en:Bactria",
+"en:Ahura Mazda"
+],
+[
+"en:Bactria",
+"en:Limestone"
+],
+[
+"en:Bactria",
+"en:Proto-Indo-Europeans"
+],
+[
+"en:Bactria",
+"en:Sasanian Empire"
+],
+[
+"en:Badminton",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Badminton",
+"en:Parabola"
+],
+[
+"en:Badminton",
+"en:Paralympic Games"
+],
+[
+"en:Badminton",
+"en:Tennis"
+],
+[
+"en:Basalt",
+"en:Limestone"
+],
+[
+"en:Basalt",
+"en:Mineral"
+],
+[
+"en:Basalt",
+"en:Titanium dioxide"
+],
+[
+"en:Behavioral modernity",
+"en:Fertile Crescent"
+],
+[
+"en:Behavioral modernity",
+"en:Jewellery"
+],
+[
+"en:Behavioral modernity",
+"en:Rock art"
+],
+[
+"en:Behavioral modernity",
+"en:Shoe"
+],
+[
+"en:Benzodiazepine",
+"en:Neuron"
+],
+[
+"en:Blizzard",
+"en:Natural disaster"
+],
+[
+"en:Brahman",
+"en:Ahura Mazda"
+],
+[
+"en:Brahman",
+"en:Dharma"
+],
+[
+"en:Brahman",
+"en:Durga"
+],
+[
+"en:Brahman",
+"en:Lakshmi"
+],
+[
+"en:Brahman",
+"en:Mantra"
+],
+[
+"en:Brahman",
+"en:Monism"
+],
+[
+"en:Brahman",
+"en:Ontology"
+],
+[
+"en:Brahman",
+"en:Positivism"
+],
+[
+"en:Brooklyn Bridge",
+"en:Empire State Building"
+],
+[
+"en:Brooklyn Bridge",
+"en:Limestone"
+],
+[
+"en:Brooklyn Bridge",
+"en:World War I"
+],
+[
+"en:Byzantine Empire",
+"en:Eastern Orthodox Church"
+],
+[
+"en:Byzantine Empire",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Byzantine Empire",
+"en:First Bulgarian Empire"
+],
+[
+"en:Byzantine Empire",
+"en:French colonial empire"
+],
+[
+"en:Byzantine Empire",
+"en:Huns"
+],
+[
+"en:Byzantine Empire",
+"en:Musical instrument"
+],
+[
+"en:Byzantine Empire",
+"en:Printing press"
+],
+[
+"en:Byzantine Empire",
+"en:Sasanian Empire"
+],
+[
+"en:Byzantine Empire",
+"en:Tokugawa shogunate"
+],
+[
+"en:Byzantine Empire",
+"en:World War I"
+],
+[
+"en:Cable transport",
+"en:Train station"
+],
+[
+"en:Cable transport",
+"en:Walking"
+],
+[
+"en:Cake",
+"en:Margarine"
+],
+[
+"en:Cake",
+"en:Pie"
+],
+[
+"en:Calculus",
+"en:Complex analysis"
+],
+[
+"en:Calculus",
+"en:Euclidean geometry"
+],
+[
+"en:Calculus",
+"en:Fourier series"
+],
+[
+"en:Calculus",
+"en:Mathematical logic"
+],
+[
+"en:Calculus",
+"en:Mathematical proof"
+],
+[
+"en:Calculus",
+"en:Parabola"
+],
+[
+"en:Calculus",
+"en:Probability theory"
+],
+[
+"en:Calculus",
+"en:Random variable"
+],
+[
+"en:Calculus",
+"en:Series (mathematics)"
+],
+[
+"en:Calculus",
+"en:Trigonometry"
+],
+[
+"en:Carmen",
+"en:Trumpet"
+],
+[
+"en:Centaur",
+"en:Durga"
+],
+[
+"en:Centaur",
+"en:Legendary creature"
+],
+[
+"en:Centaur",
+"en:Ugarit"
+],
+[
+"en:Centaur",
+"en:Venus (mythology)"
+],
+[
+"en:Chard",
+"en:Leaf"
+],
+[
+"en:Chlorophyll",
+"en:Flower"
+],
+[
+"en:Chlorophyll",
+"en:Leaf"
+],
+[
+"en:Chlorophyll",
+"en:Meristem"
+],
+[
+"en:Cinnamon",
+"en:Radish"
+],
+[
+"en:Cinnamon",
+"en:Taste"
+],
+[
+"en:Clan",
+"en:Divorce"
+],
+[
+"en:Clan",
+"en:Family"
+],
+[
+"en:Climate change",
+"en:Albedo"
+],
+[
+"en:Climate change",
+"en:Flower"
+],
+[
+"en:Climate change",
+"en:Ice sheet"
+],
+[
+"en:Climate change",
+"en:Thermometer"
+],
+[
+"en:Complex analysis",
+"en:Calculus"
+],
+[
+"en:Complex analysis",
+"en:Coordinate system"
+],
+[
+"en:Complex analysis",
+"en:Euclidean geometry"
+],
+[
+"en:Complex analysis",
+"en:Fractal"
+],
+[
+"en:Complex analysis",
+"en:Mathematical logic"
+],
+[
+"en:Complex analysis",
+"en:Probability theory"
+],
+[
+"en:Complex analysis",
+"en:Series (mathematics)"
+],
+[
+"en:Complex analysis",
+"en:Sheaf (mathematics)"
+],
+[
+"en:Complex analysis",
+"en:Trigonometry"
+],
+[
+"en:Computer file",
+"en:Data compression"
+],
+[
+"en:Computer mouse",
+"en:Coordinate system"
+],
+[
+"en:Concerto",
+"en:Trumpet"
+],
+[
+"en:Conic section",
+"en:Euclidean geometry"
+],
+[
+"en:Conic section",
+"en:Euclidean plane"
+],
+[
+"en:Conic section",
+"en:Gravity"
+],
+[
+"en:Conic section",
+"en:Parabola"
+],
+[
+"en:Conic section",
+"en:Polar coordinate system"
+],
+[
+"en:Coordinate system",
+"en:Euclidean geometry"
+],
+[
+"en:Coordinate system",
+"en:Euclidean plane"
+],
+[
+"en:Coordinate system",
+"en:Hamiltonian mechanics"
+],
+[
+"en:Coordinate system",
+"en:Parabola"
+],
+[
+"en:Coordinate system",
+"en:Polar coordinate system"
+],
+[
+"en:Covalent bond",
+"en:Spectroscopy"
+],
+[
+"en:Critical point (thermodynamics)",
+"en:Gas"
+],
+[
+"en:Critical point (thermodynamics)",
+"en:Water"
+],
+[
+"en:Cube",
+"en:Fractal"
+],
+[
+"en:Cube",
+"en:Golden ratio"
+],
+[
+"en:Cube",
+"en:Gravity"
+],
+[
+"en:Cube",
+"en:Mineral"
+],
+[
+"en:Cube",
+"en:Pythagorean theorem"
+],
+[
+"en:Das Kapital",
+"en:2008 financial crisis"
+],
+[
+"en:Das Kapital",
+"en:Vampire"
+],
+[
+"en:Das Kapital",
+"en:World War I"
+],
+[
+"en:Data compression",
+"en:Computer file"
+],
+[
+"en:Data compression",
+"en:Semiconductor device"
+],
+[
+"en:Dhammapada",
+"en:Dharma"
+],
+[
+"en:Dhammapada",
+"en:Mantra"
+],
+[
+"en:Dhammapada",
+"en:Pali Canon"
+],
+[
+"en:Dharma",
+"en:Brahman"
+],
+[
+"en:Dharma",
+"en:Dhammapada"
+],
+[
+"en:Dharma",
+"en:Durga"
+],
+[
+"en:Dharma",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Dharma",
+"en:Lakshmi"
+],
+[
+"en:Dharma",
+"en:Mantra"
+],
+[
+"en:Dharma",
+"en:Ontology"
+],
+[
+"en:Dharma",
+"en:Pali Canon"
+],
+[
+"en:Divorce",
+"en:Clan"
+],
+[
+"en:Divorce",
+"en:Computer file"
+],
+[
+"en:Divorce",
+"en:Eastern Orthodox Church"
+],
+[
+"en:Divorce",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Divorce",
+"en:Family"
+],
+[
+"en:Djembe",
+"en:Musical instrument"
+],
+[
+"en:Durga",
+"en:Ahura Mazda"
+],
+[
+"en:Durga",
+"en:Brahman"
+],
+[
+"en:Durga",
+"en:Dharma"
+],
+[
+"en:Durga",
+"en:Lakshmi"
+],
+[
+"en:Durga",
+"en:Mantra"
+],
+[
+"en:Earthworm",
+"en:Climate change"
+],
+[
+"en:Earthworm",
+"en:Food"
+],
+[
+"en:Earthworm",
+"en:Gravity"
+],
+[
+"en:Earthworm",
+"en:Present"
+],
+[
+"en:Earthworm",
+"en:Reproduction"
+],
+[
+"en:Earthworm",
+"en:Respiration (physiology)"
+],
+[
+"en:Earthworm",
+"en:Taste"
+],
+[
+"en:Eastern Orthodox Church",
+"en:Byzantine Empire"
+],
+[
+"en:Eastern Orthodox Church",
+"en:First Bulgarian Empire"
+],
+[
+"en:Eastern Orthodox Church",
+"en:Investiture Controversy"
+],
+[
+"en:Eastern Orthodox Church",
+"en:Manichaeism"
+],
+[
+"en:Eastern Orthodox Church",
+"en:Old Testament"
+],
+[
+"en:Eastern Orthodox Church",
+"en:Zapotec civilization"
+],
+[
+"en:El Dorado",
+"en:Spanish conquest of the Aztec Empire"
+],
+[
+"en:Electric battery",
+"en:Hydroelectricity"
+],
+[
+"en:Electrical network",
+"en:Electric battery"
+],
+[
+"en:Electrical network",
+"en:Maxwell's equations"
+],
+[
+"en:Electronic dance music",
+"en:Alternative rock"
+],
+[
+"en:Electronic dance music",
+"en:Benzodiazepine"
+],
+[
+"en:Elm",
+"en:Chlorophyll"
+],
+[
+"en:Elm",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Elm",
+"en:Fig"
+],
+[
+"en:Elm",
+"en:Knossos"
+],
+[
+"en:Elm",
+"en:Leaf"
+],
+[
+"en:Elm",
+"en:Meristem"
+],
+[
+"en:Elm",
+"en:Paint"
+],
+[
+"en:Elm",
+"en:World War I"
+],
+[
+"en:Embroidery",
+"en:Felt"
+],
+[
+"en:Embroidery",
+"en:Jewellery"
+],
+[
+"en:Embroidery",
+"en:Tapestry"
+],
+[
+"en:Embroidery",
+"en:Zipper"
+],
+[
+"en:Empire State Building",
+"en:Brooklyn Bridge"
+],
+[
+"en:Empire State Building",
+"en:Office"
+],
+[
+"en:Empire State Building",
+"en:Silent film"
+],
+[
+"en:Empire State Building",
+"en:Stainless steel"
+],
+[
+"en:Encyclopedia",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Encyclopædia Britannica",
+"en:Encyclopedia"
+],
+[
+"en:Enki",
+"en:Ugarit"
+],
+[
+"en:Euclidean geometry",
+"en:Calculus"
+],
+[
+"en:Euclidean geometry",
+"en:Complex analysis"
+],
+[
+"en:Euclidean geometry",
+"en:Coordinate system"
+],
+[
+"en:Euclidean geometry",
+"en:Cube"
+],
+[
+"en:Euclidean geometry",
+"en:Electrical network"
+],
+[
+"en:Euclidean geometry",
+"en:Euclidean plane"
+],
+[
+"en:Euclidean geometry",
+"en:Fractal"
+],
+[
+"en:Euclidean geometry",
+"en:Golden ratio"
+],
+[
+"en:Euclidean geometry",
+"en:Mathematical logic"
+],
+[
+"en:Euclidean geometry",
+"en:Mathematical proof"
+],
+[
+"en:Euclidean geometry",
+"en:Probability theory"
+],
+[
+"en:Euclidean geometry",
+"en:Pythagorean theorem"
+],
+[
+"en:Euclidean geometry",
+"en:Regression analysis"
+],
+[
+"en:Euclidean geometry",
+"en:Trigonometry"
+],
+[
+"en:Euclidean plane",
+"en:Conic section"
+],
+[
+"en:Euclidean plane",
+"en:Coordinate system"
+],
+[
+"en:Euclidean plane",
+"en:Cube"
+],
+[
+"en:Euclidean plane",
+"en:Euclidean geometry"
+],
+[
+"en:Euclidean plane",
+"en:Fractal"
+],
+[
+"en:Euclidean plane",
+"en:Parabola"
+],
+[
+"en:Euclidean plane",
+"en:Polar coordinate system"
+],
+[
+"en:Euclidean plane",
+"en:Pythagorean theorem"
+],
+[
+"en:Euclidean plane",
+"en:Shape"
+],
+[
+"en:Family",
+"en:Clan"
+],
+[
+"en:Family",
+"en:Divorce"
+],
+[
+"en:Family",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Family",
+"en:Reproduction"
+],
+[
+"en:Felt",
+"en:Embroidery"
+],
+[
+"en:Felt",
+"en:Jewellery"
+],
+[
+"en:Felt",
+"en:Tapestry"
+],
+[
+"en:Felt",
+"en:World War I"
+],
+[
+"en:Fertile Crescent",
+"en:Bactria"
+],
+[
+"en:Fertile Crescent",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Fertile Crescent",
+"en:Flax"
+],
+[
+"en:Fertile Crescent",
+"en:Sasanian Empire"
+],
+[
+"en:Fertile Crescent",
+"en:Ugarit"
+],
+[
+"en:First Bulgarian Empire",
+"en:Byzantine Empire"
+],
+[
+"en:First Bulgarian Empire",
+"en:Eastern Orthodox Church"
+],
+[
+"en:First Bulgarian Empire",
+"en:French colonial empire"
+],
+[
+"en:First Bulgarian Empire",
+"en:Huns"
+],
+[
+"en:First Bulgarian Empire",
+"en:Investiture Controversy"
+],
+[
+"en:First Bulgarian Empire",
+"en:Millet"
+],
+[
+"en:First Bulgarian Empire",
+"en:Old Testament"
+],
+[
+"en:First Bulgarian Empire",
+"en:Sasanian Empire"
+],
+[
+"en:First Bulgarian Empire",
+"en:Tengri"
+],
+[
+"en:First Bulgarian Empire",
+"en:Tokugawa shogunate"
+],
+[
+"en:Five Pillars of Islam",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Five Pillars of Islam",
+"en:Old age"
+],
+[
+"en:Flax",
+"en:Fertile Crescent"
+],
+[
+"en:Flax",
+"en:Flower"
+],
+[
+"en:Flax",
+"en:Leaf"
+],
+[
+"en:Flower",
+"en:Chlorophyll"
+],
+[
+"en:Flower",
+"en:Climate change"
+],
+[
+"en:Flower",
+"en:Leaf"
+],
+[
+"en:Flower",
+"en:Meristem"
+],
+[
+"en:Flower",
+"en:Reproduction"
+],
+[
+"en:Flower",
+"en:Tulip"
+],
+[
+"en:Flower",
+"en:Water"
+],
+[
+"en:Foam",
+"en:Fractal"
+],
+[
+"en:Foam",
+"en:Gas"
+],
+[
+"en:Foam",
+"en:Gravity"
+],
+[
+"en:Foam",
+"en:Physical chemistry"
+],
+[
+"en:Foam",
+"en:Shoe"
+],
+[
+"en:Food",
+"en:Flax"
+],
+[
+"en:Food",
+"en:Mineral"
+],
+[
+"en:Food",
+"en:Taste"
+],
+[
+"en:Food",
+"en:Water"
+],
+[
+"en:Food",
+"en:Yogurt"
+],
+[
+"en:Fourier series",
+"en:Amplitude"
+],
+[
+"en:Fourier series",
+"en:Polar coordinate system"
+],
+[
+"en:Fourier series",
+"en:Series (mathematics)"
+],
+[
+"en:Fractal",
+"en:Coordinate system"
+],
+[
+"en:Fractal",
+"en:Cube"
+],
+[
+"en:Fractal",
+"en:Euclidean geometry"
+],
+[
+"en:Fractal",
+"en:Euclidean plane"
+],
+[
+"en:Fractal",
+"en:Foam"
+],
+[
+"en:Fractal",
+"en:Golden ratio"
+],
+[
+"en:Fractal",
+"en:Knot"
+],
+[
+"en:Fractal",
+"en:Neuron"
+],
+[
+"en:Fractal",
+"en:Pythagorean theorem"
+],
+[
+"en:Fractal",
+"en:Shape"
+],
+[
+"en:Fractal",
+"en:Trigonometry"
+],
+[
+"en:Fraction",
+"en:Golden ratio"
+],
+[
+"en:Fraction",
+"en:Natural number"
+],
+[
+"en:Fraction",
+"en:Percentage"
+],
+[
+"en:Fraction",
+"en:Series (mathematics)"
+],
+[
+"en:French Wars of Religion",
+"en:Old Testament"
+],
+[
+"en:French Wars of Religion",
+"en:World War I"
+],
+[
+"en:French colonial empire",
+"en:Byzantine Empire"
+],
+[
+"en:French colonial empire",
+"en:Encyclopædia Britannica"
+],
+[
+"en:French colonial empire",
+"en:First Bulgarian Empire"
+],
+[
+"en:French colonial empire",
+"en:French Wars of Religion"
+],
+[
+"en:French colonial empire",
+"en:Sasanian Empire"
+],
+[
+"en:French colonial empire",
+"en:Tokugawa shogunate"
+],
+[
+"en:French colonial empire",
+"en:World War I"
+],
+[
+"en:Gas",
+"en:Covalent bond"
+],
+[
+"en:Gas",
+"en:Critical point (thermodynamics)"
+],
+[
+"en:Gas",
+"en:Physical chemistry"
+],
+[
+"en:Gas",
+"en:Reynolds number"
+],
+[
+"en:Gas",
+"en:Shape"
+],
+[
+"en:Golden ratio",
+"en:Cube"
+],
+[
+"en:Golden ratio",
+"en:Euclidean geometry"
+],
+[
+"en:Golden ratio",
+"en:Fractal"
+],
+[
+"en:Golden ratio",
+"en:Knot"
+],
+[
+"en:Golden ratio",
+"en:Natural number"
+],
+[
+"en:Golden ratio",
+"en:Painting"
+],
+[
+"en:Golden ratio",
+"en:Polar coordinate system"
+],
+[
+"en:Golden ratio",
+"en:Pythagorean theorem"
+],
+[
+"en:Golden ratio",
+"en:Series (mathematics)"
+],
+[
+"en:Gravity",
+"en:Byzantine Empire"
+],
+[
+"en:Gravity",
+"en:Coordinate system"
+],
+[
+"en:Gravity",
+"en:Hamiltonian mechanics"
+],
+[
+"en:Gravity",
+"en:Maxwell's equations"
+],
+[
+"en:Greco-Persian Wars",
+"en:Byzantine Empire"
+],
+[
+"en:Greco-Persian Wars",
+"en:Military history"
+],
+[
+"en:Greco-Persian Wars",
+"en:Sasanian Empire"
+],
+[
+"en:Hamiltonian mechanics",
+"en:Gravity"
+],
+[
+"en:Hamiltonian mechanics",
+"en:Maxwell's equations"
+],
+[
+"en:Hamiltonian mechanics",
+"en:Probability theory"
+],
+[
+"en:Hamiltonian mechanics",
+"en:Random variable"
+],
+[
+"en:Hammer",
+"en:Gas"
+],
+[
+"en:Hammer",
+"en:Gravity"
+],
+[
+"en:Hammer",
+"en:Jewellery"
+],
+[
+"en:Hammer",
+"en:Welding"
+],
+[
+"en:History of sociology",
+"en:Positivism"
+],
+[
+"en:History of the United States",
+"en:2008 financial crisis"
+],
+[
+"en:History of the United States",
+"en:Climate change"
+],
+[
+"en:History of the United States",
+"en:Encyclopædia Britannica"
+],
+[
+"en:History of the United States",
+"en:World War I"
+],
+[
+"en:House",
+"en:Family"
+],
+[
+"en:House",
+"en:Natural disaster"
+],
+[
+"en:House",
+"en:Office"
+],
+[
+"en:House",
+"en:Palace"
+],
+[
+"en:House",
+"en:Swimming pool"
+],
+[
+"en:House",
+"en:Train station"
+],
+[
+"en:House of Habsburg",
+"en:German Confederation"
+],
+[
+"en:House of Habsburg",
+"en:Julio-Claudian dynasty"
+],
+[
+"en:Human brain",
+"en:Neuron"
+],
+[
+"en:Human brain",
+"en:Respiration (physiology)"
+],
+[
+"en:Human brain",
+"en:Taste"
+],
+[
+"en:Huns",
+"en:Byzantine Empire"
+],
+[
+"en:Huns",
+"en:Felt"
+],
+[
+"en:Huns",
+"en:Sasanian Empire"
+],
+[
+"en:Huns",
+"en:Tengri"
+],
+[
+"en:Huns",
+"en:World War I"
+],
+[
+"en:Hydroelectricity",
+"en:Albedo"
+],
+[
+"en:Hydroelectricity",
+"en:Climate change"
+],
+[
+"en:Ice sheet",
+"en:Albedo"
+],
+[
+"en:Ice sheet",
+"en:Climate change"
+],
+[
+"en:Ice sheet",
+"en:Gravity"
+],
+[
+"en:Ice sheet",
+"en:Mountain range"
+],
+[
+"en:Integrated circuit",
+"en:Computer mouse"
+],
+[
+"en:Integrated circuit",
+"en:Electric battery"
+],
+[
+"en:Integrated circuit",
+"en:Electrical network"
+],
+[
+"en:Integrated circuit",
+"en:Hammer"
+],
+[
+"en:Integrated circuit",
+"en:Musical instrument"
+],
+[
+"en:Integrated circuit",
+"en:Printing press"
+],
+[
+"en:Integrated circuit",
+"en:Semiconductor device"
+],
+[
+"en:Integrated circuit",
+"en:Welding"
+],
+[
+"en:Investiture Controversy",
+"en:Eastern Orthodox Church"
+],
+[
+"en:Investiture Controversy",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Investiture Controversy",
+"en:First Bulgarian Empire"
+],
+[
+"en:Investiture Controversy",
+"en:Old Testament"
+],
+[
+"en:Irrigation sprinkler",
+"en:Shovel"
+],
+[
+"en:Isaiah",
+"en:Eastern Orthodox Church"
+],
+[
+"en:Jewellery",
+"en:Behavioral modernity"
+],
+[
+"en:Jewellery",
+"en:Byzantine Empire"
+],
+[
+"en:Jewellery",
+"en:Egyptian Museum"
+],
+[
+"en:Jewellery",
+"en:El Dorado"
+],
+[
+"en:Jewellery",
+"en:Embroidery"
+],
+[
+"en:Jewellery",
+"en:Felt"
+],
+[
+"en:Jewellery",
+"en:Hammer"
+],
+[
+"en:Jewellery",
+"en:Laundry"
+],
+[
+"en:Jewellery",
+"en:Musée d'Orsay"
+],
+[
+"en:Jewellery",
+"en:Rock art"
+],
+[
+"en:Jewellery",
+"en:Shirt"
+],
+[
+"en:Jewellery",
+"en:Shoe"
+],
+[
+"en:Jewellery",
+"en:Sock"
+],
+[
+"en:Jewellery",
+"en:Stainless steel"
+],
+[
+"en:Jewellery",
+"en:Tapestry"
+],
+[
+"en:Jewellery",
+"en:Welding"
+],
+[
+"en:Jewellery",
+"en:World War I"
+],
+[
+"en:Julio-Claudian dynasty",
+"en:Byzantine Empire"
+],
+[
+"en:Jumping",
+"en:Walking"
+],
+[
+"en:Knot",
+"en:Fractal"
+],
+[
+"en:Knot",
+"en:Golden ratio"
+],
+[
+"en:Knot",
+"en:Puzzle"
+],
+[
+"en:Knowledge",
+"en:Brahman"
+],
+[
+"en:Knowledge",
+"en:Positivism"
+],
+[
+"en:Knowledge",
+"en:Printing press"
+],
+[
+"en:Knowledge",
+"en:Taste"
+],
+[
+"en:Knowledge",
+"en:Truth"
+],
+[
+"en:Lakshmi",
+"en:Ahura Mazda"
+],
+[
+"en:Lakshmi",
+"en:Brahman"
+],
+[
+"en:Lakshmi",
+"en:Dharma"
+],
+[
+"en:Lakshmi",
+"en:Durga"
+],
+[
+"en:Lakshmi",
+"en:Mantra"
+],
+[
+"en:Large Hadron Collider",
+"en:Gravity"
+],
+[
+"en:Laundry",
+"en:Jewellery"
+],
+[
+"en:Laundry",
+"en:Shirt"
+],
+[
+"en:Laundry",
+"en:Shoe"
+],
+[
+"en:Laundry",
+"en:Sock"
+],
+[
+"en:Leaf",
+"en:Chlorophyll"
+],
+[
+"en:Leaf",
+"en:Flower"
+],
+[
+"en:Leaf",
+"en:Fraction"
+],
+[
+"en:Leaf",
+"en:Golden ratio"
+],
+[
+"en:Leaf",
+"en:Meristem"
+],
+[
+"en:Leaf",
+"en:Mineral"
+],
+[
+"en:Legendary creature",
+"en:Centaur"
+],
+[
+"en:Limestone",
+"en:Basalt"
+],
+[
+"en:Limestone",
+"en:Mineral"
+],
+[
+"en:Logarithm",
+"en:Complex analysis"
+],
+[
+"en:Logarithm",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Logarithm",
+"en:Fractal"
+],
+[
+"en:Logarithm",
+"en:Natural number"
+],
+[
+"en:Logarithm",
+"en:Probability theory"
+],
+[
+"en:Logarithm",
+"en:Random variable"
+],
+[
+"en:Logarithm",
+"en:Series (mathematics)"
+],
+[
+"en:Lolita",
+"en:Venus (mythology)"
+],
+[
+"en:London Underground",
+"en:Physical disability"
+],
+[
+"en:London Underground",
+"en:World War I"
+],
+[
+"en:Manichaeism",
+"en:Ahura Mazda"
+],
+[
+"en:Manichaeism",
+"en:Byzantine Empire"
+],
+[
+"en:Manichaeism",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Manichaeism",
+"en:Sasanian Empire"
+],
+[
+"en:Manichaeism",
+"en:Zapotec civilization"
+],
+[
+"en:Mantra",
+"en:Ahura Mazda"
+],
+[
+"en:Mantra",
+"en:Brahman"
+],
+[
+"en:Mantra",
+"en:Dhammapada"
+],
+[
+"en:Mantra",
+"en:Dharma"
+],
+[
+"en:Mantra",
+"en:Durga"
+],
+[
+"en:Mantra",
+"en:Lakshmi"
+],
+[
+"en:Mantra",
+"en:Manichaeism"
+],
+[
+"en:Mantra",
+"en:Pali Canon"
+],
+[
+"en:Margarine",
+"en:World War I"
+],
+[
+"en:Mathematical logic",
+"en:Calculus"
+],
+[
+"en:Mathematical logic",
+"en:Complex analysis"
+],
+[
+"en:Mathematical logic",
+"en:Euclidean geometry"
+],
+[
+"en:Mathematical logic",
+"en:Fourier series"
+],
+[
+"en:Mathematical logic",
+"en:Integrated circuit"
+],
+[
+"en:Mathematical logic",
+"en:Natural number"
+],
+[
+"en:Mathematical logic",
+"en:Probability theory"
+],
+[
+"en:Mathematical logic",
+"en:Trigonometry"
+],
+[
+"en:Mathematical logic",
+"en:Truth"
+],
+[
+"en:Mathematical proof",
+"en:Euclidean geometry"
+],
+[
+"en:Mathematical proof",
+"en:Fractal"
+],
+[
+"en:Mathematical proof",
+"en:Fraction"
+],
+[
+"en:Mathematical proof",
+"en:Mathematical logic"
+],
+[
+"en:Mathematical proof",
+"en:Natural number"
+],
+[
+"en:Mathematical proof",
+"en:Probability theory"
+],
+[
+"en:Mathematical proof",
+"en:Pythagorean theorem"
+],
+[
+"en:Mathematical proof",
+"en:Truth"
+],
+[
+"en:Maxwell's equations",
+"en:Electrical network"
+],
+[
+"en:Maxwell's equations",
+"en:Gravity"
+],
+[
+"en:Meaning of life",
+"en:Ahura Mazda"
+],
+[
+"en:Meaning of life",
+"en:Brahman"
+],
+[
+"en:Meaning of life",
+"en:Dharma"
+],
+[
+"en:Meaning of life",
+"en:Five Pillars of Islam"
+],
+[
+"en:Meaning of life",
+"en:Human brain"
+],
+[
+"en:Meaning of life",
+"en:Knowledge"
+],
+[
+"en:Meaning of life",
+"en:Monism"
+],
+[
+"en:Meaning of life",
+"en:Neuron"
+],
+[
+"en:Meaning of life",
+"en:Ontology"
+],
+[
+"en:Meaning of life",
+"en:Positivism"
+],
+[
+"en:Meaning of life",
+"en:Reproduction"
+],
+[
+"en:Meaning of life",
+"en:The arts"
+],
+[
+"en:Meaning of life",
+"en:Truth"
+],
+[
+"en:Meristem",
+"en:Chlorophyll"
+],
+[
+"en:Meristem",
+"en:Flower"
+],
+[
+"en:Meristem",
+"en:Leaf"
+],
+[
+"en:Military history",
+"en:Byzantine Empire"
+],
+[
+"en:Military history",
+"en:Fertile Crescent"
+],
+[
+"en:Military history",
+"en:First Bulgarian Empire"
+],
+[
+"en:Military history",
+"en:Greco-Persian Wars"
+],
+[
+"en:Military history",
+"en:Huns"
+],
+[
+"en:Military history",
+"en:Indian Rebellion of 1857"
+],
+[
+"en:Military history",
+"en:Sasanian Empire"
+],
+[
+"en:Military history",
+"en:Spanish Civil War"
+],
+[
+"en:Military history",
+"en:World War I"
+],
+[
+"en:Millet",
+"en:Fertile Crescent"
+],
+[
+"en:Millet",
+"en:Food"
+],
+[
+"en:Millet",
+"en:Porridge"
+],
+[
+"en:Mineral",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Mineral",
+"en:Food"
+],
+[
+"en:Mineral",
+"en:Limestone"
+],
+[
+"en:Mineral",
+"en:Water"
+],
+[
+"en:Minor planet",
+"en:Albedo"
+],
+[
+"en:Monastery",
+"en:Eastern Orthodox Church"
+],
+[
+"en:Monism",
+"en:Ahura Mazda"
+],
+[
+"en:Monism",
+"en:Brahman"
+],
+[
+"en:Monism",
+"en:Dharma"
+],
+[
+"en:Monism",
+"en:Manichaeism"
+],
+[
+"en:Monism",
+"en:Meaning of life"
+],
+[
+"en:Monism",
+"en:Ontology"
+],
+[
+"en:Monism",
+"en:Pali Canon"
+],
+[
+"en:Monism",
+"en:Positivism"
+],
+[
+"en:Monism",
+"en:Truth"
+],
+[
+"en:Mountain range",
+"en:Ice sheet"
+],
+[
+"en:Musical instrument",
+"en:Byzantine Empire"
+],
+[
+"en:Musical instrument",
+"en:Integrated circuit"
+],
+[
+"en:Musical instrument",
+"en:Trumpet"
+],
+[
+"en:Natural disaster",
+"en:Blizzard"
+],
+[
+"en:Natural disaster",
+"en:Climate change"
+],
+[
+"en:Natural disaster",
+"en:Gravity"
+],
+[
+"en:Natural disaster",
+"en:Water"
+],
+[
+"en:Natural number",
+"en:Fraction"
+],
+[
+"en:Natural number",
+"en:Numeral system"
+],
+[
+"en:Natural number",
+"en:Permutation"
+],
+[
+"en:Neuron",
+"en:Fractal"
+],
+[
+"en:Neuron",
+"en:Human brain"
+],
+[
+"en:Novel",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Novel",
+"en:James Bond"
+],
+[
+"en:Novel",
+"en:Lolita"
+],
+[
+"en:Novel",
+"en:Tapestry"
+],
+[
+"en:Novel",
+"en:The Lord of the Rings"
+],
+[
+"en:Novel",
+"en:World War I"
+],
+[
+"en:Numeral system",
+"en:Data compression"
+],
+[
+"en:Numeral system",
+"en:Logarithm"
+],
+[
+"en:Numeral system",
+"en:Natural number"
+],
+[
+"en:Odin",
+"en:Saga"
+],
+[
+"en:Office",
+"en:Printing press"
+],
+[
+"en:Old Testament",
+"en:Eastern Orthodox Church"
+],
+[
+"en:Old Testament",
+"en:Investiture Controversy"
+],
+[
+"en:Old Testament",
+"en:Isaiah"
+],
+[
+"en:Old Testament",
+"en:Pali Canon"
+],
+[
+"en:Ontology",
+"en:Brahman"
+],
+[
+"en:Ontology",
+"en:Mathematical logic"
+],
+[
+"en:Ontology",
+"en:Meaning of life"
+],
+[
+"en:Ontology",
+"en:Monism"
+],
+[
+"en:Ontology",
+"en:Painting"
+],
+[
+"en:Ontology",
+"en:Positivism"
+],
+[
+"en:Ontology",
+"en:The Lord of the Rings"
+],
+[
+"en:Ontology",
+"en:The arts"
+],
+[
+"en:Ontology",
+"en:Truth"
+],
+[
+"en:Paint",
+"en:Elm"
+],
+[
+"en:Paint",
+"en:Painting"
+],
+[
+"en:Paint",
+"en:Titanium dioxide"
+],
+[
+"en:Painting",
+"en:Leaf"
+],
+[
+"en:Painting",
+"en:Ontology"
+],
+[
+"en:Painting",
+"en:Paint"
+],
+[
+"en:Painting",
+"en:Printing press"
+],
+[
+"en:Painting",
+"en:Rock art"
+],
+[
+"en:Painting",
+"en:The arts"
+],
+[
+"en:Painting",
+"en:Truth"
+],
+[
+"en:Painting",
+"en:World War I"
+],
+[
+"en:Palace",
+"en:Byzantine Empire"
+],
+[
+"en:Palace",
+"en:House of Habsburg"
+],
+[
+"en:Palace",
+"en:Knossos"
+],
+[
+"en:Pali Canon",
+"en:Dhammapada"
+],
+[
+"en:Pali Canon",
+"en:Dharma"
+],
+[
+"en:Pali Canon",
+"en:Mantra"
+],
+[
+"en:Pali Canon",
+"en:Old Testament"
+],
+[
+"en:Parabola",
+"en:Conic section"
+],
+[
+"en:Parabola",
+"en:Euclidean plane"
+],
+[
+"en:Parabola",
+"en:Polar coordinate system"
+],
+[
+"en:Parabola",
+"en:Pythagorean theorem"
+],
+[
+"en:Paralympic Games",
+"en:Physical disability"
+],
+[
+"en:Paralympic Games",
+"en:World War I"
+],
+[
+"en:Percentage",
+"en:Fraction"
+],
+[
+"en:Percentage",
+"en:Golden ratio"
+],
+[
+"en:Permutation",
+"en:Natural number"
+],
+[
+"en:Pet",
+"en:Divorce"
+],
+[
+"en:Pet",
+"en:Family"
+],
+[
+"en:Pet",
+"en:Old Testament"
+],
+[
+"en:Pet",
+"en:Salamander"
+],
+[
+"en:Physical chemistry",
+"en:Gas"
+],
+[
+"en:Physical chemistry",
+"en:Spectroscopy"
+],
+[
+"en:Physical disability",
+"en:Paralympic Games"
+],
+[
+"en:Pie",
+"en:Cinnamon"
+],
+[
+"en:Polar coordinate system",
+"en:Calculus"
+],
+[
+"en:Polar coordinate system",
+"en:Conic section"
+],
+[
+"en:Polar coordinate system",
+"en:Coordinate system"
+],
+[
+"en:Polar coordinate system",
+"en:Gravity"
+],
+[
+"en:Polar coordinate system",
+"en:Parabola"
+],
+[
+"en:Porridge",
+"en:Cinnamon"
+],
+[
+"en:Porridge",
+"en:Flax"
+],
+[
+"en:Porridge",
+"en:Food"
+],
+[
+"en:Porridge",
+"en:Millet"
+],
+[
+"en:Porridge",
+"en:Water"
+],
+[
+"en:Porridge",
+"en:Yogurt"
+],
+[
+"en:Positivism",
+"en:History of sociology"
+],
+[
+"en:Positivism",
+"en:Knowledge"
+],
+[
+"en:Positivism",
+"en:Monism"
+],
+[
+"en:Positivism",
+"en:Ontology"
+],
+[
+"en:Positivism",
+"en:Statistical hypothesis test"
+],
+[
+"en:Positivism",
+"en:Truth"
+],
+[
+"en:Positivism",
+"en:World War I"
+],
+[
+"en:Predestination",
+"en:Manichaeism"
+],
+[
+"en:Predestination",
+"en:Old Testament"
+],
+[
+"en:Printing press",
+"en:Byzantine Empire"
+],
+[
+"en:Printing press",
+"en:French Wars of Religion"
+],
+[
+"en:Probability theory",
+"en:Calculus"
+],
+[
+"en:Probability theory",
+"en:Complex analysis"
+],
+[
+"en:Probability theory",
+"en:Euclidean geometry"
+],
+[
+"en:Probability theory",
+"en:Hamiltonian mechanics"
+],
+[
+"en:Probability theory",
+"en:Mathematical logic"
+],
+[
+"en:Probability theory",
+"en:Random variable"
+],
+[
+"en:Probability theory",
+"en:Trigonometry"
+],
+[
+"en:Puzzle",
+"en:Jewellery"
+],
+[
+"en:Puzzle",
+"en:Knowledge"
+],
+[
+"en:Pythagorean theorem",
+"en:Byzantine Empire"
+],
+[
+"en:Pythagorean theorem",
+"en:Calculus"
+],
+[
+"en:Pythagorean theorem",
+"en:Cube"
+],
+[
+"en:Pythagorean theorem",
+"en:Euclidean geometry"
+],
+[
+"en:Pythagorean theorem",
+"en:Euclidean plane"
+],
+[
+"en:Pythagorean theorem",
+"en:Fractal"
+],
+[
+"en:Pythagorean theorem",
+"en:Golden ratio"
+],
+[
+"en:Pythagorean theorem",
+"en:Mathematical proof"
+],
+[
+"en:Pythagorean theorem",
+"en:Polar coordinate system"
+],
+[
+"en:Pythagorean theorem",
+"en:Trigonometry"
+],
+[
+"en:Radish",
+"en:Cinnamon"
+],
+[
+"en:Radish",
+"en:Leaf"
+],
+[
+"en:Radish",
+"en:Taste"
+],
+[
+"en:Random variable",
+"en:Probability theory"
+],
+[
+"en:Random variable",
+"en:Regression analysis"
+],
+[
+"en:Random variable",
+"en:Shape"
+],
+[
+"en:Random variable",
+"en:Statistical hypothesis test"
+],
+[
+"en:Regression analysis",
+"en:Statistical hypothesis test"
+],
+[
+"en:Reproduction",
+"en:Apicomplexa"
+],
+[
+"en:Reproduction",
+"en:Climate change"
+],
+[
+"en:Reproduction",
+"en:Flower"
+],
+[
+"en:Reproduction",
+"en:Leaf"
+],
+[
+"en:Reproduction",
+"en:Water"
+],
+[
+"en:Respiration (physiology)",
+"en:Water"
+],
+[
+"en:Rock art",
+"en:Behavioral modernity"
+],
+[
+"en:Rock art",
+"en:Jewellery"
+],
+[
+"en:Rock art",
+"en:Shoe"
+],
+[
+"en:Rocket engine",
+"en:Gas"
+],
+[
+"en:Rwandan genocide",
+"en:Clan"
+],
+[
+"en:Rwandan genocide",
+"en:World War I"
+],
+[
+"en:Saga",
+"en:Novel"
+],
+[
+"en:Saga",
+"en:Odin"
+],
+[
+"en:Saga",
+"en:Tapestry"
+],
+[
+"en:Saga",
+"en:The Lord of the Rings"
+],
+[
+"en:Salamander",
+"en:Climate change"
+],
+[
+"en:Salamander",
+"en:Earthworm"
+],
+[
+"en:Salamander",
+"en:Respiration (physiology)"
+],
+[
+"en:Salamander",
+"en:Sasanian Empire"
+],
+[
+"en:Sasanian Empire",
+"en:Ahura Mazda"
+],
+[
+"en:Sasanian Empire",
+"en:Bactria"
+],
+[
+"en:Sasanian Empire",
+"en:Byzantine Empire"
+],
+[
+"en:Sasanian Empire",
+"en:Fertile Crescent"
+],
+[
+"en:Sasanian Empire",
+"en:First Bulgarian Empire"
+],
+[
+"en:Sasanian Empire",
+"en:French colonial empire"
+],
+[
+"en:Sasanian Empire",
+"en:Manichaeism"
+],
+[
+"en:Sasanian Empire",
+"en:Tapestry"
+],
+[
+"en:Sasanian Empire",
+"en:Tokugawa shogunate"
+],
+[
+"en:Seaweed",
+"en:Cinnamon"
+],
+[
+"en:Second Sino-Japanese War",
+"en:World War I"
+],
+[
+"en:Semiconductor device",
+"en:Data compression"
+],
+[
+"en:Semiconductor device",
+"en:Integrated circuit"
+],
+[
+"en:Series (mathematics)",
+"en:Calculus"
+],
+[
+"en:Series (mathematics)",
+"en:Complex analysis"
+],
+[
+"en:Series (mathematics)",
+"en:Fourier series"
+],
+[
+"en:Series (mathematics)",
+"en:Natural number"
+],
+[
+"en:Series (mathematics)",
+"en:Parabola"
+],
+[
+"en:Series (mathematics)",
+"en:Permutation"
+],
+[
+"en:Shape",
+"en:Conic section"
+],
+[
+"en:Shape",
+"en:Cube"
+],
+[
+"en:Shape",
+"en:Euclidean plane"
+],
+[
+"en:Shape",
+"en:Fractal"
+],
+[
+"en:Shape",
+"en:Parabola"
+],
+[
+"en:Shape",
+"en:Permutation"
+],
+[
+"en:Sheaf (mathematics)",
+"en:Mathematical logic"
+],
+[
+"en:Ship of the line",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Ship of the line",
+"en:World War I"
+],
+[
+"en:Shirt",
+"en:Embroidery"
+],
+[
+"en:Shirt",
+"en:Jewellery"
+],
+[
+"en:Shirt",
+"en:Laundry"
+],
+[
+"en:Shirt",
+"en:Shoe"
+],
+[
+"en:Shirt",
+"en:Sock"
+],
+[
+"en:Shirt",
+"en:Zipper"
+],
+[
+"en:Shoe",
+"en:Behavioral modernity"
+],
+[
+"en:Shoe",
+"en:Jewellery"
+],
+[
+"en:Shoe",
+"en:Laundry"
+],
+[
+"en:Shoe",
+"en:Old Testament"
+],
+[
+"en:Shoe",
+"en:Rock art"
+],
+[
+"en:Shoe",
+"en:Shirt"
+],
+[
+"en:Shoe",
+"en:Sock"
+],
+[
+"en:Shovel",
+"en:Irrigation sprinkler"
+],
+[
+"en:Silent film",
+"en:Vampire"
+],
+[
+"en:Sled",
+"en:Walking"
+],
+[
+"en:Sock",
+"en:Jewellery"
+],
+[
+"en:Sock",
+"en:Laundry"
+],
+[
+"en:Sock",
+"en:Shirt"
+],
+[
+"en:Sock",
+"en:Shoe"
+],
+[
+"en:Spanish Civil War",
+"en:Second Sino-Japanese War"
+],
+[
+"en:Spanish Civil War",
+"en:World War I"
+],
+[
+"en:Spanish conquest of the Aztec Empire",
+"en:El Dorado"
+],
+[
+"en:Spanish conquest of the Aztec Empire",
+"en:French Wars of Religion"
+],
+[
+"en:Spanish conquest of the Aztec Empire",
+"en:Spanish Civil War"
+],
+[
+"en:Spanish conquest of the Aztec Empire",
+"en:Zapotec civilization"
+],
+[
+"en:Spectroscopy",
+"en:Covalent bond"
+],
+[
+"en:Spectroscopy",
+"en:Physical chemistry"
+],
+[
+"en:Stainless steel",
+"en:Hammer"
+],
+[
+"en:Stainless steel",
+"en:Jewellery"
+],
+[
+"en:Stainless steel",
+"en:Welding"
+],
+[
+"en:Stainless steel",
+"en:Yttrium"
+],
+[
+"en:Statistical hypothesis test",
+"en:Random variable"
+],
+[
+"en:Statistical hypothesis test",
+"en:Regression analysis"
+],
+[
+"en:Stratigraphy",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Stratigraphy",
+"en:Mineral"
+],
+[
+"en:Swimming pool",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Swimming pool",
+"en:House"
+],
+[
+"en:Swimming pool",
+"en:World War I"
+],
+[
+"en:Tapestry",
+"en:Embroidery"
+],
+[
+"en:Tapestry",
+"en:Felt"
+],
+[
+"en:Tapestry",
+"en:House of Habsburg"
+],
+[
+"en:Tapestry",
+"en:Jewellery"
+],
+[
+"en:Taste",
+"en:Food"
+],
+[
+"en:Taste",
+"en:Neuron"
+],
+[
+"en:Taste",
+"en:Yogurt"
+],
+[
+"en:Tengri",
+"en:Huns"
+],
+[
+"en:Tengri",
+"en:Manichaeism"
+],
+[
+"en:Tennis",
+"en:Badminton"
+],
+[
+"en:Tennis",
+"en:Felt"
+],
+[
+"en:Tennis",
+"en:Paralympic Games"
+],
+[
+"en:The Garden of Earthly Delights",
+"en:Monastery"
+],
+[
+"en:The Garden of Earthly Delights",
+"en:Tapestry"
+],
+[
+"en:The Lord of the Rings",
+"en:Novel"
+],
+[
+"en:The Lord of the Rings",
+"en:Odin"
+],
+[
+"en:The Lord of the Rings",
+"en:World War I"
+],
+[
+"en:The Metamorphosis",
+"en:The arts"
+],
+[
+"en:The arts",
+"en:Acting"
+],
+[
+"en:The arts",
+"en:Ontology"
+],
+[
+"en:The arts",
+"en:Painting"
+],
+[
+"en:The arts",
+"en:Welding"
+],
+[
+"en:Thermometer",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Titanium dioxide",
+"en:Mineral"
+],
+[
+"en:Titanium dioxide",
+"en:Paint"
+],
+[
+"en:Tokugawa shogunate",
+"en:Second Sino-Japanese War"
+],
+[
+"en:Train station",
+"en:Cable transport"
+],
+[
+"en:Train station",
+"en:World War I"
+],
+[
+"en:Trigonometry",
+"en:Amplitude"
+],
+[
+"en:Trigonometry",
+"en:Byzantine Empire"
+],
+[
+"en:Trigonometry",
+"en:Calculus"
+],
+[
+"en:Trigonometry",
+"en:Complex analysis"
+],
+[
+"en:Trigonometry",
+"en:Coordinate system"
+],
+[
+"en:Trigonometry",
+"en:Encyclopædia Britannica"
+],
+[
+"en:Trigonometry",
+"en:Euclidean geometry"
+],
+[
+"en:Trigonometry",
+"en:Euclidean plane"
+],
+[
+"en:Trigonometry",
+"en:Fourier series"
+],
+[
+"en:Trigonometry",
+"en:Mathematical logic"
+],
+[
+"en:Trigonometry",
+"en:Probability theory"
+],
+[
+"en:Trigonometry",
+"en:Pythagorean theorem"
+],
+[
+"en:Trigonometry",
+"en:Series (mathematics)"
+],
+[
+"en:Trumpet",
+"en:Musical instrument"
+],
+[
+"en:Truth",
+"en:Knowledge"
+],
+[
+"en:Truth",
+"en:Mathematical logic"
+],
+[
+"en:Truth",
+"en:Mathematical proof"
+],
+[
+"en:Truth",
+"en:Meaning of life"
+],
+[
+"en:Truth",
+"en:Monism"
+],
+[
+"en:Truth",
+"en:Ontology"
+],
+[
+"en:Truth",
+"en:Positivism"
+],
+[
+"en:Truth",
+"en:Probability theory"
+],
+[
+"en:Truth",
+"en:Pythagorean theorem"
+],
+[
+"en:Tulip",
+"en:Byzantine Empire"
+],
+[
+"en:Tulip",
+"en:Five Pillars of Islam"
+],
+[
+"en:Tulip",
+"en:Flower"
+],
+[
+"en:Ugarit",
+"en:Byzantine Empire"
+],
+[
+"en:Ugarit",
+"en:Climate change"
+],
+[
+"en:Ugarit",
+"en:Fertile Crescent"
+],
+[
+"en:Ugarit",
+"en:Sasanian Empire"
+],
+[
+"en:Vampire",
+"en:Legendary creature"
+],
+[
+"en:Vampire",
+"en:Millet"
+],
+[
+"en:Vampire",
+"en:Silent film"
+],
+[
+"en:Venus (mythology)",
+"en:Painting"
+],
+[
+"en:Verbena",
+"en:Flax"
+],
+[
+"en:Walking",
+"en:Gravity"
+],
+[
+"en:Walking",
+"en:Jumping"
+],
+[
+"en:Walking",
+"en:Sled"
+],
+[
+"en:Water",
+"en:Basalt"
+],
+[
+"en:Water",
+"en:Critical point (thermodynamics)"
+],
+[
+"en:Water",
+"en:Food"
+],
+[
+"en:Water",
+"en:Gas"
+],
+[
+"en:Water",
+"en:Gravity"
+],
+[
+"en:Water",
+"en:Hydroelectricity"
+],
+[
+"en:Water",
+"en:Ice sheet"
+],
+[
+"en:Water",
+"en:Laundry"
+],
+[
+"en:Water",
+"en:Mineral"
+],
+[
+"en:Water",
+"en:Monism"
+],
+[
+"en:Water",
+"en:Taste"
+],
+[
+"en:Water",
+"en:Water cycle"
+],
+[
+"en:Water cycle",
+"en:Climate change"
+],
+[
+"en:Water cycle",
+"en:Gravity"
+],
+[
+"en:Water cycle",
+"en:Ice sheet"
+],
+[
+"en:Water cycle",
+"en:Water"
+],
+[
+"en:Welding",
+"en:Covalent bond"
+],
+[
+"en:Welding",
+"en:Jewellery"
+],
+[
+"en:Welding",
+"en:Stainless steel"
+],
+[
+"en:Wind turbine",
+"en:Electric battery"
+],
+[
+"en:Wind turbine",
+"en:Electrical wiring"
+],
+[
+"en:Wind turbine",
+"en:Hydroelectricity"
+],
+[
+"en:Woman",
+"en:Paralympic Games"
+],
+[
+"en:Woman",
+"en:Venus (mythology)"
+],
+[
+"en:World War I",
+"en:Eastern Orthodox Church"
+],
+[
+"en:World War I",
+"en:French colonial empire"
+],
+[
+"en:World War I",
+"en:House of Habsburg"
+],
+[
+"en:Yogurt",
+"en:Eastern Orthodox Church"
+],
+[
+"en:Yogurt",
+"en:World War I"
+],
+[
+"en:Yttrium",
+"en:Critical point (thermodynamics)"
+],
+[
+"en:Yttrium",
+"en:Mineral"
+],
+[
+"en:Yttrium",
+"en:Water"
+],
+[
+"en:Zapotec civilization",
+"en:Spanish conquest of the Aztec Empire"
+],
+[
+"fr:Acier",
+"fr:Forgeage"
+],
+[
+"fr:Acier",
+"fr:Masse volumique"
+],
+[
+"fr:Acier",
+"fr:Traitement thermique d'un métal"
+],
+[
+"fr:Agriculture vivrière",
+"fr:Cactaceae"
+],
+[
+"fr:Agriculture vivrière",
+"fr:Lin cultivé"
+],
+[
+"fr:Agriculture vivrière",
+"fr:Minéral"
+],
+[
+"fr:Ahura Mazda",
+"fr:Pile électrique"
+],
+[
+"fr:Aladin ou la Lampe merveilleuse",
+"fr:Littérature persane"
+],
+[
+"fr:Albédo",
+"fr:Changement climatique"
+],
+[
+"fr:Albédo",
+"fr:Dioxyde de titane"
+],
+[
+"fr:Albédo",
+"fr:Simulation informatique"
+],
+[
+"fr:Ancien Testament",
+"fr:Joseph (fils de Jacob)"
+],
+[
+"fr:Ancien Testament",
+"fr:Torah"
+],
+[
+"fr:Angle droit",
+"fr:Système de coordonnées"
+],
+[
+"fr:Angle droit",
+"fr:Théorème de Pythagore"
+],
+[
+"fr:Antiquité classique",
+"fr:Bactriane"
+],
+[
+"fr:Antiquité classique",
+"fr:Huns"
+],
+[
+"fr:Antiquité classique",
+"fr:Julio-Claudiens"
+],
+[
+"fr:Antiquité classique",
+"fr:Scythes"
+],
+[
+"fr:Antiquité classique",
+"fr:Séleucides"
+],
+[
+"fr:Application (informatique)",
+"fr:Base de données"
+],
+[
+"fr:Architecture islamique",
+"fr:Coran"
+],
+[
+"fr:Architecture islamique",
+"fr:Symétrie"
+],
+[
+"fr:Arecaceae",
+"fr:Feuille"
+],
+[
+"fr:Arecaceae",
+"fr:Fleur"
+],
+[
+"fr:Art abstrait",
+"fr:Surréalisme"
+],
+[
+"fr:Arts",
+"fr:Art abstrait"
+],
+[
+"fr:Arts",
+"fr:Base de données"
+],
+[
+"fr:Arts",
+"fr:Cuisine"
+],
+[
+"fr:Arts",
+"fr:Fête"
+],
+[
+"fr:Arts",
+"fr:Navigation"
+],
+[
+"fr:Arts",
+"fr:Peinture (art)"
+],
+[
+"fr:Arts",
+"fr:Spiritualité"
+],
+[
+"fr:Arts",
+"fr:Surréalisme"
+],
+[
+"fr:Arts martiaux mixtes",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Athènes classique",
+"fr:Scythes"
+],
+[
+"fr:Attentats du 11 septembre 2001",
+"fr:Acier"
+],
+[
+"fr:Attentats du 11 septembre 2001",
+"fr:Gravitation"
+],
+[
+"fr:Autoroute",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Avion à réaction",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Bactriane",
+"fr:Ahura Mazda"
+],
+[
+"fr:Bactriane",
+"fr:Scythes"
+],
+[
+"fr:Bactriane",
+"fr:Séleucides"
+],
+[
+"fr:Base de données",
+"fr:Application (informatique)"
+],
+[
+"fr:Bateau",
+"fr:Acier"
+],
+[
+"fr:Bateau",
+"fr:Navigation"
+],
+[
+"fr:Bateau",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Bateau",
+"fr:Simulation informatique"
+],
+[
+"fr:Botanique",
+"fr:Changement climatique"
+],
+[
+"fr:Botanique",
+"fr:Chlorophylle"
+],
+[
+"fr:Botanique",
+"fr:Feuille"
+],
+[
+"fr:Botanique",
+"fr:Fleur"
+],
+[
+"fr:Botanique",
+"fr:Lin cultivé"
+],
+[
+"fr:Botanique",
+"fr:Nourriture"
+],
+[
+"fr:Brahman",
+"fr:Mantra"
+],
+[
+"fr:Brun (couleur)",
+"fr:Dioxyde de titane"
+],
+[
+"fr:Burj Khalifa",
+"fr:Acier"
+],
+[
+"fr:Cactaceae",
+"fr:Changement climatique"
+],
+[
+"fr:Cactaceae",
+"fr:Chlorophylle"
+],
+[
+"fr:Cactaceae",
+"fr:Feuille"
+],
+[
+"fr:Cactaceae",
+"fr:Fleur"
+],
+[
+"fr:Cactaceae",
+"fr:Mexico-Tenochtitlan"
+],
+[
+"fr:Casino (lieu)",
+"fr:Jeu d'argent"
+],
+[
+"fr:Casino (lieu)",
+"fr:Jeu de société"
+],
+[
+"fr:Casino (lieu)",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Casse-tête",
+"fr:Jeu d'argent"
+],
+[
+"fr:Casse-tête",
+"fr:Jeu de société"
+],
+[
+"fr:Centaure",
+"fr:Pégase"
+],
+[
+"fr:Changement climatique",
+"fr:Albédo"
+],
+[
+"fr:Changement climatique",
+"fr:Assainissement"
+],
+[
+"fr:Changement climatique",
+"fr:Destin de l'Univers"
+],
+[
+"fr:Changement climatique",
+"fr:Glace de mer"
+],
+[
+"fr:Changement climatique",
+"fr:Récolte"
+],
+[
+"fr:Chlorophylle",
+"fr:Botanique"
+],
+[
+"fr:Chlorophylle",
+"fr:Dioxyde de titane"
+],
+[
+"fr:Chlorophylle",
+"fr:Feuille"
+],
+[
+"fr:Chlorophylle",
+"fr:Fleur"
+],
+[
+"fr:Chlorophylle",
+"fr:Sauce"
+],
+[
+"fr:Chute de l'Empire aztèque",
+"fr:Mexico-Tenochtitlan"
+],
+[
+"fr:Circuit intégré",
+"fr:Base de données"
+],
+[
+"fr:Circuit intégré",
+"fr:Mathématiques discrètes"
+],
+[
+"fr:Circuit électrique",
+"fr:Circuit intégré"
+],
+[
+"fr:Circuit électrique",
+"fr:Pile électrique"
+],
+[
+"fr:Clarinette",
+"fr:Accord (musique)"
+],
+[
+"fr:Clarinette",
+"fr:Cuivres (musique)"
+],
+[
+"fr:Clarinette",
+"fr:Piano"
+],
+[
+"fr:Clarinette",
+"fr:Trompette"
+],
+[
+"fr:Concert",
+"fr:Piano"
+],
+[
+"fr:Connaissance",
+"fr:Démonstration (logique et mathématiques)"
+],
+[
+"fr:Connaissance",
+"fr:Rationalisme"
+],
+[
+"fr:Coran",
+"fr:Ancien Testament"
+],
+[
+"fr:Coran",
+"fr:Rationalisme"
+],
+[
+"fr:Cormoran",
+"fr:Poisson"
+],
+[
+"fr:Coupe du monde de football",
+"fr:Bateau"
+],
+[
+"fr:Coupe du monde de football",
+"fr:Guerre d'Espagne"
+],
+[
+"fr:Coupe du monde de football",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Cube",
+"fr:Acier"
+],
+[
+"fr:Cube",
+"fr:Angle droit"
+],
+[
+"fr:Cube",
+"fr:Casse-tête"
+],
+[
+"fr:Cube",
+"fr:Volume"
+],
+[
+"fr:Cuisine",
+"fr:Agriculture vivrière"
+],
+[
+"fr:Cuisine",
+"fr:Assiette (vaisselle)"
+],
+[
+"fr:Cuisine",
+"fr:Famille"
+],
+[
+"fr:Cuisine",
+"fr:Nourriture"
+],
+[
+"fr:Cuisine",
+"fr:Poisson"
+],
+[
+"fr:Cuisine",
+"fr:Sauce"
+],
+[
+"fr:Cuisine",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Cuivres (musique)",
+"fr:Clarinette"
+],
+[
+"fr:Cuivres (musique)",
+"fr:Marteau (outil)"
+],
+[
+"fr:Cuivres (musique)",
+"fr:Piano"
+],
+[
+"fr:Cuivres (musique)",
+"fr:Trompette"
+],
+[
+"fr:Cumulonimbus",
+"fr:Théorème de Pythagore"
+],
+[
+"fr:Cyclisme sur route",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Destin de l'Univers",
+"fr:Changement climatique"
+],
+[
+"fr:Destin de l'Univers",
+"fr:Théorème de Pythagore"
+],
+[
+"fr:Dhammapada",
+"fr:Mantra"
+],
+[
+"fr:Dhammapada",
+"fr:Tripitaka"
+],
+[
+"fr:Dinophyta",
+"fr:Chlorophylle"
+],
+[
+"fr:Dinophyta",
+"fr:Macroalgue"
+],
+[
+"fr:Dinophyta",
+"fr:Poisson"
+],
+[
+"fr:Dioxyde de titane",
+"fr:Base de données"
+],
+[
+"fr:Dioxyde de titane",
+"fr:Chlorophylle"
+],
+[
+"fr:Dioxyde de titane",
+"fr:Hafnium"
+],
+[
+"fr:Dioxyde de titane",
+"fr:Masse volumique"
+],
+[
+"fr:Dioxyde de titane",
+"fr:Minéral"
+],
+[
+"fr:Dioxyde de titane",
+"fr:Nourriture"
+],
+[
+"fr:Dioxyde de titane",
+"fr:Rhénium"
+],
+[
+"fr:Divorce",
+"fr:Famille"
+],
+[
+"fr:Divorce",
+"fr:Sexualité humaine"
+],
+[
+"fr:Divorce",
+"fr:Éducation sexuelle"
+],
+[
+"fr:Don Giovanni",
+"fr:Clarinette"
+],
+[
+"fr:Don Giovanni",
+"fr:Trompette"
+],
+[
+"fr:Dynastie Liao",
+"fr:Tripitaka"
+],
+[
+"fr:Démonstration (logique et mathématiques)",
+"fr:Théorème de Pythagore"
+],
+[
+"fr:Empire néo-assyrien",
+"fr:Gypse"
+],
+[
+"fr:Empire néo-assyrien",
+"fr:Scythes"
+],
+[
+"fr:Empire néo-assyrien",
+"fr:Séleucides"
+],
+[
+"fr:Empire russe",
+"fr:Acier"
+],
+[
+"fr:Empire russe",
+"fr:Littérature russe"
+],
+[
+"fr:Empire russe",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Engin explosif improvisé",
+"fr:Télécommande"
+],
+[
+"fr:Erreur type",
+"fr:Variable aléatoire"
+],
+[
+"fr:Espace de Hilbert",
+"fr:Espace métrique"
+],
+[
+"fr:Espace de Hilbert",
+"fr:Module sur un anneau"
+],
+[
+"fr:Espace de Hilbert",
+"fr:Théorème de Pythagore"
+],
+[
+"fr:Espace métrique",
+"fr:Ensemble"
+],
+[
+"fr:Espace métrique",
+"fr:Espace de Hilbert"
+],
+[
+"fr:Espace métrique",
+"fr:Espace topologique"
+],
+[
+"fr:Espace métrique",
+"fr:Module sur un anneau"
+],
+[
+"fr:Espace topologique",
+"fr:Ensemble"
+],
+[
+"fr:Espace topologique",
+"fr:Espace métrique"
+],
+[
+"fr:Faisceau (mathématiques)",
+"fr:Espace topologique"
+],
+[
+"fr:Famille",
+"fr:Divorce"
+],
+[
+"fr:Famille",
+"fr:Nourrisson"
+],
+[
+"fr:Famille",
+"fr:Sexualité humaine"
+],
+[
+"fr:Fesse",
+"fr:Vénus (mythologie)"
+],
+[
+"fr:Feuille",
+"fr:Arecaceae"
+],
+[
+"fr:Feuille",
+"fr:Botanique"
+],
+[
+"fr:Feuille",
+"fr:Chlorophylle"
+],
+[
+"fr:Feuille",
+"fr:Fleur"
+],
+[
+"fr:Feuilles d'herbe",
+"fr:Spiritualité"
+],
+[
+"fr:Ficus carica",
+"fr:Coran"
+],
+[
+"fr:Ficus carica",
+"fr:Feuille"
+],
+[
+"fr:Ficus carica",
+"fr:Fleur"
+],
+[
+"fr:Ficus carica",
+"fr:Œuf (biologie)"
+],
+[
+"fr:Fleur",
+"fr:Botanique"
+],
+[
+"fr:Fleur",
+"fr:Changement climatique"
+],
+[
+"fr:Fleur",
+"fr:Chlorophylle"
+],
+[
+"fr:Fleur",
+"fr:Feuille"
+],
+[
+"fr:Forgeage",
+"fr:Marteau (outil)"
+],
+[
+"fr:Formation et évolution du Système solaire",
+"fr:Gravitation"
+],
+[
+"fr:Formation et évolution du Système solaire",
+"fr:Mars (planète)"
+],
+[
+"fr:Gare ferroviaire",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Glace de mer",
+"fr:Albédo"
+],
+[
+"fr:Gravitation",
+"fr:Destin de l'Univers"
+],
+[
+"fr:Gravitation",
+"fr:Espace topologique"
+],
+[
+"fr:Guerre d'Espagne",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Gypse",
+"fr:Degré Celsius"
+],
+[
+"fr:Gypse",
+"fr:Dioxyde de titane"
+],
+[
+"fr:Gypse",
+"fr:Gravitation"
+],
+[
+"fr:Gypse",
+"fr:Minéral"
+],
+[
+"fr:Géométrie non euclidienne",
+"fr:Angle droit"
+],
+[
+"fr:Géométrie non euclidienne",
+"fr:Démonstration (logique et mathématiques)"
+],
+[
+"fr:Hafnium",
+"fr:Masse volumique"
+],
+[
+"fr:Hafnium",
+"fr:Rhénium"
+],
+[
+"fr:Histoire d'Israël",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Histoire d'Israël",
+"fr:Torah"
+],
+[
+"fr:Histoire d'Israël",
+"fr:Évangélisme"
+],
+[
+"fr:Histoire de la Malaisie",
+"fr:Histoire d'Israël"
+],
+[
+"fr:Histoire de la Malaisie",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Histoire de la Malaisie",
+"fr:Seconde guerre sino-japonaise"
+],
+[
+"fr:Histoire des jeux",
+"fr:Casse-tête"
+],
+[
+"fr:Histoire des jeux",
+"fr:Cnossos"
+],
+[
+"fr:Histoire des jeux",
+"fr:Jeu d'argent"
+],
+[
+"fr:Histoire des jeux",
+"fr:Jeu de société"
+],
+[
+"fr:Histoire des jeux",
+"fr:Scrabble"
+],
+[
+"fr:Histoire des jeux",
+"fr:Tennis"
+],
+[
+"fr:Histoire des jeux",
+"fr:Tripitaka"
+],
+[
+"fr:Huns",
+"fr:Bactriane"
+],
+[
+"fr:Huns",
+"fr:Nok (culture)"
+],
+[
+"fr:Huns",
+"fr:Sarmates"
+],
+[
+"fr:Huns",
+"fr:Scythes"
+],
+[
+"fr:Illusion d'optique",
+"fr:Surréalisme"
+],
+[
+"fr:Impala",
+"fr:Fleur"
+],
+[
+"fr:Isaac",
+"fr:Coran"
+],
+[
+"fr:Isaac",
+"fr:Joseph (fils de Jacob)"
+],
+[
+"fr:Jeu d'argent",
+"fr:Casino (lieu)"
+],
+[
+"fr:Jeu d'argent",
+"fr:Casse-tête"
+],
+[
+"fr:Jeu d'argent",
+"fr:Jeu de société"
+],
+[
+"fr:Jeu de société",
+"fr:Casse-tête"
+],
+[
+"fr:Jeu de société",
+"fr:Jeu d'argent"
+],
+[
+"fr:Jeu de société",
+"fr:Scrabble"
+],
+[
+"fr:Joseph (fils de Jacob)",
+"fr:Ancien Testament"
+],
+[
+"fr:Joseph (fils de Jacob)",
+"fr:Coran"
+],
+[
+"fr:Joseph (fils de Jacob)",
+"fr:Isaac"
+],
+[
+"fr:Joseph (fils de Jacob)",
+"fr:Saga"
+],
+[
+"fr:Joseph (fils de Jacob)",
+"fr:Torah"
+],
+[
+"fr:La Joconde",
+"fr:Surréalisme"
+],
+[
+"fr:Le Seigneur des anneaux",
+"fr:Jeu de société"
+],
+[
+"fr:Le Seigneur des anneaux",
+"fr:Mars (planète)"
+],
+[
+"fr:Le Seigneur des anneaux",
+"fr:Saga"
+],
+[
+"fr:Le Seigneur des anneaux",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Les Sept Samouraïs",
+"fr:Cuivres (musique)"
+],
+[
+"fr:Les Sept Samouraïs",
+"fr:Millet (graminée)"
+],
+[
+"fr:Les Sept Samouraïs",
+"fr:Récolte"
+],
+[
+"fr:Les Sept Samouraïs",
+"fr:Samouraï"
+],
+[
+"fr:Lin cultivé",
+"fr:Cnossos"
+],
+[
+"fr:Lin cultivé",
+"fr:Feuille"
+],
+[
+"fr:Littérature chinoise",
+"fr:Littérature persane"
+],
+[
+"fr:Littérature chinoise",
+"fr:Littérature russe"
+],
+[
+"fr:Littérature chinoise",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Littérature persane",
+"fr:Littérature chinoise"
+],
+[
+"fr:Littérature persane",
+"fr:Littérature russe"
+],
+[
+"fr:Littérature persane",
+"fr:Mythologie perse"
+],
+[
+"fr:Littérature russe",
+"fr:Empire russe"
+],
+[
+"fr:Littérature russe",
+"fr:Littérature chinoise"
+],
+[
+"fr:Littérature russe",
+"fr:Littérature persane"
+],
+[
+"fr:Littérature russe",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Lumbricina",
+"fr:Nourriture"
+],
+[
+"fr:Lumbricina",
+"fr:Prédation"
+],
+[
+"fr:Mantra",
+"fr:Brahman"
+],
+[
+"fr:Mantra",
+"fr:Dhammapada"
+],
+[
+"fr:Mantra",
+"fr:Tripitaka"
+],
+[
+"fr:Mars (planète)",
+"fr:Albédo"
+],
+[
+"fr:Mars (planète)",
+"fr:Degré Celsius"
+],
+[
+"fr:Mars (planète)",
+"fr:Formation et évolution du Système solaire"
+],
+[
+"fr:Mars (planète)",
+"fr:Gravitation"
+],
+[
+"fr:Mars (planète)",
+"fr:Gypse"
+],
+[
+"fr:Mars (planète)",
+"fr:Hafnium"
+],
+[
+"fr:Mars (planète)",
+"fr:Illusion d'optique"
+],
+[
+"fr:Mars (planète)",
+"fr:Masse volumique"
+],
+[
+"fr:Mars (planète)",
+"fr:Minéral"
+],
+[
+"fr:Mars (planète)",
+"fr:Spectroscopie"
+],
+[
+"fr:Marteau (outil)",
+"fr:Piano"
+],
+[
+"fr:Marteau (outil)",
+"fr:Tapisserie"
+],
+[
+"fr:Masse volumique",
+"fr:Acier"
+],
+[
+"fr:Masse volumique",
+"fr:Hafnium"
+],
+[
+"fr:Masse volumique",
+"fr:Rhénium"
+],
+[
+"fr:Masse volumique",
+"fr:Volume"
+],
+[
+"fr:Masse volumique",
+"fr:État de la matière"
+],
+[
+"fr:Mexico-Tenochtitlan",
+"fr:Chute de l'Empire aztèque"
+],
+[
+"fr:Millet (graminée)",
+"fr:Agriculture vivrière"
+],
+[
+"fr:Millet (graminée)",
+"fr:Changement climatique"
+],
+[
+"fr:Minéral",
+"fr:Joaillerie"
+],
+[
+"fr:Minéral",
+"fr:Symétrie"
+],
+[
+"fr:Module sur un anneau",
+"fr:Espace de Hilbert"
+],
+[
+"fr:Module sur un anneau",
+"fr:Espace métrique"
+],
+[
+"fr:Morse (animal)",
+"fr:Changement climatique"
+],
+[
+"fr:Morse (animal)",
+"fr:Poisson"
+],
+[
+"fr:Morse (animal)",
+"fr:Prédation"
+],
+[
+"fr:Musique country",
+"fr:Piano"
+],
+[
+"fr:Musique country",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Mycose",
+"fr:Chaussette"
+],
+[
+"fr:Mythologie japonaise",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Mythologie nordique",
+"fr:Mythologie comparée"
+],
+[
+"fr:Mythologie nordique",
+"fr:Mythologie perse"
+],
+[
+"fr:Mythologie nordique",
+"fr:Saga"
+],
+[
+"fr:Mythologie perse",
+"fr:Ahura Mazda"
+],
+[
+"fr:Mythologie perse",
+"fr:Littérature persane"
+],
+[
+"fr:Métro de Londres",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Navigation à voile",
+"fr:Acier"
+],
+[
+"fr:Netball",
+"fr:Rugby à XIII"
+],
+[
+"fr:Nombre de Reynolds",
+"fr:Masse volumique"
+],
+[
+"fr:Nourrisson",
+"fr:Famille"
+],
+[
+"fr:Nourrisson",
+"fr:Vieillesse"
+],
+[
+"fr:Nourriture",
+"fr:Minéral"
+],
+[
+"fr:Nourriture",
+"fr:Poisson"
+],
+[
+"fr:Nourriture",
+"fr:Récolte"
+],
+[
+"fr:Nourriture",
+"fr:Spiritualité"
+],
+[
+"fr:Nouveau mouvement religieux",
+"fr:Spiritualité"
+],
+[
+"fr:Numération romaine",
+"fr:Système de numération"
+],
+[
+"fr:Orthodoxie",
+"fr:Évangélisme"
+],
+[
+"fr:Parapluie",
+"fr:Feuille"
+],
+[
+"fr:Philosophie occidentale",
+"fr:Connaissance"
+],
+[
+"fr:Philosophie occidentale",
+"fr:Rationalisme"
+],
+[
+"fr:Piano",
+"fr:Clarinette"
+],
+[
+"fr:Piano",
+"fr:Cuivres (musique)"
+],
+[
+"fr:Piano",
+"fr:Trompette"
+],
+[
+"fr:Pile électrique",
+"fr:Acier"
+],
+[
+"fr:Pile électrique",
+"fr:Circuit électrique"
+],
+[
+"fr:Pile électrique",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Point critique (thermodynamique)",
+"fr:Masse volumique"
+],
+[
+"fr:Point critique (thermodynamique)",
+"fr:État de la matière"
+],
+[
+"fr:Poisson",
+"fr:Changement climatique"
+],
+[
+"fr:Poisson",
+"fr:Cuisine"
+],
+[
+"fr:Poisson",
+"fr:Hippocampe (poisson)"
+],
+[
+"fr:Poisson",
+"fr:Nourriture"
+],
+[
+"fr:Population (statistique)",
+"fr:Ensemble"
+],
+[
+"fr:Premier Empire bulgare",
+"fr:Huns"
+],
+[
+"fr:Premier Empire bulgare",
+"fr:Millet (graminée)"
+],
+[
+"fr:Principe d'incertitude",
+"fr:Espace de Hilbert"
+],
+[
+"fr:Principe d'incertitude",
+"fr:Variable aléatoire"
+],
+[
+"fr:Prédation",
+"fr:Lumbricina"
+],
+[
+"fr:Prévision météorologique",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Pégase",
+"fr:Antiquité classique"
+],
+[
+"fr:Pégase",
+"fr:Centaure"
+],
+[
+"fr:Pégase",
+"fr:Mythologie comparée"
+],
+[
+"fr:Pégase",
+"fr:Peinture (art)"
+],
+[
+"fr:Pégase",
+"fr:Sarmates"
+],
+[
+"fr:Pégase",
+"fr:Scythes"
+],
+[
+"fr:Pégase",
+"fr:Spiritualité"
+],
+[
+"fr:Pégase",
+"fr:Tapisserie"
+],
+[
+"fr:Rationalisme",
+"fr:Connaissance"
+],
+[
+"fr:Rationalisme",
+"fr:Philosophie occidentale"
+],
+[
+"fr:Rhénium",
+"fr:Degré Celsius"
+],
+[
+"fr:Rhénium",
+"fr:Hafnium"
+],
+[
+"fr:Rhénium",
+"fr:Masse volumique"
+],
+[
+"fr:Robin des Bois",
+"fr:Brun (couleur)"
+],
+[
+"fr:Rock alternatif",
+"fr:Musique country"
+],
+[
+"fr:Rugby à XIII",
+"fr:Netball"
+],
+[
+"fr:Rugby à XIII",
+"fr:Tennis"
+],
+[
+"fr:Samouraï",
+"fr:Les Sept Samouraïs"
+],
+[
+"fr:Sarmates",
+"fr:Empire russe"
+],
+[
+"fr:Sarmates",
+"fr:Huns"
+],
+[
+"fr:Sarmates",
+"fr:Scythes"
+],
+[
+"fr:Sauce",
+"fr:Cuisine"
+],
+[
+"fr:Sauce",
+"fr:Yaourt"
+],
+[
+"fr:Scrabble",
+"fr:Famille"
+],
+[
+"fr:Scrabble",
+"fr:Jeu de société"
+],
+[
+"fr:Scythes",
+"fr:Bactriane"
+],
+[
+"fr:Scythes",
+"fr:Empire néo-assyrien"
+],
+[
+"fr:Scythes",
+"fr:Empire russe"
+],
+[
+"fr:Scythes",
+"fr:Huns"
+],
+[
+"fr:Scythes",
+"fr:Nok (culture)"
+],
+[
+"fr:Scythes",
+"fr:Sarmates"
+],
+[
+"fr:Scythes",
+"fr:Séleucides"
+],
+[
+"fr:Seconde Guerre mondiale",
+"fr:Guerre d'Espagne"
+],
+[
+"fr:Seconde Guerre mondiale",
+"fr:Seconde guerre sino-japonaise"
+],
+[
+"fr:Seconde Guerre mondiale",
+"fr:Surréalisme"
+],
+[
+"fr:Seconde guerre sino-japonaise",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Sexualité humaine",
+"fr:Torah"
+],
+[
+"fr:Sexualité humaine",
+"fr:Éducation sexuelle"
+],
+[
+"fr:Sexualité humaine",
+"fr:Évangélisme"
+],
+[
+"fr:Simulation informatique",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Sorcellerie",
+"fr:Ancien Testament"
+],
+[
+"fr:Sorcellerie",
+"fr:Coran"
+],
+[
+"fr:Souris (informatique)",
+"fr:Application (informatique)"
+],
+[
+"fr:Souris (informatique)",
+"fr:Écran tactile"
+],
+[
+"fr:Spiritualité",
+"fr:Nouveau mouvement religieux"
+],
+[
+"fr:Surréalisme",
+"fr:Art abstrait"
+],
+[
+"fr:Surréalisme",
+"fr:Peinture (art)"
+],
+[
+"fr:Surréalisme",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Symétrie",
+"fr:Botanique"
+],
+[
+"fr:Symétrie",
+"fr:Fractale"
+],
+[
+"fr:Symétrie",
+"fr:Module sur un anneau"
+],
+[
+"fr:Système de coordonnées",
+"fr:Espace topologique"
+],
+[
+"fr:Système de numération",
+"fr:Numération romaine"
+],
+[
+"fr:Système de numération",
+"fr:Trigonométrie"
+],
+[
+"fr:Séleucides",
+"fr:Ahura Mazda"
+],
+[
+"fr:Séleucides",
+"fr:Bactriane"
+],
+[
+"fr:Séleucides",
+"fr:Empire néo-assyrien"
+],
+[
+"fr:Séleucides",
+"fr:Maison de Habsbourg"
+],
+[
+"fr:Séleucides",
+"fr:Sarmates"
+],
+[
+"fr:Séleucides",
+"fr:Scythes"
+],
+[
+"fr:Séleucides",
+"fr:Torah"
+],
+[
+"fr:Tennis",
+"fr:Peinture (art)"
+],
+[
+"fr:Tennis",
+"fr:Skateboard"
+],
+[
+"fr:Tenseur",
+"fr:Module sur un anneau"
+],
+[
+"fr:Tenseur",
+"fr:Système de coordonnées"
+],
+[
+"fr:Tenseur",
+"fr:Volume"
+],
+[
+"fr:Théorème de Pythagore",
+"fr:Angle droit"
+],
+[
+"fr:Théorème de Pythagore",
+"fr:Démonstration (logique et mathématiques)"
+],
+[
+"fr:Théorème de Pythagore",
+"fr:Espace de Hilbert"
+],
+[
+"fr:Théorème de Pythagore",
+"fr:Géométrie non euclidienne"
+],
+[
+"fr:Théorème de Pythagore",
+"fr:Séleucides"
+],
+[
+"fr:Théorème de Pythagore",
+"fr:Trigonométrie"
+],
+[
+"fr:Torah",
+"fr:Ancien Testament"
+],
+[
+"fr:Torah",
+"fr:Coran"
+],
+[
+"fr:Torah",
+"fr:Histoire d'Israël"
+],
+[
+"fr:Torah",
+"fr:Isaac"
+],
+[
+"fr:Torah",
+"fr:Joseph (fils de Jacob)"
+],
+[
+"fr:Traitement thermique d'un métal",
+"fr:Acier"
+],
+[
+"fr:Traitement thermique d'un métal",
+"fr:Forgeage"
+],
+[
+"fr:Trigonométrie",
+"fr:Navigation"
+],
+[
+"fr:Trigonométrie",
+"fr:Théorème de Pythagore"
+],
+[
+"fr:Tripitaka",
+"fr:Dhammapada"
+],
+[
+"fr:Tripitaka",
+"fr:Mantra"
+],
+[
+"fr:Trompette",
+"fr:Clarinette"
+],
+[
+"fr:Trompette",
+"fr:Cuivres (musique)"
+],
+[
+"fr:Trompette",
+"fr:Piano"
+],
+[
+"fr:Télécommande",
+"fr:Base de données"
+],
+[
+"fr:Télécommande",
+"fr:Pile électrique"
+],
+[
+"fr:Télécommande",
+"fr:Écran tactile"
+],
+[
+"fr:Variable aléatoire",
+"fr:Erreur type"
+],
+[
+"fr:Variable aléatoire",
+"fr:Espace topologique"
+],
+[
+"fr:Variable aléatoire",
+"fr:Mathématiques discrètes"
+],
+[
+"fr:Variable aléatoire",
+"fr:Variable aléatoire à densité"
+],
+[
+"fr:Variable aléatoire à densité",
+"fr:Variable aléatoire"
+],
+[
+"fr:Vieillesse",
+"fr:Nourrisson"
+],
+[
+"fr:Volume",
+"fr:Cube"
+],
+[
+"fr:Yaourt",
+"fr:Scythes"
+],
+[
+"fr:Écran tactile",
+"fr:Souris (informatique)"
+],
+[
+"fr:Éducation sexuelle",
+"fr:Divorce"
+],
+[
+"fr:Éducation sexuelle",
+"fr:Jeu de société"
+],
+[
+"fr:Éducation sexuelle",
+"fr:Seconde Guerre mondiale"
+],
+[
+"fr:Éducation sexuelle",
+"fr:Sexualité humaine"
+],
+[
+"fr:Électroaimant",
+"fr:Équations de Maxwell"
+],
+[
+"fr:État de la matière",
+"fr:Masse volumique"
+],
+[
+"fr:État de la matière",
+"fr:Point critique (thermodynamique)"
+],
+[
+"fr:État de la matière",
+"fr:Volume"
+],
+[
+"fr:Évangélisme",
+"fr:Ancien Testament"
+],
+[
+"fr:Évangélisme",
+"fr:Concert"
+],
+[
+"fr:Évangélisme",
+"fr:Connaissance"
+],
+[
+"fr:Évangélisme",
+"fr:Sexualité humaine"
+],
+[
+"fr:Évangélisme",
+"fr:Œcuménisme"
+],
+[
+"fr:Œcuménisme",
+"fr:Ancien Testament"
+],
+[
+"fr:Œuf (biologie)",
+"fr:Poisson"
+]
+]
+}

@@ -1,0 +1,439 @@
+{
+ "summary": {
+  "all": {
+   "cosineAuc": 0.8652410207939507,
+   "combinedAuc": 0.8938586956521739,
+   "cosinePrecision": 0,
+   "combinedPrecision": 0.172,
+   "kept": 5,
+   "runs": 5
+  },
+  "same": {
+   "cosineAuc": 0.8652646502835539,
+   "combinedAuc": 0.8856143667296786,
+   "cosinePrecision": 0.20400000000000001,
+   "combinedPrecision": 0.268,
+   "kept": 2,
+   "runs": 5
+  }
+ },
+ "results": [
+  {
+   "variant": "all",
+   "seed": 1,
+   "status": "ok",
+   "links": 918,
+   "positives": 92,
+   "precisionK": 50,
+   "cosine": {
+    "auc": 0.8169541587901701,
+    "precision": 0
+   },
+   "combined": {
+    "auc": 0.8411034971644612,
+    "precision": 0.12
+   },
+   "tuned": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   },
+   "kept": true,
+   "weights": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   }
+  },
+  {
+   "variant": "all",
+   "seed": 2,
+   "status": "ok",
+   "links": 918,
+   "positives": 92,
+   "precisionK": 50,
+   "cosine": {
+    "auc": 0.8761932892249528,
+    "precision": 0
+   },
+   "combined": {
+    "auc": 0.9002481096408318,
+    "precision": 0.22
+   },
+   "tuned": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   },
+   "kept": true,
+   "weights": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   }
+  },
+  {
+   "variant": "all",
+   "seed": 3,
+   "status": "ok",
+   "links": 918,
+   "positives": 92,
+   "precisionK": 50,
+   "cosine": {
+    "auc": 0.8725189035916824,
+    "precision": 0
+   },
+   "combined": {
+    "auc": 0.9036980151228734,
+    "precision": 0.22
+   },
+   "tuned": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   },
+   "kept": true,
+   "weights": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   }
+  },
+  {
+   "variant": "all",
+   "seed": 4,
+   "status": "ok",
+   "links": 918,
+   "positives": 92,
+   "precisionK": 50,
+   "cosine": {
+    "auc": 0.8847117202268431,
+    "precision": 0
+   },
+   "combined": {
+    "auc": 0.9061200378071833,
+    "precision": 0.18
+   },
+   "tuned": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   },
+   "kept": true,
+   "weights": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   }
+  },
+  {
+   "variant": "all",
+   "seed": 5,
+   "status": "ok",
+   "links": 918,
+   "positives": 92,
+   "precisionK": 50,
+   "cosine": {
+    "auc": 0.8758270321361059,
+    "precision": 0
+   },
+   "combined": {
+    "auc": 0.9181238185255198,
+    "precision": 0.12
+   },
+   "tuned": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   },
+   "kept": true,
+   "weights": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   }
+  },
+  {
+   "variant": "same",
+   "seed": 1,
+   "status": "ok",
+   "links": 918,
+   "positives": 92,
+   "precisionK": 50,
+   "cosine": {
+    "auc": 0.8147329867674858,
+    "precision": 0.16
+   },
+   "combined": {
+    "auc": 0.832242438563327,
+    "precision": 0.24
+   },
+   "tuned": {
+    "adamicAdar": 0.1,
+    "tags": 0
+   },
+   "kept": false,
+   "weights": {
+    "adamicAdar": 0,
+    "tags": 0
+   }
+  },
+  {
+   "variant": "same",
+   "seed": 2,
+   "status": "ok",
+   "links": 918,
+   "positives": 92,
+   "precisionK": 50,
+   "cosine": {
+    "auc": 0.8745510396975426,
+    "precision": 0.24
+   },
+   "combined": {
+    "auc": 0.8933010396975425,
+    "precision": 0.26
+   },
+   "tuned": {
+    "adamicAdar": 0.1,
+    "tags": 0
+   },
+   "kept": false,
+   "weights": {
+    "adamicAdar": 0,
+    "tags": 0
+   }
+  },
+  {
+   "variant": "same",
+   "seed": 3,
+   "status": "ok",
+   "links": 918,
+   "positives": 92,
+   "precisionK": 50,
+   "cosine": {
+    "auc": 0.879359640831758,
+    "precision": 0.32
+   },
+   "combined": {
+    "auc": 0.9011460302457467,
+    "precision": 0.36
+   },
+   "tuned": {
+    "adamicAdar": 0.1,
+    "tags": 0
+   },
+   "kept": true,
+   "weights": {
+    "adamicAdar": 0.1,
+    "tags": 0
+   }
+  },
+  {
+   "variant": "same",
+   "seed": 4,
+   "status": "ok",
+   "links": 918,
+   "positives": 92,
+   "precisionK": 50,
+   "cosine": {
+    "auc": 0.882726843100189,
+    "precision": 0.18
+   },
+   "combined": {
+    "auc": 0.8933128544423441,
+    "precision": 0.24
+   },
+   "tuned": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   },
+   "kept": false,
+   "weights": {
+    "adamicAdar": 0,
+    "tags": 0
+   }
+  },
+  {
+   "variant": "same",
+   "seed": 5,
+   "status": "ok",
+   "links": 918,
+   "positives": 92,
+   "precisionK": 50,
+   "cosine": {
+    "auc": 0.8749527410207939,
+    "precision": 0.12
+   },
+   "combined": {
+    "auc": 0.9080694706994329,
+    "precision": 0.24
+   },
+   "tuned": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   },
+   "kept": true,
+   "weights": {
+    "adamicAdar": 0.2,
+    "tags": 0
+   }
+  }
+ ],
+ "top": [
+  {
+   "a": "en:Dhammapada",
+   "b": "fr:Dhammapada",
+   "score": 0.97001685638913,
+   "cosine": 0.97001685638913,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Family",
+   "b": "fr:Famille",
+   "score": 0.9640065834217327,
+   "cosine": 0.9640065834217327,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Popol Vuh",
+   "b": "fr:Popol Vuh",
+   "score": 0.9630893242603054,
+   "cosine": 0.9630893242603054,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Das Kapital",
+   "b": "fr:Le Capital",
+   "score": 0.9620512698403666,
+   "cosine": 0.9620512698403666,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Alternative rock",
+   "b": "fr:Rock alternatif",
+   "score": 0.9591278151384125,
+   "cosine": 0.9591278151384125,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Chlorophyll",
+   "b": "fr:Chlorophylle",
+   "score": 0.9560054633084965,
+   "cosine": 0.9560054633084965,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:London Underground",
+   "b": "fr:Métro de Londres",
+   "score": 0.9549814713235881,
+   "cosine": 0.9549814713235881,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Cube",
+   "b": "fr:Cube",
+   "score": 0.9547682075593684,
+   "cosine": 0.9547682075593684,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:First Bulgarian Empire",
+   "b": "fr:Premier Empire bulgare",
+   "score": 0.9535710739522731,
+   "cosine": 0.9535710739522731,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Ahura Mazda",
+   "b": "fr:Ahura Mazda",
+   "score": 0.9520663050984025,
+   "cosine": 0.9520663050984025,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Spanish Civil War",
+   "b": "fr:Guerre d'Espagne",
+   "score": 0.9485332986884878,
+   "cosine": 0.9485332986884878,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Brahman",
+   "b": "fr:Brahman",
+   "score": 0.9475337197793621,
+   "cosine": 0.9475337197793621,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Second Sino-Japanese War",
+   "b": "fr:Seconde guerre sino-japonaise",
+   "score": 0.9470161230967543,
+   "cosine": 0.9470161230967543,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:Mantra",
+   "b": "fr:Mantra",
+   "score": 0.9465850755795907,
+   "cosine": 0.9465850755795907,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  },
+  {
+   "a": "en:The arts",
+   "b": "fr:Arts",
+   "score": 0.9462059150083717,
+   "cosine": 0.9462059150083717,
+   "adamicAdar": 0,
+   "tagJaccard": 0,
+   "commonNeighbours": [],
+   "sharedTags": [],
+   "twoHop": false
+  }
+ ]
+}
