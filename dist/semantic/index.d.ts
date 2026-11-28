@@ -34,6 +34,12 @@ export interface IndexHit {
     score: number;
     /** Best passage of the note for the query (null when the note has none). */
     passage: Passage | null;
+    /**
+     * For related notes: share (0 to 100) of random pairs of notes of this index that are less
+     * similar than this pair. A raw cosine means little on its own; a pair below about the 90th
+     * centile is hardly related (frequent with very short notes or a small index).
+     */
+    centile?: number;
 }
 export declare class SemanticIndex {
     private readonly embedder;
@@ -45,6 +51,8 @@ export declare class SemanticIndex {
     private readonly words;
     private readonly chunks;
     private readonly hashes;
+    /** Sorted similarities of random pairs, and the index size they were drawn for. */
+    private baseline;
     private constructor();
     /** Opens the index of a store: its vectors are read back, or it is emptied if built otherwise. */
     static open(options: {
@@ -73,8 +81,17 @@ export declare class SemanticIndex {
     }>;
     remove(ids: readonly string[]): Promise<void>;
     private bestPassage;
-    /** Notes closest in meaning to `id`, with the passage that makes them close. */
-    related(id: string, k: number): IndexHit[];
+    /** Similarities of random pairs of notes, sorted; drawn again when the index grew or shrank by 10 %. */
+    private randomPairs;
+    /** Centile (0 to 100) of a similarity among random pairs of notes of this index. */
+    centileOf(similarity: number): number;
+    /**
+     * Notes closest in meaning to `id`, with the passage that makes them close and their centile
+     * among random pairs; `minCentile` leaves out the pairs below it (e.g. 90).
+     */
+    related(id: string, k: number, options?: {
+        minCentile?: number;
+    }): IndexHit[];
     /** Hybrid search: passages and notes by meaning, words by BM25, merged by rank. */
     search(query: string, k: number): Promise<IndexHit[]>;
     /** Vector of a free text (an interest axis). */
