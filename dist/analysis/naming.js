@@ -28,12 +28,18 @@ function words(text) {
     });
 }
 const PHRASE_BONUS = 1.2;
+const UBIQUITOUS_DOCS = 0.25;
+const UBIQUITOUS_CLUSTERS = 0.75;
 export function keywordLabels(clusters, options) {
     const w = options.weights ?? { title: 3, heading: 1, tag: 2, text: 0.25 };
     const perCluster = new Map();
     const totals = new Map();
     const global = new Map();
     const surfaces = new Map();
+    /** Notes and clusters in which each word appears, to recognise words found everywhere. */
+    const docFreq = new Map();
+    const clusterFreq = new Map();
+    let docCount = 0;
     const seen = (key, surface) => {
         const m = surfaces.get(key) ?? new Map();
         m.set(surface, (m.get(surface) ?? 0) + 1);
@@ -61,7 +67,19 @@ export function keywordLabels(clusters, options) {
                 }
             });
         };
+        const inCluster = new Set();
         for (const d of c.docs) {
+            docCount++;
+            const inDoc = new Set();
+            for (const text of [d.title, ...d.headings, ...d.tags.map((t) => t.replace(/[/_-]+/g, ' ')), d.text ?? '']) {
+                for (const x of words(text))
+                    if (x)
+                        inDoc.add(x.key);
+            }
+            for (const key of inDoc) {
+                docFreq.set(key, (docFreq.get(key) ?? 0) + 1);
+                inCluster.add(key);
+            }
             addText(d.title, w.title, true);
             for (const h of d.headings)
                 addText(h, w.heading, true);
@@ -70,8 +88,15 @@ export function keywordLabels(clusters, options) {
             if (d.text && w.text > 0)
                 addText(d.text, w.text, true);
         }
+        for (const key of inCluster)
+            clusterFreq.set(key, (clusterFreq.get(key) ?? 0) + 1);
         perCluster.set(c.id, counts);
     }
+    // A word in a quarter of the notes and in three clusters out of four or more tells no
+    // cluster apart (a title suffix, a template heading, a tag put everywhere): it is ignored,
+    // with the phrases containing it. Needs at least three clusters to be meaningful.
+    const nonEmpty = clusters.filter((c) => c.docs.length > 0).length;
+    const ubiquitous = (word) => nonEmpty >= 3 && (docFreq.get(word) ?? 0) >= UBIQUITOUS_DOCS * docCount && (clusterFreq.get(word) ?? 0) >= UBIQUITOUS_CLUSTERS * nonEmpty;
     const average = clusters.length > 0 ? [...totals.values()].reduce((a, b) => a + b, 0) / clusters.length : 0;
     const display = (key) => {
         const m = surfaces.get(key);
@@ -89,6 +114,7 @@ export function keywordLabels(clusters, options) {
             const idf = Math.log(1 + average / (global.get(key) ?? 1));
             return { key, count, score: tf * idf * (key.includes(' ') ? PHRASE_BONUS : 1) };
         })
+            .filter((t) => !t.key.split(' ').some(ubiquitous))
             // A phrase found only once is noise.
             .filter((t) => !t.key.includes(' ') || t.count >= 2 * Math.min(w.heading, w.title))
             .sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : 1));
