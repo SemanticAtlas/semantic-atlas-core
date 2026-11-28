@@ -45,6 +45,42 @@ export const MODELS = {
             },
         },
     }),
+    'qwen3-0.6b-q8_0': spec({
+        id: 'qwen3-0.6b-q8_0',
+        release: 'Qwen/Qwen3-Embedding-0.6B-GGUF@370f27d7',
+        name: 'Qwen3-Embedding-0.6B (Qwen), Q8_0, 512 dimensions',
+        license: 'Apache-2.0',
+        licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0',
+        sourceUrl: 'https://huggingface.co/Qwen/Qwen3-Embedding-0.6B',
+        modelType: 'qwen3',
+        dims: 512,
+        maxTokens: 1024,
+        pooling: 'last',
+        // Queries carry the retrieval instruction of the model card; documents nothing (spike S5).
+        prefix: { query: 'Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery: ', passage: '' },
+        outputDims: 512,
+        desktopOnly: true,
+        assets: {
+            weights: {
+                name: 'Qwen3-Embedding-0.6B-Q8_0.gguf',
+                url: 'https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf',
+                size: 639150592,
+                sha256: '06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439',
+            },
+            tokenizer: {
+                name: 'qwen3-embedding-tokenizer.json',
+                url: 'https://huggingface.co/Qwen/Qwen3-Embedding-0.6B/resolve/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/tokenizer.json',
+                size: 11423705,
+                sha256: 'def76fb086971c7867b829c23a26261e38d9d74e02139253b38aeb9df8b4b50a',
+            },
+            config: {
+                name: 'qwen3-embedding-config.json',
+                url: 'https://huggingface.co/Qwen/Qwen3-Embedding-0.6B/resolve/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/config.json',
+                size: 727,
+                sha256: 'b5bf1f51fc45be473a54718cef92448d90a1be001bf9b9a44b8c7f10a19feaa9',
+            },
+        },
+    }),
 };
 export const DEFAULT_MODEL = 'granite-r2-q8_0';
 export async function sha256Hex(data) {

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-28
+
+### Added
+
+- Model `qwen3-0.6b-q8_0` (decision D14): Qwen3-Embedding-0.6B from Qwen's official GGUF on Hugging Face, pinned by commit and SHA-256, 512 dimensions (`outputDims`), retrieval instruction on queries, `desktopOnly`. `ModelSpec` accepts `modelType: 'qwen3'`, `pooling: 'last'`, `outputDims` and `desktopOnly`; `SessionConfig.outputDims` and `truncateVector` cut vectors to their first dimensions and normalise them again.
+
+### Changed
+
+- `@semanticatlas/engine` 0.7.0 (Qwen3 encoders).
+
 ## [0.15.0] - 2026-11-28
 
 ### Added
@@ -189,7 +199,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.0...v0.13.1

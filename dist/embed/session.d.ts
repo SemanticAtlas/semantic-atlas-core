@@ -15,6 +15,8 @@ export interface SessionConfig {
     chunk: Omit<ChunkOptions, 'countTokens'>;
     /** Weight of the title in the note vector (0 to 1). */
     titleWeight: number;
+    /** Matryoshka models: keep this many first dimensions, normalised again. */
+    outputDims?: number;
 }
 export interface EmbeddedNote {
     id: string;
@@ -30,6 +32,8 @@ export interface EmbeddingSession {
     embedQuery(text: string): Float32Array;
     dispose(): void;
 }
+/** The first `dims` values of a vector, normalised again (unchanged without a smaller size). */
+export declare function truncateVector(v: Float32Array, dims: number | undefined): Float32Array;
 /** The title and aliases of a note, as one short text: "Title (alias 1, alias 2)". */
 export declare const titleText: (note: Pick<NoteInput, "title" | "aliases">) => string;
 export declare function createEmbeddingSession(config: SessionConfig): Promise<EmbeddingSession>;

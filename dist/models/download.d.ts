@@ -14,16 +14,21 @@ export interface ModelAsset {
 }
 export interface ModelSpec {
     id: string;
-    /** Release of SemanticAtlas/semantic-atlas-models the files come from. */
+    /** Where the files come from: a release of SemanticAtlas/semantic-atlas-models, or a pinned Hugging Face repository. */
     release: string;
     name: string;
     license: string;
     licenseUrl: string;
     sourceUrl: string;
-    modelType: 'bert' | 'modernbert';
+    modelType: 'bert' | 'modernbert' | 'qwen3';
+    /** Dimensions of the vectors used (after `outputDims`). */
     dims: number;
     maxTokens: number;
-    pooling: 'cls' | 'mean';
+    pooling: 'cls' | 'mean' | 'last';
+    /** Matryoshka models: keep this many first dimensions of each vector, normalised again. */
+    outputDims?: number;
+    /** Too heavy for phones and tablets (memory, time). */
+    desktopOnly?: boolean;
     prefix: {
         query: string;
         passage: string;
@@ -37,6 +42,7 @@ export interface ModelSpec {
 }
 export declare const MODELS: {
     readonly 'granite-r2-q8_0': ModelSpec;
+    readonly 'qwen3-0.6b-q8_0': ModelSpec;
 };
 export type ModelId = keyof typeof MODELS;
 export declare const DEFAULT_MODEL: ModelId;
