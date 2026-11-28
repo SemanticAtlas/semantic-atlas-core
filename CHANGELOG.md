@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-28
+
+### Added
+
+- `MapView` (see `docs/MAP.md`): map of notes coloured by cluster (colour-blind-safe palette by stable identifier), cluster names at their centres, interactive legend, filter by title words, isolation of a cluster, zoom and keyboard navigation, table of clusters and notes.
+- `analyzeVault` lays the notes out (`x`, `y`) with the force simulation of the semantic graph, started from previous positions (`previous.positions`): after adding 5 % of notes, existing notes move less than half as much as without it.
+- Index store version 2 with the last analysis (`analysis()`, `setAnalysis()`); databases of version 1 are upgraded.
+
 ## [0.4.0] - 2026-11-28
 
 ### Added
@@ -77,7 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.1...v0.2.2

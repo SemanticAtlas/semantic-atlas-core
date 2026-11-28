@@ -91,3 +91,29 @@ describe('index store', () => {
 		models3.close();
 	});
 });
+
+describe('analysis snapshot', () => {
+	it('keeps the last analysis of the vault, and an index database of version 1 is upgraded', async () => {
+		const factory = new IDBFactory();
+		// A database created by the previous format (version 1, without the analysis store).
+		await new Promise<void>((resolve) => {
+			const req = factory.open('semantic-atlas/old/index', 1);
+			req.onupgradeneeded = () => {
+				req.result.createObjectStore('notes', { keyPath: 'id' });
+				req.result.createObjectStore('meta');
+			};
+			req.onsuccess = () => {
+				req.result.close();
+				resolve();
+			};
+		});
+		const store = await openIndexStore('old', factory);
+		expect(await store.analysis()).toBeNull();
+		const snapshot = { createdAt: 1, clusterOf: { 'a.md': 1 }, positions: { 'a.md': [0.5, -2] as [number, number] }, clusters: [{ id: 1, name: 'A', manual: false, members: ['a.md'] }] };
+		await store.setAnalysis(snapshot);
+		expect(await store.analysis()).toEqual(snapshot);
+		await store.clear();
+		expect(await store.analysis()).toBeNull();
+		store.close();
+	});
+});

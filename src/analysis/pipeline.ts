@@ -41,6 +41,8 @@ export interface AnalysisOptions {
 	minNotes?: number;
 	/** Terms in the keyword names (default 5). */
 	nameTerms?: number;
+	/** Lay the notes out on a 2D map with the force simulation of the semantic graph (default true). */
+	layout?: boolean;
 }
 
 export interface PreviousAnalysis {
@@ -48,6 +50,8 @@ export interface PreviousAnalysis {
 	clusterOf: ReadonlyMap<string, number>;
 	/** Names of the previous clusters, manual ones included. */
 	named: readonly NamedCluster[];
+	/** Previous map positions: the layout starts from them, so that the map changes little. */
+	positions?: ReadonlyMap<string, readonly [number, number]>;
 }
 
 export type Role = 'core' | 'connector' | 'peripheral';
@@ -86,6 +90,9 @@ export interface NoteAnalysis {
 	betweenness: number;
 	coreNumber: number;
 	articulation: boolean;
+	/** Position on the map (NaN when no layout was computed). */
+	x: number;
+	y: number;
 }
 
 export interface AnalysisResult {
@@ -227,6 +234,25 @@ export function analyzeVault(engine: Engine, input: AnalysisInput, options: Anal
 	});
 	const stableOf = new Map(order.map((c, j) => [c, stableIds[j]!]));
 
+	// Map: force layout of the semantic graph, started from the previous positions when known.
+	const xs = new Float32Array(n).fill(Number.NaN);
+	const ys = new Float32Array(n).fill(Number.NaN);
+	if (options.layout ?? true) {
+		const sim = engine.createSimulation(graph, {}, seed);
+		ids.forEach((id, i) => {
+			const p = previous?.positions?.get(id);
+			if (p && Number.isFinite(p[0]) && Number.isFinite(p[1])) {
+				sim.pin(i, p[0], p[1]);
+				sim.unpin(i);
+			}
+		});
+		// A warm start needs less heat to settle.
+		if (previous?.positions && previous.positions.size > 0) sim.reheat(0.3);
+		sim.step(1000);
+		sim.positionsInto(xs, ys);
+		sim.dispose();
+	}
+
 	const notes = new Map<string, NoteAnalysis>();
 	ids.forEach((id, i) => {
 		notes.set(id, {
@@ -242,6 +268,8 @@ export function analyzeVault(engine: Engine, input: AnalysisInput, options: Anal
 			betweenness: betweenness[i]!,
 			coreNumber: cores[i]!,
 			articulation: articulation.has(i),
+			x: xs[i]!,
+			y: ys[i]!,
 		});
 	});
 

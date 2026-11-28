@@ -105,6 +105,40 @@ describe('analyzeVault', () => {
 		expect(again.clusters.find((c) => c.id === result.clusters[0]!.id)!.name).toBe('My sky');
 	});
 
+	it('lays the notes out on a map where clusters stay apart', () => {
+		const pos = (id: string) => [result.notes.get(id)!.x, result.notes.get(id)!.y] as const;
+		for (const id of input.ids) for (const v of pos(id)) expect(Number.isFinite(v)).toBe(true);
+		const centre = (ids: string[]) => {
+			const ps = ids.map(pos);
+			return [ps.reduce((s, p) => s + p[0], 0) / ps.length, ps.reduce((s, p) => s + p[1], 0) / ps.length] as const;
+		};
+		const spread = (ids: string[]) => {
+			const c = centre(ids);
+			return ids.map(pos).reduce((s, p) => s + Math.hypot(p[0] - c[0], p[1] - c[1]), 0) / ids.length;
+		};
+		const [a, b] = result.clusters;
+		const gap = Math.hypot(centre(a!.members)[0] - centre(b!.members)[0], centre(a!.members)[1] - centre(b!.members)[1]);
+		expect(gap).toBeGreaterThan(spread(a!.members) + spread(b!.members));
+	});
+
+	it('starts the map from the previous positions, so that adding notes moves the others little', () => {
+		const positions = new Map(input.ids.map((id) => [id, [result.notes.get(id)!.x, result.notes.get(id)!.y] as [number, number]]));
+		// Five new notes (about 5 %), placed first so that every index shifts.
+		const extra = 5;
+		const grown: AnalysisInput = {
+			ids: [...Array.from({ length: extra }, (_, i) => `new/${i}.md`), ...input.ids],
+			vectors: Float32Array.from([...input.vectors.slice(DIMS * 30, DIMS * (30 + extra)), ...input.vectors]),
+			dims: DIMS,
+			docs: [...input.docs.slice(30, 30 + extra), ...input.docs],
+			links: input.links,
+		};
+		const displacement = (r: ReturnType<typeof analyzeVault>) =>
+			input.ids.reduce((s, id) => s + Math.hypot(r.notes.get(id)!.x - positions.get(id)![0], r.notes.get(id)!.y - positions.get(id)![1]), 0) / input.ids.length;
+		const warm = analyzeVault(engine, grown, { seed: 1, consensusRuns: 3 }, { clusterOf: new Map(), named: [], positions });
+		const cold = analyzeVault(engine, grown, { seed: 1, consensusRuns: 3 });
+		expect(displacement(warm)).toBeLessThan(displacement(cold) / 2);
+	});
+
 	it('copes with a vault too small to analyse', () => {
 		const tiny = analyzeVault(engine, { ids: ['a.md', 'b.md'], vectors: new Float32Array(2 * DIMS).fill(0.1), dims: DIMS, docs: [{ title: 'a', headings: [], tags: [] }, { title: 'b', headings: [], tags: [] }], links: [] }, {});
 		expect(tiny.clusters).toEqual([]);

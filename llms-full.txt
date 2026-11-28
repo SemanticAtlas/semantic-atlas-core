@@ -9,7 +9,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas](https://github.com/SemanticAtlas/semantic-atlas), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development (0.4.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.4.0"`. Available today: the input contract, the explicit-link layers of the note graph in CSR form, and the [Relations view](docs/RELATIONS.md) (`<sa-relations>`: link graph laid out by a force simulation, with an accessible table of links). The computation is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. The building blocks of the semantic index are in place too ([chunking, model download, storage, embedding worker, search](docs/INDEXING.md)). The [analysis of a vault](docs/ANALYSIS.md) (clusters, names, roles, centralities, near duplicates, quality) runs in its own worker. Planned modules (projections, 3D and WebGL rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
+> **Status: early development (0.5.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.5.0"`. Available today: the input contract, the explicit-link layers of the note graph in CSR form, and the [Relations view](docs/RELATIONS.md) (`<sa-relations>`: link graph laid out by a force simulation, with an accessible table of links). The computation is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. The building blocks of the semantic index are in place too ([chunking, model download, storage, embedding worker, search](docs/INDEXING.md)). The [analysis of a vault](docs/ANALYSIS.md) (clusters, names, roles, centralities, near duplicates, quality) runs in its own worker, and the [map of notes](docs/MAP.md) shows it. Planned modules (projections, 3D and WebGL rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
 
 ## Principles
 
@@ -57,6 +57,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.5.0] - 2026-11-28
+
+### Added
+
+- `MapView` (see `docs/MAP.md`): map of notes coloured by cluster (colour-blind-safe palette by stable identifier), cluster names at their centres, interactive legend, filter by title words, isolation of a cluster, zoom and keyboard navigation, table of clusters and notes.
+- `analyzeVault` lays the notes out (`x`, `y`) with the force simulation of the semantic graph, started from previous positions (`previous.positions`): after adding 5 % of notes, existing notes move less than half as much as without it.
+- Index store version 2 with the last analysis (`analysis()`, `setAnalysis()`); databases of version 1 are upgraded.
 
 ## [0.4.0] - 2026-11-28
 
@@ -128,7 +136,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.1...v0.2.2
@@ -200,6 +209,7 @@ Below 10 notes nothing is computed, and `skipped` says why.
 | `src/embed/` | Embedding session (worker side), protocol and main-thread client |
 | `src/workers/embed-worker.ts` | Embedding worker entry (`@semanticatlas/core/embed-worker`) |
 | `src/search/` | Vector index, BM25 text index, rank fusion |
+| `src/map/view.ts` | `MapView`: map of notes by cluster, see [MAP.md](MAP.md) |
 | `src/analysis/` | Vault analysis pipeline, cluster names and matching, axes, time signals, analysis worker client |
 | `src/workers/analysis-worker.ts` | Analysis worker entry (`@semanticatlas/core/analysis-worker`) |
 
@@ -287,6 +297,47 @@ Everything is a cache, local to the device: mobile systems may evict it, and it 
 - **`VectorIndex`**: exact cosine search over normalised vectors in a flat `Float32Array`. It costs n × 384 multiply-adds per query, about 15 ms for 40,000 passages.
 - **`TextIndex`**: BM25 (MiniSearch). Words come from `Intl.Segmenter`, accents are folded, and French and English stop words are dropped; the title counts 3 times. There is no stemming yet.
 - **Hybrid search**: rank fusion of both lists (RRF, k = 60).
+
+
+<!-- docs/MAP.md -->
+
+# Map of notes (`MapView`)
+
+Notes placed by meaning, coloured by cluster, with each cluster's name at its centre. The positions come from `analyzeVault` (`note.x`, `note.y`): a force layout of the semantic graph, started from the previous positions so that the map changes little from one analysis to the next. t-SNE, UMAP and PaCMAP projections come later.
+
+```ts
+import { MapView, MAP_CSS } from '@semanticatlas/core';
+
+const view = new MapView(container, { labels, onOpen: (id) => openNote(id) });
+view.setData({
+	groups: clusters.map((c) => ({ id: c.id, name: c.name, stability: c.stability })),
+	points: notes.map((n) => ({ id: n.id, label: n.title, group: n.cluster, x: n.x, y: n.y, size: n.centrality })),
+});
+view.setFilter('war'); // notes whose title contains every word (accents and case ignored)
+view.isolate(3); // one cluster alone; null shows every cluster
+view.refreshTheme(); // after a theme change
+view.dispose();
+```
+
+## Reading
+
+- **Colours**: Paul Tol's palettes (18 colours readable with colour-blindness), chosen by the cluster's stable identifier, so a cluster keeps its colour from one analysis to the next. Each name is drawn on the map and in the legend, so colour is never the only cue.
+- **Size** of a point: the `size` given, 0 to 1. Centrality, the cosine to the cluster centroid, is a good default.
+- **Names**: drawn larger for larger clusters, kept inside the frame, and skipped when they would overlap a larger one.
+- **Instability**: a cluster whose stability is below 0.6 is marked as unstable in the table.
+- **What the positions mean**: closeness on the map reflects closeness in meaning **locally**. The distance between two far-apart groups and the area of a group carry little meaning. Say so next to the map.
+
+## Interaction
+
+| Action | Mouse | Keyboard (map focused) |
+|---|---|---|
+| Show a note's title | hover | `n` / `p`: next / previous note shown |
+| Open a note | double-click | Enter; or a button in the table |
+| Highlight a cluster | hover or focus its legend button | Tab through the legend |
+| Show one cluster alone | click its legend button (again to show all) | Space / Enter on the legend button |
+| Pan / zoom | drag / wheel | arrows / `+` `-`, `0` to fit |
+
+The status line (`role="status"`) gives the number of notes shown. The table lists every cluster with its notes, and follows the filter and the isolation.
 
 
 <!-- docs/METRICS.md -->

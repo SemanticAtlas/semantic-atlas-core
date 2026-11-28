@@ -28,6 +28,14 @@ export interface NoteRecord {
 	chunks: ChunkRecord[];
 }
 
+/** What is kept of the last analysis: enough to keep identifiers, names and the map stable. */
+export interface AnalysisSnapshot {
+	createdAt: number;
+	clusterOf: Record<string, number>;
+	positions: Record<string, [number, number]>;
+	clusters: { id: number; name: string; manual: boolean; members: string[] }[];
+}
+
 export interface IndexMeta {
 	formatVersion: number;
 	modelId: string;
@@ -61,9 +69,9 @@ const done = (tx: IDBTransaction): Promise<void> =>
 		};
 	});
 
-function open(factory: IDBFactory, name: string, upgrade: (db: IDBDatabase) => void): Promise<IDBDatabase> {
+function open(factory: IDBFactory, name: string, upgrade: (db: IDBDatabase) => void, version = 1): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
-		const req = factory.open(name, 1);
+		const req = factory.open(name, version);
 		req.onupgradeneeded = () => {
 			upgrade(req.result);
 		};
@@ -152,16 +160,25 @@ export interface IndexStore {
 	allNotes(): Promise<NoteRecord[]>;
 	/** Content hash of every indexed note. */
 	hashes(): Promise<Map<string, string>>;
+	analysis(): Promise<AnalysisSnapshot | null>;
+	setAnalysis(snapshot: AnalysisSnapshot): Promise<void>;
 	/** Empties the index (notes and meta). */
 	clear(): Promise<void>;
 	close(): void;
 }
 
 export async function openIndexStore(vaultKey: string, factory: IDBFactory = indexedDB): Promise<IndexStore> {
-	const db = await open(factory, indexDbName(vaultKey), (d) => {
-		d.createObjectStore('notes', { keyPath: 'id' });
-		d.createObjectStore('meta');
-	});
+	// Version 2 adds the analysis store; stores missing from older versions are created.
+	const db = await open(
+		factory,
+		indexDbName(vaultKey),
+		(d) => {
+			if (!d.objectStoreNames.contains('notes')) d.createObjectStore('notes', { keyPath: 'id' });
+			if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta');
+			if (!d.objectStoreNames.contains('analysis')) d.createObjectStore('analysis');
+		},
+		2,
+	);
 	const tx = (stores: string | string[], mode: IDBTransactionMode = 'readonly'): IDBTransaction => db.transaction(stores, mode);
 	return {
 		async meta() {
@@ -211,10 +228,19 @@ export async function openIndexStore(vaultKey: string, factory: IDBFactory = ind
 			});
 			return out;
 		},
+		async analysis() {
+			return ((await request(tx('analysis').objectStore('analysis').get('last'))) as AnalysisSnapshot | undefined) ?? null;
+		},
+		async setAnalysis(snapshot) {
+			const t = tx('analysis', 'readwrite');
+			t.objectStore('analysis').put(snapshot, 'last');
+			await done(t);
+		},
 		async clear() {
-			const t = tx(['notes', 'meta'], 'readwrite');
+			const t = tx(['notes', 'meta', 'analysis'], 'readwrite');
 			t.objectStore('notes').clear();
 			t.objectStore('meta').clear();
+			t.objectStore('analysis').clear();
 			await done(t);
 		},
 		close: () => {
