@@ -7,7 +7,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas](https://github.com/SemanticAtlas/semantic-atlas), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development, not published on npm yet.** Available today: the input contract and the explicit-link layers of the note graph in CSR form, computed by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Planned modules (search, embeddings, clustering, projections, physics, rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
+> **Status: early development, not published on npm yet.** Available today: the input contract, the explicit-link layers of the note graph in CSR form, and the [Relations view](docs/RELATIONS.md) (`<sa-relations>`: link graph laid out by a force simulation, with an accessible table of links). The computation is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Planned modules (search, embeddings, clustering, projections, physics, rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
 
 ## Principles
 

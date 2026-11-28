@@ -7,6 +7,10 @@
 | `src/model/contract.ts` | Input contract between application adapters and the core |
 | `src/model/graph.ts` | Explicit-link layers in compressed sparse row (CSR) form |
 | `src/atlas.ts` | `createAtlas`: loads the Rust engine (WebAssembly) and exposes the operations of the atlas |
+| `src/relations/neighbourhood.ts` | Local graph (notes within N links, both directions), induced edges |
+| `src/relations/view.ts` | `RelationsView` and `<sa-relations>`: see [RELATIONS.md](RELATIONS.md) |
+| `src/render/camera.ts`, `hit.ts` | Camera (pan, zoom at the pointer, fit) and picking a node under the pointer |
+| `src/render/canvas2d.ts`, `theme.ts` | Canvas 2D drawing of a graph; colours from CSS custom properties |
 
 The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md#42-modules).
 

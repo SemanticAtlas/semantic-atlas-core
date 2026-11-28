@@ -9,7 +9,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas](https://github.com/SemanticAtlas/semantic-atlas), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development, not published on npm yet.** Available today: the input contract and the explicit-link layers of the note graph in CSR form, computed by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Planned modules (search, embeddings, clustering, projections, physics, rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
+> **Status: early development, not published on npm yet.** Available today: the input contract, the explicit-link layers of the note graph in CSR form, and the [Relations view](docs/RELATIONS.md) (`<sa-relations>`: link graph laid out by a force simulation, with an accessible table of links). The computation is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Planned modules (search, embeddings, clustering, projections, physics, rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
 
 ## Principles
 
@@ -62,7 +62,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Neutral input contract (`NoteInput`, `EdgeInput`) between application adapters and the core.
 - `createAtlas(engineWasm)`: loads the Rust engine `@semanticatlas/engine` (WebAssembly) from bytes given by the host, without network access.
 - Explicit-link layers of the note graph (`atlas.buildLinkGraph`): one directed CSR layer per edge kind (link, embed, property), duplicates merged by summing counts, unresolved targets kept apart; `atlas.transpose`, `atlas.symmetrize`, `totalWeight`. The matrices are built by the engine.
-- `atlas.randomSequence`: outputs of the engine's seeded generator (xoshiro128**).
+- `atlas.randomSequence`: outputs of the engine's seeded generator (xoshiro128**); `atlas.csrFromTriplets` and `atlas.createSimulation` (force simulation of the engine).
+- Relations view (`RelationsView`, `<sa-relations>` defined on demand by `defineRelationsElement`): graph of explicit links laid out by the engine's force simulation and drawn with Canvas 2D; local graph around a note; edge kinds told apart by line style; selection, neighbours, dragging, panning, zooming with mouse, touch and keyboard; accessible table of links and status line; colours from CSS custom properties; reduced-motion mode; `sa-open` event; see `docs/RELATIONS.md`.
+- Demo page (`docs/demo/`, `node scripts/build-demo.mjs`).
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
@@ -78,6 +80,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `src/model/contract.ts` | Input contract between application adapters and the core |
 | `src/model/graph.ts` | Explicit-link layers in compressed sparse row (CSR) form |
 | `src/atlas.ts` | `createAtlas`: loads the Rust engine (WebAssembly) and exposes the operations of the atlas |
+| `src/relations/neighbourhood.ts` | Local graph (notes within N links, both directions), induced edges |
+| `src/relations/view.ts` | `RelationsView` and `<sa-relations>`: see [RELATIONS.md](RELATIONS.md) |
+| `src/render/camera.ts`, `hit.ts` | Camera (pan, zoom at the pointer, fit) and picking a node under the pointer |
+| `src/render/canvas2d.ts`, `theme.ts` | Canvas 2D drawing of a graph; colours from CSS custom properties |
 
 The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md#42-modules).
 
@@ -115,3 +121,81 @@ All numerical work is done by the Rust engine [semantic-atlas-engine](https://gi
 Every measure computed by the core has an entry here: definition, layer used, complexity, validity limit and reference. A measure without an entry must not be displayed by an application.
 
 No measure is implemented yet.
+
+
+<!-- docs/RELATIONS.md -->
+
+# Relations view (`<sa-relations>`)
+
+The graph of explicit links between notes: who links to whom. Notes are laid out by the engine's force simulation and drawn on a canvas. A table of links gives the same information to keyboard and screen-reader users.
+
+## Use it as a custom element
+
+```ts
+import { createAtlas, defineRelationsElement, type RelationsElement } from '@semanticatlas/core';
+
+const atlas = await createAtlas(engineWasmBytes); // bytes of @semanticatlas/engine/engine.wasm
+defineRelationsElement(customElements); // once per window; does nothing if already defined
+
+const el = document.createElement('sa-relations') as RelationsElement;
+el.atlas = atlas;
+el.labels = { list: 'Liens entre les notes', note: 'Note', outgoing: 'Liens vers', incoming: 'Liée depuis' };
+el.data = {
+	nodes: [{ id: 'a.md', label: 'Alpha' }, { id: 'b.md', label: 'Beta' }],
+	edges: [{ from: 'a.md', to: 'b.md', kind: 'link', count: 1 }],
+};
+el.addEventListener('sa-open', (e) => openNote((e as CustomEvent<{ id: string }>).detail.id));
+container.append(el);
+
+el.focusNote = 'a.md'; // local graph around a note
+el.depth = 2; // links followed in either direction; null focus shows everything
+```
+
+| Property | Meaning |
+|---|---|
+| `atlas` | Result of `createAtlas`. Required before the element renders. |
+| `data` | `{ nodes: { id, label }[], edges: EdgeInput[] }`. Edges to unknown ids are counted as unresolved. |
+| `labels` | Interface strings in the host's language (see `RelationsLabels`; English by default). |
+| `focusNote`, `depth` | Local graph: the notes within `depth` links of `focusNote`. |
+| `reducedMotion` | Forces the reduced-motion mode; defaults to the user's `prefers-reduced-motion`. |
+| `refreshTheme()` | Re-reads the colours after a theme change. |
+
+Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, on Enter, or from the table.
+
+## Use it without custom elements
+
+`new RelationsView(container, atlas, { labels, onOpen, reducedMotion, layers, params, seed })`, then `setData`, `setFocus(id, depth)`, `refreshTheme()` and `dispose()`. This suits hosts with several windows (each window has its own element registry) or their own component system. Add `RELATIONS_CSS` (or equivalent styles) to the page.
+
+## Interaction
+
+| Action | Mouse or touch | Keyboard (canvas focused) |
+|---|---|---|
+| Select a note, highlight its neighbours | click | `n` / `p`: next / previous note (announced) |
+| Open a note | double-click | Enter; or the buttons of the table |
+| Move a note | drag it (released afterwards; kept in place with Shift) | — |
+| Pan | drag the background | arrow keys |
+| Zoom | wheel | `+` / `-`; `0` fits everything |
+| Clear the selection | — | Escape |
+
+## Display
+
+- **Edge kinds are told apart by the line, not only by colour**: links are solid, embeds dashed, property links dotted. An arrowhead points to the target.
+- **Selection and focus** get a ring. Other notes are dimmed while a note is selected.
+- **Node size** grows with the number of links.
+- **Labels** are always shown for the selected, hovered and focused notes and for the neighbours of the selection. Everyone else is labelled when zoomed in, the most linked first, skipping labels that would overlap.
+- **Status line** (`role="status"`): number of notes, links and unresolved links.
+- **Colours** come from CSS custom properties, so the host's light or dark theme decides: `--sa-node`, `--sa-accent`, `--sa-edge`, `--sa-text`, `--sa-background`, `--sa-font`.
+
+## Motion and resources
+
+- **Animation**: the simulation runs one tick per animation frame and stops once stable. Nothing runs at rest or while the page is hidden.
+- **Reduced motion**: with `prefers-reduced-motion` (or `reducedMotion: true`), the layout is computed off screen and only the stable result is drawn.
+- **Cleanup**: `dispose()` (or removing the element) releases the simulation, the listeners and the DOM.
+
+## Limits of this first version
+
+- Canvas 2D only (WebGL, for several thousand notes, comes later), and the simulation runs on the main thread. That is fine for a few hundred notes: 2,000 nodes take about 3 ms per tick in the engine, plus the drawing.
+- No long-press pinning on touch screens yet.
+- Notes are not coloured by cluster yet; clustering is not implemented.
+
+A demo is in `docs/demo/` (`node scripts/build-demo.mjs`, then serve `demo-dist/`).

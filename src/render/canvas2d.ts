@@ -1,0 +1,128 @@
+/**
+ * Canvas 2D drawing of a node-link graph. Shapes, not only colours, tell the edge kinds apart:
+ * links are solid, embeds dashed, property links dotted.
+ */
+import type { LinkLayer } from '../model/graph.js';
+import { worldToScreen, type Camera } from './camera.js';
+import type { Theme } from './theme.js';
+
+export interface GraphScene {
+	cam: Camera;
+	xs: Float32Array;
+	ys: Float32Array;
+	labels: readonly string[];
+	degrees: readonly number[];
+	rows: Uint32Array;
+	cols: Uint32Array;
+	kinds: readonly LinkLayer[];
+	/** Selected node, or -1. */
+	selected: number;
+	hovered: number;
+	/** Node the local graph is centred on, or -1. */
+	focus: number;
+	/** Nodes highlighted with the selection (its neighbours). */
+	highlighted: ReadonlySet<number>;
+	theme: Theme;
+	pixelRatio: number;
+}
+
+const DASH: Record<LinkLayer, number[]> = { link: [], embed: [6, 4], property: [1.5, 3] };
+
+export const nodeRadius = (degree: number): number => 4 + Math.sqrt(degree) * 1.5;
+
+export function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void {
+	const { cam, theme } = s;
+	ctx.save();
+	ctx.setTransform(s.pixelRatio, 0, 0, s.pixelRatio, 0, 0);
+	ctx.clearRect(0, 0, cam.width, cam.height);
+	const dimmed = s.selected >= 0;
+	const touchesSelection = (i: number, j: number): boolean => i === s.selected || j === s.selected;
+
+	// Edges, with an arrowhead at the target.
+	for (let k = 0; k < s.rows.length; k++) {
+		const i = s.rows[k]!;
+		const j = s.cols[k]!;
+		if (i === j) continue;
+		const a = worldToScreen(cam, s.xs[i]!, s.ys[i]!);
+		const b = worldToScreen(cam, s.xs[j]!, s.ys[j]!);
+		const strong = dimmed && touchesSelection(i, j);
+		ctx.globalAlpha = dimmed && !strong ? 0.25 : 0.8;
+		ctx.strokeStyle = strong ? theme.accent : theme.edge;
+		ctx.fillStyle = ctx.strokeStyle;
+		ctx.lineWidth = strong ? 2 : 1;
+		ctx.setLineDash(DASH[s.kinds[k] ?? 'link']);
+		const len = Math.hypot(b.x - a.x, b.y - a.y);
+		if (len < 1e-3) continue;
+		const ux = (b.x - a.x) / len;
+		const uy = (b.y - a.y) / len;
+		const end = nodeRadius(s.degrees[j] ?? 0) + 1;
+		const tipX = b.x - ux * end;
+		const tipY = b.y - uy * end;
+		ctx.beginPath();
+		ctx.moveTo(a.x, a.y);
+		ctx.lineTo(tipX, tipY);
+		ctx.stroke();
+		if (len > 3 * end) {
+			ctx.setLineDash([]);
+			ctx.beginPath();
+			ctx.moveTo(tipX, tipY);
+			ctx.lineTo(tipX - ux * 7 - uy * 3.5, tipY - uy * 7 + ux * 3.5);
+			ctx.lineTo(tipX - ux * 7 + uy * 3.5, tipY - uy * 7 - ux * 3.5);
+			ctx.closePath();
+			ctx.fill();
+		}
+	}
+	ctx.setLineDash([]);
+
+	// Nodes: the selection and the focus get a ring, so colour is never the only cue.
+	for (let i = 0; i < s.xs.length; i++) {
+		const p = worldToScreen(cam, s.xs[i]!, s.ys[i]!);
+		const r = nodeRadius(s.degrees[i] ?? 0);
+		const strong = i === s.selected || s.highlighted.has(i) || i === s.hovered;
+		ctx.globalAlpha = dimmed && !strong ? 0.35 : 1;
+		ctx.fillStyle = i === s.selected || i === s.hovered ? theme.accent : theme.node;
+		ctx.beginPath();
+		ctx.arc(p.x, p.y, r, 0, 2 * Math.PI);
+		ctx.fill();
+		if (i === s.selected || i === s.focus) {
+			ctx.globalAlpha = 1;
+			ctx.strokeStyle = theme.accent;
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.arc(p.x, p.y, r + 3, 0, 2 * Math.PI);
+			ctx.stroke();
+		}
+	}
+
+	// Labels: always for the selection, the hovered node, the focus and the highlighted nodes;
+	// for everyone else when zoomed in, the most linked first, skipping overlaps.
+	ctx.globalAlpha = 1;
+	ctx.font = theme.font;
+	ctx.textBaseline = 'middle';
+	ctx.lineJoin = 'round';
+	const priority = (i: number): number =>
+		i === s.selected || i === s.hovered || i === s.focus ? 3 : s.highlighted.has(i) ? 2 : cam.scale >= 1.2 ? 1 : 0;
+	const order = Array.from({ length: s.xs.length }, (_, i) => i)
+		.filter((i) => priority(i) > 0)
+		.sort((a, b) => priority(b) - priority(a) || (s.degrees[b] ?? 0) - (s.degrees[a] ?? 0) || a - b);
+	const boxes: [number, number, number, number][] = [];
+	for (const i of order) {
+		const label = s.labels[i] ?? '';
+		if (!label) continue;
+		const p = worldToScreen(cam, s.xs[i]!, s.ys[i]!);
+		const x = p.x + nodeRadius(s.degrees[i] ?? 0) + 7; // clear of the selection ring (radius + 3)
+		const w = ctx.measureText(label).width;
+		const h = 14;
+		const box: [number, number, number, number] = [x, p.y - h / 2, x + w, p.y + h / 2];
+		const overlaps = boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+		if (overlaps && priority(i) < 3) continue;
+		if (box[2] < 0 || box[0] > cam.width || box[3] < 0 || box[1] > cam.height) continue;
+		boxes.push(box);
+		ctx.strokeStyle = theme.background;
+		ctx.lineWidth = 3;
+		ctx.strokeText(label, x, p.y);
+		ctx.fillStyle = theme.text;
+		ctx.fillText(label, x, p.y);
+	}
+	ctx.restore();
+}

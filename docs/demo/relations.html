@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Semantic Atlas: relations demo</title>
+		<style>
+			body { font-family: system-ui, sans-serif; margin: 1rem; --sa-accent: #7c3aed; }
+			sa-relations { height: 80vh; }
+			@media (prefers-color-scheme: dark) {
+				body { background: #1e1e1e; color: #ddd; --sa-node: #9ca3af; --sa-edge: #6b7280; --sa-text: #e5e7eb; --sa-background: #1e1e1e; }
+			}
+		</style>
+	</head>
+	<body>
+		<h1>Relations</h1>
+		<p>Built by <code>node scripts/build-demo.mjs</code>. Double-click a note, or use the table, to open it.</p>
+		<p><label>Focus <select id="focus"><option value="">Whole graph</option></select></label>
+		<label>Depth <input id="depth" type="number" min="0" max="4" value="1" /></label></p>
+		<sa-relations id="graph"></sa-relations>
+		<p id="opened" role="status"></p>
+		<script type="module" src="demo.js"></script>
+	</body>
+</html>

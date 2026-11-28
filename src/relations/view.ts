@@ -1,0 +1,659 @@
+/**
+ * "Relations" view: the graph of explicit links between notes, laid out by the engine's force
+ * simulation and drawn on a canvas, with an equivalent table of links for keyboard and
+ * screen-reader users.
+ *
+ * Framework-free and application-neutral: the host gives the atlas, the data, the labels in its
+ * language, and receives `onOpen(id)`. `defineRelationsElement` wraps it as `<sa-relations>`.
+ */
+import type { Atlas, ForceParams, Simulation } from '../atlas.js';
+import type { EdgeInput } from '../model/contract.js';
+import type { LinkGraph, LinkLayer } from '../model/graph.js';
+import { drawGraph } from '../render/canvas2d.js';
+import { fitCamera, screenToWorld, zoomAt, type Camera } from '../render/camera.js';
+import { pickNode } from '../render/hit.js';
+import { readTheme, type Theme } from '../render/theme.js';
+import { ALL_LAYERS, adjacency, inducedTriplets, neighbourhood, type Triplets } from './neighbourhood.js';
+
+export interface RelationsNode {
+	id: string;
+	label: string;
+}
+
+export interface RelationsData {
+	nodes: RelationsNode[];
+	edges: EdgeInput[];
+}
+
+export interface RelationsLabels {
+	/** Caption of the table of links. */
+	list: string;
+	note: string;
+	outgoing: string;
+	incoming: string;
+	/** Accessible name of the canvas. */
+	canvas: string;
+	/** Status line, e.g. "4 notes, 2 links, 1 unresolved link". */
+	summary: (notes: number, links: number, unresolved: number) => string;
+	/** Announced when a note is selected from the keyboard. */
+	selected: (label: string) => string;
+}
+
+export const DEFAULT_LABELS: RelationsLabels = {
+	list: 'Links between notes',
+	note: 'Note',
+	outgoing: 'Links to',
+	incoming: 'Linked from',
+	canvas: 'Graph of the links between notes. Use the table below to browse it with the keyboard.',
+	summary: (notes, links, unresolved) =>
+		`${notes} ${notes === 1 ? 'note' : 'notes'}, ${links} ${links === 1 ? 'link' : 'links'}, ${unresolved} unresolved ${unresolved === 1 ? 'link' : 'links'}`,
+	selected: (label) => `Selected: ${label}`,
+};
+
+export interface RelationsViewOptions {
+	labels: Partial<RelationsLabels>;
+	onOpen: (id: string) => void;
+	/** Computes the layout off screen and only draws the stable result. Defaults to the user's preference. */
+	reducedMotion: boolean;
+	layers: readonly LinkLayer[];
+	params: Partial<ForceParams>;
+	seed: number;
+}
+
+/** Stylesheet for the view; class names are prefixed with `sa-`. */
+export const RELATIONS_CSS = `
+.sa-relations { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; min-height: 0; }
+.sa-relations-canvas { display: block; flex: 1 1 auto; width: 100%; min-height: 240px; touch-action: none; border-radius: 4px; background: var(--sa-background, transparent); }
+.sa-relations-canvas-pointer { cursor: pointer; }
+.sa-relations-canvas:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); outline-offset: 2px; }
+.sa-relations-status { margin: 0; font-size: 0.85em; }
+.sa-relations-list { overflow: auto; max-height: 40%; }
+.sa-relations-list table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+.sa-relations-list caption { text-align: start; font-weight: 600; padding: 0.25rem 0; }
+.sa-relations-list th, .sa-relations-list td { text-align: start; vertical-align: top; padding: 0.15rem 0.4rem; }
+.sa-relations-list button { font: inherit; color: inherit; background: none; border: none; padding: 0.2rem 0.1rem; min-height: 24px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.sa-relations-list button:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); }
+`;
+
+const MAX_SETTLE_TICKS = 5000;
+const DRAG_THRESHOLD = 4;
+const PICK_RADIUS = 14;
+
+export class RelationsView {
+	private readonly doc: Document;
+	private readonly root: HTMLDivElement;
+	private readonly canvas: HTMLCanvasElement;
+	private readonly status: HTMLParagraphElement;
+	private readonly tbody: HTMLTableSectionElement;
+	private readonly labels: RelationsLabels;
+	private readonly options: Omit<RelationsViewOptions, 'labels'>;
+	private readonly cleanups: (() => void)[] = [];
+
+	private data: RelationsData = { nodes: [], edges: [] };
+	private graph: LinkGraph | null = null;
+	private focusId: string | null = null;
+	private depth = 1;
+	/** Global indices of the visible notes, in data order. */
+	private visible: number[] = [];
+	private triplets: Triplets = { n: 0, rows: new Uint32Array(0), cols: new Uint32Array(0), vals: new Float32Array(0), kinds: [] };
+	private localAdjacency: number[][] = [];
+	private degrees: number[] = [];
+	private sim: Simulation | null = null;
+	private xs = new Float32Array(0);
+	private ys = new Float32Array(0);
+	private cam: Camera = { x: 0, y: 0, scale: 1, width: 300, height: 240 };
+	private userMovedCamera = false;
+	private selected = -1;
+	private hovered = -1;
+	private theme: Theme;
+	private frame: number | null = null;
+	private disposed = false;
+	private pointer: { id: number; startX: number; startY: number; node: number; moved: boolean; lastX: number; lastY: number } | null = null;
+
+	constructor(
+		private readonly container: HTMLElement,
+		private readonly atlas: Atlas,
+		options: Partial<RelationsViewOptions> = {},
+	) {
+		this.doc = container.ownerDocument;
+		const win = this.doc.defaultView;
+		this.labels = { ...DEFAULT_LABELS, ...options.labels };
+		this.options = {
+			onOpen: options.onOpen ?? ((): void => undefined),
+			reducedMotion: options.reducedMotion ?? (win ? win.matchMedia('(prefers-reduced-motion: reduce)').matches : false),
+			layers: options.layers ?? ALL_LAYERS,
+			params: options.params ?? {},
+			seed: options.seed ?? 0,
+		};
+
+		this.root = this.el('div', 'sa-relations');
+		this.canvas = this.el('canvas', 'sa-relations-canvas');
+		this.canvas.tabIndex = 0;
+		this.canvas.setAttribute('role', 'img');
+		this.canvas.setAttribute('aria-label', this.labels.canvas);
+		this.status = this.el('p', 'sa-relations-status');
+		this.status.setAttribute('role', 'status');
+		this.status.setAttribute('aria-live', 'polite');
+		const list = this.el('div', 'sa-relations-list');
+		const table = this.el('table');
+		const caption = this.el('caption');
+		caption.textContent = this.labels.list;
+		const head = this.el('thead');
+		const headRow = this.el('tr');
+		for (const text of [this.labels.note, this.labels.outgoing, this.labels.incoming]) {
+			const th = this.el('th');
+			th.scope = 'col';
+			th.textContent = text;
+			headRow.append(th);
+		}
+		head.append(headRow);
+		this.tbody = this.el('tbody');
+		table.append(caption, head, this.tbody);
+		list.append(table);
+		this.root.append(this.canvas, this.status, list);
+		container.append(this.root);
+		this.theme = readTheme(this.canvas);
+
+		this.listen(this.canvas, 'pointerdown', (e) => { this.onPointerDown(e); });
+		this.listen(this.canvas, 'pointermove', (e) => { this.onPointerMove(e); });
+		this.listen(this.canvas, 'pointerup', (e) => { this.onPointerUp(e); });
+		this.listen(this.canvas, 'pointercancel', () => { this.onPointerCancel(); });
+		this.listen(this.canvas, 'pointerleave', () => { this.setHovered(-1); });
+		this.listen(this.canvas, 'dblclick', (e) => { this.onDoubleClick(e); });
+		this.listen(this.canvas, 'wheel', (e) => { this.onWheel(e); }, { passive: false });
+		this.listen(this.canvas, 'keydown', (e) => { this.onKeyDown(e); });
+
+		if (win && 'ResizeObserver' in win) {
+			const observer = new win.ResizeObserver(() => { this.resize(); });
+			observer.observe(this.canvas);
+			this.cleanups.push(() => { observer.disconnect(); });
+		}
+		this.resize();
+	}
+
+	/** Replaces the notes and links shown. */
+	setData(data: RelationsData): void {
+		this.data = data;
+		this.graph = this.atlas.buildLinkGraph(
+			data.nodes.map((n) => n.id),
+			data.edges,
+		);
+		this.rebuild();
+	}
+
+	/** Shows only the notes within `depth` links of `id`; `null` shows everything. */
+	setFocus(id: string | null, depth = this.depth): void {
+		this.focusId = id;
+		this.depth = Math.max(0, Math.floor(depth));
+		this.rebuild();
+	}
+
+	/** Re-reads the colours (call it when the theme changes). */
+	refreshTheme(): void {
+		this.theme = readTheme(this.canvas);
+		this.draw();
+	}
+
+	isAnimating(): boolean {
+		return this.frame !== null;
+	}
+
+	/** Copy of the positions of the visible notes (in the order of the table). */
+	positions(): { x: Float32Array; y: Float32Array } {
+		return { x: this.xs.slice(), y: this.ys.slice() };
+	}
+
+	dispose(): void {
+		if (this.disposed) return;
+		this.disposed = true;
+		this.stopLoop();
+		this.sim?.dispose();
+		this.sim = null;
+		for (const cleanup of this.cleanups.splice(0)) cleanup();
+		this.root.remove();
+	}
+
+	// ---- building ---------------------------------------------------------------------------
+
+	private rebuild(): void {
+		if (this.disposed || !this.graph) return;
+		const graph = this.graph;
+		const focus = this.focusId === null ? undefined : graph.indexOf(this.focusId);
+		this.visible =
+			focus === undefined
+				? graph.nodeIds.map((_, i) => i)
+				: neighbourhood(graph, focus, this.depth, this.options.layers);
+		this.triplets = inducedTriplets(graph, this.visible, this.options.layers);
+		const n = this.visible.length;
+		this.localAdjacency = Array.from({ length: n }, () => [] as number[]);
+		const fullAdjacency = adjacency(graph, this.options.layers);
+		const position = new Map(this.visible.map((g, i) => [g, i]));
+		this.degrees = this.visible.map((g) => fullAdjacency[g]?.length ?? 0);
+		for (let k = 0; k < this.triplets.rows.length; k++) {
+			const i = this.triplets.rows[k]!;
+			const j = this.triplets.cols[k]!;
+			if (i === j) continue;
+			if (!this.localAdjacency[i]!.includes(j)) this.localAdjacency[i]!.push(j);
+			if (!this.localAdjacency[j]!.includes(i)) this.localAdjacency[j]!.push(i);
+		}
+		this.selected = focus === undefined ? -1 : (position.get(focus) ?? -1);
+		this.hovered = -1;
+		this.renderTable();
+		this.renderStatus();
+		this.restartSimulation();
+	}
+
+	private restartSimulation(): void {
+		this.stopLoop();
+		this.sim?.dispose();
+		this.sim = null;
+		const n = this.visible.length;
+		this.xs = new Float32Array(n);
+		this.ys = new Float32Array(n);
+		this.userMovedCamera = false;
+		if (n === 0) {
+			this.draw();
+			return;
+		}
+		const t = this.triplets;
+		const matrix = this.atlas.symmetrize(this.atlas.csrFromTriplets(n, t.rows, t.cols, new Float32Array(t.rows.length).fill(1)));
+		this.sim = this.atlas.createSimulation(matrix, this.options.params, this.options.seed);
+		if (this.options.reducedMotion) {
+			this.sim.step(MAX_SETTLE_TICKS);
+			this.sim.positionsInto(this.xs, this.ys);
+			this.fit();
+			this.draw();
+		} else {
+			this.sim.positionsInto(this.xs, this.ys);
+			this.fit();
+			this.startLoop();
+		}
+	}
+
+	// ---- table and status -------------------------------------------------------------------
+
+	private renderTable(): void {
+		const nodes = this.data.nodes;
+		const outgoing = Array.from({ length: this.visible.length }, () => new Set<number>());
+		const incoming = Array.from({ length: this.visible.length }, () => new Set<number>());
+		for (let k = 0; k < this.triplets.rows.length; k++) {
+			const i = this.triplets.rows[k]!;
+			const j = this.triplets.cols[k]!;
+			if (i === j) continue;
+			outgoing[i]!.add(j);
+			incoming[j]!.add(i);
+		}
+		this.tbody.replaceChildren();
+		this.visible.forEach((g, i) => {
+			const node = nodes[g];
+			if (!node) return;
+			const row = this.el('tr');
+			const th = this.el('th');
+			th.scope = 'row';
+			th.append(this.openButton(node));
+			const cells = [outgoing[i]!, incoming[i]!].map((set) => {
+				const td = this.el('td');
+				[...set]
+					.sort((a, b) => a - b)
+					.forEach((j, k) => {
+						const other = nodes[this.visible[j]!];
+						if (!other) return;
+						if (k > 0) td.append(this.doc.createTextNode(', '));
+						td.append(this.openButton(other));
+					});
+				return td;
+			});
+			row.append(th, ...cells);
+			this.tbody.append(row);
+		});
+	}
+
+	private openButton(node: RelationsNode): HTMLButtonElement {
+		const button = this.el('button');
+		button.type = 'button';
+		button.textContent = node.label;
+		button.addEventListener('click', () => { this.options.onOpen(node.id); });
+		return button;
+	}
+
+	private renderStatus(extra?: string): void {
+		const visibleSet = new Set(this.visible);
+		const pairs = new Set<string>();
+		for (let k = 0; k < this.triplets.rows.length; k++) {
+			if (this.triplets.rows[k] !== this.triplets.cols[k]) pairs.add(`${this.triplets.rows[k]},${this.triplets.cols[k]}`);
+		}
+		const unresolved = (this.graph?.unresolved ?? []).filter((u) => visibleSet.has(u.from)).length;
+		const summary = this.labels.summary(this.visible.length, pairs.size, unresolved);
+		this.status.textContent = extra ? `${summary}. ${extra}` : summary;
+	}
+
+	// ---- animation and drawing --------------------------------------------------------------
+
+	private startLoop(): void {
+		const win = this.doc.defaultView;
+		if (!win || this.frame !== null || this.disposed || !this.sim) return;
+		const tick = (): void => {
+			this.frame = null;
+			const sim = this.sim;
+			if (this.disposed || !sim) return;
+			sim.step(1);
+			sim.positionsInto(this.xs, this.ys);
+			if (!this.userMovedCamera) this.fit();
+			this.draw();
+			if (!sim.isStable() && this.doc.visibilityState !== 'hidden') this.frame = win.requestAnimationFrame(tick);
+		};
+		this.frame = win.requestAnimationFrame(tick);
+	}
+
+	private stopLoop(): void {
+		if (this.frame !== null) this.doc.defaultView?.cancelAnimationFrame(this.frame);
+		this.frame = null;
+	}
+
+	private reheat(alpha: number): void {
+		if (!this.sim) return;
+		if (this.options.reducedMotion) {
+			this.sim.reheat(alpha);
+			this.sim.step(MAX_SETTLE_TICKS);
+			this.sim.positionsInto(this.xs, this.ys);
+			this.draw();
+		} else {
+			this.sim.reheat(Math.max(alpha, this.sim.alpha()));
+			this.startLoop();
+		}
+	}
+
+	private resize(): void {
+		const win = this.doc.defaultView;
+		const ratio = win?.devicePixelRatio ?? 1;
+		const width = Math.max(1, this.canvas.clientWidth || this.cam.width);
+		const height = Math.max(1, this.canvas.clientHeight || this.cam.height);
+		this.canvas.width = Math.round(width * ratio);
+		this.canvas.height = Math.round(height * ratio);
+		this.cam = { ...this.cam, width, height };
+		if (!this.userMovedCamera) this.fit();
+		this.draw();
+	}
+
+	private fit(): void {
+		this.cam = fitCamera(this.xs, this.ys, this.cam.width, this.cam.height, 24);
+	}
+
+	private draw(): void {
+		if (this.disposed) return;
+		const ctx = this.canvas.getContext('2d');
+		if (!ctx) return;
+		const highlighted = new Set(this.selected >= 0 ? (this.localAdjacency[this.selected] ?? []) : []);
+		const focusGlobal = this.focusId === null ? undefined : this.graph?.indexOf(this.focusId);
+		drawGraph(ctx, {
+			cam: this.cam,
+			xs: this.xs,
+			ys: this.ys,
+			labels: this.visible.map((g) => this.data.nodes[g]?.label ?? ''),
+			degrees: this.degrees,
+			rows: this.triplets.rows,
+			cols: this.triplets.cols,
+			kinds: this.triplets.kinds,
+			selected: this.selected,
+			hovered: this.hovered,
+			focus: focusGlobal === undefined ? -1 : this.visible.indexOf(focusGlobal),
+			highlighted,
+			theme: this.theme,
+			pixelRatio: this.doc.defaultView?.devicePixelRatio ?? 1,
+		});
+	}
+
+	// ---- interaction ------------------------------------------------------------------------
+
+	private local(e: MouseEvent): { x: number; y: number } {
+		const rect = this.canvas.getBoundingClientRect();
+		return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+	}
+
+	private pick(e: MouseEvent): number {
+		const p = this.local(e);
+		// Generous radius: easy to hit with a finger, and larger nodes are easier still.
+		return pickNode(this.xs, this.ys, this.cam, p.x, p.y, PICK_RADIUS);
+	}
+
+	private onPointerDown(e: PointerEvent): void {
+		const p = this.local(e);
+		this.pointer = { id: e.pointerId, startX: p.x, startY: p.y, lastX: p.x, lastY: p.y, node: this.pick(e), moved: false };
+		this.canvas.setPointerCapture(e.pointerId);
+	}
+
+	private onPointerMove(e: PointerEvent): void {
+		const p = this.local(e);
+		const ptr = this.pointer;
+		if (!ptr || ptr.id !== e.pointerId) {
+			this.setHovered(this.pick(e));
+			return;
+		}
+		if (!ptr.moved && Math.hypot(p.x - ptr.startX, p.y - ptr.startY) < DRAG_THRESHOLD) return;
+		ptr.moved = true;
+		if (ptr.node >= 0 && this.sim) {
+			const w = screenToWorld(this.cam, p.x, p.y);
+			this.sim.pin(ptr.node, w.x, w.y);
+			this.userMovedCamera = true;
+			this.reheat(0.3);
+		} else {
+			this.cam = { ...this.cam, x: this.cam.x - (p.x - ptr.lastX) / this.cam.scale, y: this.cam.y - (p.y - ptr.lastY) / this.cam.scale };
+			this.userMovedCamera = true;
+			this.draw();
+		}
+		ptr.lastX = p.x;
+		ptr.lastY = p.y;
+	}
+
+	private onPointerUp(e: PointerEvent): void {
+		const ptr = this.pointer;
+		this.pointer = null;
+		if (!ptr || ptr.id !== e.pointerId) return;
+		if (!ptr.moved) {
+			this.select(ptr.node);
+			return;
+		}
+		// A dragged note stays pinned with Shift; otherwise it is released.
+		if (ptr.node >= 0 && this.sim && !e.shiftKey) {
+			this.sim.unpin(ptr.node);
+			this.reheat(0.1);
+		}
+	}
+
+	private onPointerCancel(): void {
+		const ptr = this.pointer;
+		this.pointer = null;
+		if (ptr && ptr.node >= 0 && ptr.moved) this.sim?.unpin(ptr.node);
+	}
+
+	private onDoubleClick(e: MouseEvent): void {
+		const i = this.pick(e);
+		if (i >= 0) this.open(i);
+	}
+
+	private onWheel(e: WheelEvent): void {
+		e.preventDefault();
+		const p = this.local(e);
+		this.cam = zoomAt(this.cam, p.x, p.y, Math.exp(-e.deltaY * 0.0015));
+		this.userMovedCamera = true;
+		this.draw();
+	}
+
+	private onKeyDown(e: KeyboardEvent): void {
+		const step = 40 / this.cam.scale;
+		const n = this.visible.length;
+		const handled = ((): boolean => {
+			switch (e.key) {
+				case '+':
+				case '=':
+					this.cam = zoomAt(this.cam, this.cam.width / 2, this.cam.height / 2, 1.25);
+					break;
+				case '-':
+					this.cam = zoomAt(this.cam, this.cam.width / 2, this.cam.height / 2, 0.8);
+					break;
+				case '0':
+					this.userMovedCamera = false;
+					this.fit();
+					break;
+				case 'ArrowLeft':
+					this.cam = { ...this.cam, x: this.cam.x - step };
+					break;
+				case 'ArrowRight':
+					this.cam = { ...this.cam, x: this.cam.x + step };
+					break;
+				case 'ArrowUp':
+					this.cam = { ...this.cam, y: this.cam.y - step };
+					break;
+				case 'ArrowDown':
+					this.cam = { ...this.cam, y: this.cam.y + step };
+					break;
+				case 'n':
+				case 'p':
+					if (n > 0) this.select(((this.selected < 0 ? (e.key === 'n' ? -1 : 0) : this.selected) + (e.key === 'n' ? 1 : n - 1)) % n, true);
+					return true;
+				case 'Enter':
+					if (this.selected >= 0) this.open(this.selected);
+					return true;
+				case 'Escape':
+					this.select(-1);
+					return true;
+				default:
+					return false;
+			}
+			if (e.key !== '0') this.userMovedCamera = true;
+			this.draw();
+			return true;
+		})();
+		if (handled) e.preventDefault();
+	}
+
+	private select(i: number, announce = false): void {
+		this.selected = i;
+		const label = i >= 0 ? this.data.nodes[this.visible[i]!]?.label : undefined;
+		this.renderStatus(announce && label ? this.labels.selected(label) : undefined);
+		this.draw();
+	}
+
+	private setHovered(i: number): void {
+		if (i === this.hovered) return;
+		this.hovered = i;
+		this.canvas.classList.toggle('sa-relations-canvas-pointer', i >= 0);
+		this.draw();
+	}
+
+	private open(i: number): void {
+		const node = this.data.nodes[this.visible[i]!];
+		if (node) this.options.onOpen(node.id);
+	}
+
+	// ---- helpers ----------------------------------------------------------------------------
+
+	private el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string): HTMLElementTagNameMap[K] {
+		const el = this.doc.createElement(tag);
+		if (cls) el.className = cls;
+		return el;
+	}
+
+	private listen<K extends keyof HTMLElementEventMap>(
+		target: HTMLElement,
+		type: K,
+		handler: (e: HTMLElementEventMap[K]) => void,
+		options?: AddEventListenerOptions,
+	): void {
+		target.addEventListener(type, handler, options);
+		this.cleanups.push(() => { target.removeEventListener(type, handler, options); });
+	}
+}
+
+export interface RelationsElement extends HTMLElement {
+	atlas: Atlas | null;
+	data: RelationsData;
+	labels: Partial<RelationsLabels>;
+	/** Note the local graph is centred on, or null for the whole graph. */
+	focusNote: string | null;
+	depth: number;
+	reducedMotion: boolean | undefined;
+	refreshTheme(): void;
+}
+
+/**
+ * Defines `<sa-relations>` in `registry` (each window has its own registry). The element
+ * renders in its shadow root and dispatches `sa-open` (detail `{ id }`) when a note is opened.
+ * Does nothing if the name is already defined.
+ */
+export function defineRelationsElement(
+	registry: CustomElementRegistry,
+	name = 'sa-relations',
+	Base: typeof HTMLElement = HTMLElement,
+): void {
+	if (registry.get(name)) return;
+
+	class SaRelations extends Base implements RelationsElement {
+		atlas: Atlas | null = null;
+		private dataValue: RelationsData = { nodes: [], edges: [] };
+		labels: Partial<RelationsLabels> = {};
+		private focusValue: string | null = null;
+		private depthValue = 1;
+		reducedMotion: boolean | undefined = undefined;
+		private view: RelationsView | null = null;
+
+		get data(): RelationsData {
+			return this.dataValue;
+		}
+		set data(value: RelationsData) {
+			this.dataValue = value;
+			this.view?.setData(value);
+			this.mount();
+		}
+		get focusNote(): string | null {
+			return this.focusValue;
+		}
+		set focusNote(value: string | null) {
+			this.focusValue = value;
+			this.view?.setFocus(value, this.depthValue);
+		}
+		get depth(): number {
+			return this.depthValue;
+		}
+		set depth(value: number) {
+			this.depthValue = value;
+			this.view?.setFocus(this.focusValue, value);
+		}
+
+		connectedCallback(): void {
+			this.mount();
+		}
+
+		disconnectedCallback(): void {
+			this.view?.dispose();
+			this.view = null;
+		}
+
+		refreshTheme(): void {
+			this.view?.refreshTheme();
+		}
+
+		private mount(): void {
+			if (this.view || !this.isConnected || !this.atlas) return;
+			const shadow = this.shadowRoot ?? this.attachShadow({ mode: 'open' });
+			if (!shadow.querySelector('style')) {
+				const style = this.ownerDocument.createElement('style');
+				style.textContent = `:host { display: block; }\n${RELATIONS_CSS}`;
+				shadow.append(style);
+			}
+			const container = this.ownerDocument.createElement('div');
+			container.className = 'sa-relations-host';
+			shadow.append(container);
+			const options: Partial<RelationsViewOptions> = {
+				labels: this.labels,
+				onOpen: (id) => this.dispatchEvent(new CustomEvent('sa-open', { detail: { id }, bubbles: true, composed: true })),
+			};
+			if (this.reducedMotion !== undefined) options.reducedMotion = this.reducedMotion;
+			this.view = new RelationsView(container, this.atlas, options);
+			this.view.setData(this.dataValue);
+			if (this.focusValue !== null) this.view.setFocus(this.focusValue, this.depthValue);
+		}
+	}
+
+	registry.define(name, SaRelations);
+}

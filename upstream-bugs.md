@@ -58,3 +58,9 @@ Bugs found in third-party projects while building Semantic Atlas, with our worka
 ## github.com/microsoft/onnxruntime unreachable
 
 - On 2026-11-27 the repository returned HTTP 404 (web and API). The source was taken from a fork, verified by commit hash in five independent forks. Not a code bug, but a supply risk if this engine were chosen.
+
+## npm 11: optional native binding dropped from the lockfile
+
+- **Where**: npm 11.5.1 ([npm/cli#4828](https://github.com/npm/cli/issues/4828)). Adding a dependency (here a `file:` link to `@semanticatlas/engine`, then `happy-dom`, then `esbuild`) rewrites `package-lock.json` without rolldown's platform binding (`@rolldown/binding-linux-x64-gnu`), and Vitest no longer starts ("Cannot find native binding").
+- **Workaround**: delete `node_modules` and `package-lock.json`, then run `npm install` again.
+- **Status**: known upstream issue.
