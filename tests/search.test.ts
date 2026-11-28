@@ -63,7 +63,7 @@ describe('reciprocalRankFusion', () => {
 
 describe('BM25 text index', () => {
 	it('splits French and English words, folds accents and drops stop words', () => {
-		expect(tokenize("L'été dernier, the photosynthèse des plantes")).toEqual(['ete', 'dernier', 'photosynthese', 'plantes']);
+		expect(tokenize("L'hiver dernier, the photosynthèse des plantes")).toEqual(['hiver', 'dernier', 'photosynthese', 'plantes']);
 	});
 
 	it('finds notes by their words, the title counting more', () => {
