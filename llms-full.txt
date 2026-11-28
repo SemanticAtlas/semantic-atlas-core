@@ -9,7 +9,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas](https://github.com/SemanticAtlas/semantic-atlas), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development, not published on npm yet.** Available today: the input contract, the explicit-link layers of the note graph in CSR form, and the [Relations view](docs/RELATIONS.md) (`<sa-relations>`: link graph laid out by a force simulation, with an accessible table of links). The computation is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Planned modules (search, embeddings, clustering, projections, physics, rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
+> **Status: early development (0.1.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.1.0"`. Available today: the input contract, the explicit-link layers of the note graph in CSR form, and the [Relations view](docs/RELATIONS.md) (`<sa-relations>`: link graph laid out by a force simulation, with an accessible table of links). The computation is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Planned modules (search, embeddings, clustering, projections, 3D and WebGL rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
 
 ## Principles
 
@@ -32,11 +32,12 @@ graph.layers.link; // CSR matrix: offsets, targets, weights
 
 ## Development
 
-Requires Node.js 22.12 or later and [just](https://github.com/casey/just). Until `@semanticatlas/engine` is published, the engine is linked from a sibling checkout (`../semantic-atlas-engine`, built with `just test-js` there).
+Requires Node.js 22.12 or later and [just](https://github.com/casey/just).
 
 ```sh
 just install
 just check   # lint, types, tests, build, llms.txt
+just dist    # distribution commit on the dist branch + tag core-dist-v<version> (pushes nothing)
 ```
 
 The `spikes/` folder holds time-boxed experiments (sources and reports only); it is not part of the package.
@@ -57,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-28
+
 ### Added
 
 - Neutral input contract (`NoteInput`, `EdgeInput`) between application adapters and the core.
@@ -67,6 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Demo page (`docs/demo/`, `node scripts/build-demo.mjs`).
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
+
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/SemanticAtlas/semantic-atlas-core/releases/tag/v0.1.0
 
 
 <!-- docs/ARCHITECTURE.md -->

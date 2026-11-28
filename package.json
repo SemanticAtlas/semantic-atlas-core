@@ -55,6 +55,6 @@
 		"vitest": "5.1.2"
 	},
 	"dependencies": {
-		"@semanticatlas/engine": "file:../semantic-atlas-engine/npm"
+		"@semanticatlas/engine": "github:SemanticAtlas/semantic-atlas-engine#engine-dist-v0.1.0"
 	}
 }
