@@ -1,0 +1,64 @@
+{
+ "e5-small": {
+  "purity10": 0.6289583333333345,
+  "otherLanguageShare": 0.06645833333333348,
+  "pairMRR": 0.6779726414922752,
+  "pairTop1": 0.5625,
+  "queries": {
+   "pair": {
+    "n": 80,
+    "recall10": 1,
+    "mrr": 1
+   },
+   "same-language": {
+    "n": 320,
+    "recall10": 1,
+    "mrr": 0.992578125
+   },
+   "cross-language": {
+    "n": 320,
+    "recall10": 0.903125,
+    "mrr": 0.7821865129161485
+   }
+  },
+  "docs": 480,
+  "truncatedDocs": 2,
+  "tokensPerSecond": 454.0956030390202,
+  "loadavg": [
+   7.04,
+   5.43,
+   4.93
+  ]
+ },
+ "granite-r2": {
+  "purity10": 0.7033333333333343,
+  "otherLanguageShare": 0.49000000000000016,
+  "pairMRR": 0.9723958333333333,
+  "pairTop1": 0.95,
+  "queries": {
+   "pair": {
+    "n": 80,
+    "recall10": 1,
+    "mrr": 1
+   },
+   "same-language": {
+    "n": 320,
+    "recall10": 0.996875,
+    "mrr": 0.9896153846153848
+   },
+   "cross-language": {
+    "n": 320,
+    "recall10": 0.91875,
+    "mrr": 0.8502597865058803
+   }
+  },
+  "docs": 480,
+  "truncatedDocs": 0,
+  "tokensPerSecond": 288.64688013432516,
+  "loadavg": [
+   6.28,
+   8.62,
+   7.07
+  ]
+ }
+}

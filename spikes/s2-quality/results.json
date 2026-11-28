@@ -1,0 +1,64 @@
+{
+ "e5-small": {
+  "purity10": 0.6154166666666673,
+  "otherLanguageShare": 0.0706250000000002,
+  "pairMRR": 0.6625303894577443,
+  "pairTop1": 0.53125,
+  "queries": {
+   "pair": {
+    "n": 80,
+    "recall10": 1,
+    "mrr": 0.99375
+   },
+   "same-language": {
+    "n": 320,
+    "recall10": 1,
+    "mrr": 0.9888541666666667
+   },
+   "cross-language": {
+    "n": 320,
+    "recall10": 0.90625,
+    "mrr": 0.757908946881354
+   }
+  },
+  "docs": 480,
+  "truncatedDocs": 2,
+  "tokensPerSecond": 635.1906396977149,
+  "loadavg": [
+   3.03,
+   3.51,
+   4.59
+  ]
+ },
+ "granite-r2": {
+  "purity10": 0.6860416666666673,
+  "otherLanguageShare": 0.4877083333333337,
+  "pairMRR": 0.975,
+  "pairTop1": 0.95625,
+  "queries": {
+   "pair": {
+    "n": 80,
+    "recall10": 1,
+    "mrr": 1
+   },
+   "same-language": {
+    "n": 320,
+    "recall10": 1,
+    "mrr": 0.9910714285714286
+   },
+   "cross-language": {
+    "n": 320,
+    "recall10": 0.909375,
+    "mrr": 0.8488186244337786
+   }
+  },
+  "docs": 480,
+  "truncatedDocs": 0,
+  "tokensPerSecond": 512.6582167028428,
+  "loadavg": [
+   3.95,
+   3.68,
+   4.38
+  ]
+ }
+}
