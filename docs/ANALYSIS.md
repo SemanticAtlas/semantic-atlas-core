@@ -47,3 +47,7 @@ The result also carries:
 ## Names from a language model (optional)
 
 `namingPrompt(clusters, { axes, taken, language })` builds one request for all the clusters: the titles of the 25 most central notes of each (never their content), the interest axes and the names already taken. `parseNaming(answer, ids)` reads the JSON answer and keeps only valid entries (known id, given once, a name of 2 to 5 words, a one-sentence summary); anything else is rejected and the keyword names stay. The core sends nothing: the host sends the request with the user's consent, to the endpoint the user configured, and shows the proposals before applying any.
+
+## Without vectors: analysis by the links
+
+`analyzeLinks(engine, { ids, docs, links }, options, previous)` (`AnalysisClient.analyzeLinks` in the worker) gives the same result shape as `analyzeVault` with `mode: 'links'`, for a host without the embedding model: clusters are the communities of the explicit link graph (Leiden, consensus of ten runs, small communities merged), notes without any link form one cluster of their own (`unlinkedCluster`), names come from titles, headings and tags (c-TF-IDF), and roles, centralities and the map come from the link graph. Identifiers, names and positions carry over from `previous` as with vectors. Measures that need vectors are absent: silhouette and isolation are NaN, near duplicates and suggested links are empty.

@@ -3,6 +3,7 @@ import type { AnalysisRequest, AnalysisResponse } from './protocol.js';
 import type { AnalysisInput, AnalysisOptions, AnalysisResult, PreviousAnalysis } from './pipeline.js';
 import type { ProjectionInput, ProjectionOptions, ProjectionResult } from './projection.js';
 import type { StructureInput, StructureOptions, StructureReport } from './structure.js';
+import type { LinkAnalysisInput, LinkAnalysisOptions } from './links.js';
 
 export interface AnalysisWorkerLike {
 	postMessage(message: AnalysisRequest, transfer?: Transferable[]): void;
@@ -46,6 +47,15 @@ export class AnalysisClient {
 		const r = await this.send({ type: 'project', input, options });
 		if (r.type !== 'projection') throw new Error('Unexpected answer of the analysis worker');
 		return { projection: r.projection, ms: r.ms };
+	}
+
+	/** Analysis without vectors: clusters from the links (see `analyzeLinks`). */
+	async analyzeLinks(input: LinkAnalysisInput, options: LinkAnalysisOptions = {}, previous?: PreviousAnalysis): Promise<{ result: AnalysisResult; ms: number }> {
+		const body: Omit<Extract<AnalysisRequest, { type: 'analyzeLinks' }>, 'id'> = { type: 'analyzeLinks', input, options };
+		if (previous) body.previous = previous;
+		const r = await this.send(body);
+		if (r.type !== 'result') throw new Error('Unexpected answer of the analysis worker');
+		return { result: r.result, ms: r.ms };
 	}
 
 	/** Compares the semantic clusters with links, folders and tags (see `compareStructure`). */

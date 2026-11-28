@@ -58,6 +58,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-28
+
+### Added
+
+- `analyzeLinks` (and `AnalysisClient.analyzeLinks`): analysis without vectors, from the explicit links: Leiden communities by consensus, notes without links in a cluster of their own, keyword names, roles, centralities and map, stable identifiers and names; `mode: 'links'`. `AnalysisResult.mode` tells which analysis made a result.
+- `SemanticIndex` (see `docs/SEMANTIC-INDEX.md`): host-independent semantic index over an embedder and an index store: incremental update by content hash, removal, related notes, hybrid search, note vectors; `chunkSettings`, `DEFAULT_SEMANTIC_SETTINGS`.
+
 ## [0.12.0] - 2026-11-28
 
 ### Added
@@ -215,7 +222,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.10.0...v0.11.0
@@ -285,6 +293,10 @@ The result also carries:
 ## Names from a language model (optional)
 
 `namingPrompt(clusters, { axes, taken, language })` builds one request for all the clusters: the titles of the 25 most central notes of each (never their content), the interest axes and the names already taken. `parseNaming(answer, ids)` reads the JSON answer and keeps only valid entries (known id, given once, a name of 2 to 5 words, a one-sentence summary); anything else is rejected and the keyword names stay. The core sends nothing: the host sends the request with the user's consent, to the endpoint the user configured, and shows the proposals before applying any.
+
+## Without vectors: analysis by the links
+
+`analyzeLinks(engine, { ids, docs, links }, options, previous)` (`AnalysisClient.analyzeLinks` in the worker) gives the same result shape as `analyzeVault` with `mode: 'links'`, for a host without the embedding model: clusters are the communities of the explicit link graph (Leiden, consensus of ten runs, small communities merged), notes without any link form one cluster of their own (`unlinkedCluster`), names come from titles, headings and tags (c-TF-IDF), and roles, centralities and the map come from the link graph. Identifiers, names and positions carry over from `previous` as with vectors. Measures that need vectors are absent: silhouette and isolation are NaN, near duplicates and suggested links are empty.
 
 
 <!-- docs/ARCHITECTURE.md -->
@@ -819,6 +831,28 @@ A demo is in `docs/demo/` (`node scripts/build-demo.mjs`, then serve `demo-dist/
 ## Disconnected groups
 
 A force layout pushes disconnected groups and isolated notes away from the rest, which leaves empty space once the view fits everything. The view packs the connected components (each keeps its shape; rows, largest first, 40 units apart, the row width chosen for the view's aspect ratio) and uses the packed arrangement only when it shows the notes at least 8 % larger (with hysteresis); the move is smoothed. Measured: eight small groups and twenty isolated notes are shown 10 % larger; four rings of fifteen notes are left as they are. `pack: false` turns it off. Dragging a note works the same.
+
+
+<!-- docs/SEMANTIC-INDEX.md -->
+
+# Semantic index (host-independent)
+
+`SemanticIndex` keeps the vectors of a set of notes in an index store (IndexedDB, `openIndexStore`) and answers related notes and hybrid search. The host gives the notes (`NoteInput`) and an embedder: the core's `EmbeddingClient`, talking to the embedding worker, initialised with the model files the host obtained with the user's consent.
+
+```ts
+const client = new EmbeddingClient(embedWorker);
+await client.init({ embedWasm, weights, tokenizerJson, prefix: spec.prefix, chunk: chunkSettings(settings), titleWeight: settings.titleWeight }, [weights.buffer]);
+const index = await SemanticIndex.open({ embedder: client, store: await openIndexStore(folderKey), spec, settings });
+await index.update(notes, { onProgress: (done, total) => {} }); // embeds only new or changed notes
+await index.remove(deletedIds);
+index.related(id, 10);                  // closest notes, with their best passage
+await index.search('question', 20);    // passages and notes by meaning + words (BM25), rank fusion
+index.noteVectors();                    // for analyzeVault and projectVault
+```
+
+- **Incremental**: each note's content hash (with the model and passage settings) is stored; `update` embeds only notes whose hash changed, and indexes the words of all given notes.
+- **Rebuild**: another model, index format or passage settings empties the store before use; it is never read partially.
+- **Settings**: `titleWeight` (0.2), `maxChunkTokens` (256), `overlapTokens` (32), `minTokens` (8), `includeCode` (false).
 
 
 <!-- docs/SPACE.md -->
