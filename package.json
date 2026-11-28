@@ -46,7 +46,7 @@
 		"graph-layout"
 	],
 	"devDependencies": {
-		"@eslint/js": "9.39.5",
+		"@eslint/js": "10.0.1",
 		"@types/node": "22.20.7",
 		"esbuild": "0.28.2",
 		"eslint": "9.39.5",
