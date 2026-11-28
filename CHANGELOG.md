@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-28
+
 ### Added
+
+- `analyzeVault` returns the nearest neighbours of each note (`knn`, for the drift) and suggested links (`suggestions`: items, evaluation and the weights kept), from `input.tags` and `options.suggestions.exclude` (pairs judged by the user); near duplicates are left out.
 
 - Suggested links (`suggestLinks`, see `docs/LINKS.md`): unlinked kNN pairs ranked by cosine, optionally combined with Adamic-Adar on the explicit links and shared tags, each with its reasons (common neighbours, shared tags, two links apart); near duplicates and pairs judged by the user are left out.
 - `evaluateLinkScores`: masks 20 % of the links, tunes the weights on half of them and measures on the other half (AUC against random pairs, precision at 50); the combination is kept only if it beats the cosine alone by 0.02 of AUC without losing precision. `auc` (Mann-Whitney).
@@ -99,7 +103,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.3.0...v0.4.0

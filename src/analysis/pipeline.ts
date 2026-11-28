@@ -9,6 +9,7 @@ import type { EdgeInput } from '../model/contract.js';
 import { centileRank } from './axes.js';
 import { carryNames, matchClusters, type NamedCluster } from './matching.js';
 import { keywordLabels, type ClusterDocs } from './naming.js';
+import { NO_COMBINATION, evaluateLinkScores, pairKey, suggestLinks, type LinkEvaluation, type LinkWeights, type Suggestion } from '../links/suggest.js';
 
 export interface AnalysisInput {
 	ids: string[];
@@ -19,6 +20,8 @@ export interface AnalysisInput {
 	docs: ClusterDocs['docs'];
 	/** Explicit links between the notes (other targets are ignored). */
 	links: EdgeInput[];
+	/** Tags of each note (for suggested links); empty when missing. */
+	tags?: string[][];
 }
 
 export interface AnalysisOptions {
@@ -43,6 +46,8 @@ export interface AnalysisOptions {
 	nameTerms?: number;
 	/** Lay the notes out on a 2D map with the force simulation of the semantic graph (default true). */
 	layout?: boolean;
+	/** Suggested links: pairs judged by the user (left out) and how many to return (default 200). */
+	suggestions?: { exclude?: [string, string][]; limit?: number };
 }
 
 export interface PreviousAnalysis {
@@ -105,6 +110,10 @@ export interface AnalysisResult {
 	quality: { modularity: number; silhouette: number; clusterCount: number; sizes: number[]; mergedClusters: number };
 	/** Centiles 0 to 100 of the similarities between random pairs of notes. */
 	similarityCentiles: Float64Array;
+	/** Nearest neighbours of each note (n x k, most similar first). */
+	knn: { k: number; neighbours: Uint32Array; similarities: Float32Array };
+	/** Suggested links, ranked with the weights the evaluation kept (zero: cosine alone). */
+	suggestions: { items: Suggestion[]; evaluation: LinkEvaluation; weights: LinkWeights };
 	/** Why nothing was computed, if so. */
 	skipped?: string;
 }
@@ -120,6 +129,8 @@ const empty = (reason: string): AnalysisResult => ({
 	nearDuplicates: [],
 	quality: { modularity: 0, silhouette: 0, clusterCount: 0, sizes: [], mergedClusters: 0 },
 	similarityCentiles: new Float64Array(0),
+	knn: { k: 0, neighbours: new Uint32Array(0), similarities: new Float32Array(0) },
+	suggestions: { items: [], evaluation: { status: 'insufficient', links: 0, positives: 0 }, weights: { ...NO_COMBINATION } },
 	skipped: reason,
 });
 
@@ -253,6 +264,24 @@ export function analyzeVault(engine: Engine, input: AnalysisInput, options: Anal
 		sim.dispose();
 	}
 
+	// Suggested links: evaluated on the vault's own links, near duplicates and judged pairs left out.
+	const linkInput = {
+		ids,
+		vectors,
+		dims,
+		knn: { k: plain.k, neighbours: plain.neighbours, similarities: plain.similarities },
+		links: input.links,
+		tags: input.tags ?? ids.map(() => []),
+	};
+	const evaluation = evaluateLinkScores(linkInput, { seed });
+	const weights = evaluation.status === 'ok' ? evaluation.weights : { ...NO_COMBINATION };
+	const items = suggestLinks(linkInput, {
+		weights,
+		limit: options.suggestions?.limit ?? 200,
+		exclude: new Set((options.suggestions?.exclude ?? []).map(([a, b]) => pairKey(a, b))),
+		duplicates: new Set(duplicates.pairs.map((p) => pairKey(ids[p.a]!, ids[p.b]!))),
+	});
+
 	const notes = new Map<string, NoteAnalysis>();
 	ids.forEach((id, i) => {
 		notes.set(id, {
@@ -282,5 +311,7 @@ export function analyzeVault(engine: Engine, input: AnalysisInput, options: Anal
 		nearDuplicates: duplicates.pairs.map((p) => ({ a: ids[p.a]!, b: ids[p.b]!, similarity: p.similarity })),
 		quality: { modularity, silhouette: silhouette.mean, clusterCount: clusters.length, sizes: clusters.map((c) => c.size), mergedClusters: consensus.clusterCount - merged.count },
 		similarityCentiles: distribution.centiles,
+		knn: { k: plain.k, neighbours: plain.neighbours, similarities: plain.similarities },
+		suggestions: { items, evaluation, weights },
 	};
 }

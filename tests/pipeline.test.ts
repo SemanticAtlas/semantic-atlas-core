@@ -139,6 +139,28 @@ describe('analyzeVault', () => {
 		expect(displacement(warm)).toBeLessThan(displacement(cold) / 2);
 	});
 
+	it('returns the nearest neighbours of each note (for the drift)', () => {
+		expect(result.knn.k).toBe(result.k);
+		expect(result.knn.neighbours.length).toBe(input.ids.length * result.k);
+		expect(result.knn.similarities[0]).toBeGreaterThanOrEqual(result.knn.similarities[1]!);
+	});
+
+	it('suggests unlinked close pairs, without the near duplicate nor judged pairs, and says whether links could be evaluated', () => {
+		const s = result.suggestions;
+		expect(s.items.length).toBeGreaterThan(0);
+		const linked = new Set(input.links.map((e) => [e.from, e.to].sort().join('|')));
+		for (const x of s.items) {
+			expect(linked.has([x.a, x.b].sort().join('|'))).toBe(false);
+			expect([x.a, x.b].sort().join('|')).not.toBe(['astronomy/0.md', 'astronomy/copy.md'].sort().join('|'));
+		}
+		// 90 links: too few for a verdict, so the cosine alone.
+		expect(s.evaluation.status).toBe('insufficient');
+		expect(s.weights).toEqual({ adamicAdar: 0, tags: 0 });
+		const judged = s.items[0]!;
+		const again = analyzeVault(engine, input, { seed: 1, consensusRuns: 2, layout: false, suggestions: { exclude: [[judged.a, judged.b]] } });
+		expect(again.suggestions.items.some((x) => x.a === judged.a && x.b === judged.b)).toBe(false);
+	});
+
 	it('copes with a vault too small to analyse', () => {
 		const tiny = analyzeVault(engine, { ids: ['a.md', 'b.md'], vectors: new Float32Array(2 * DIMS).fill(0.1), dims: DIMS, docs: [{ title: 'a', headings: [], tags: [] }, { title: 'b', headings: [], tags: [] }], links: [] }, {});
 		expect(tiny.clusters).toEqual([]);

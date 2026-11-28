@@ -36,3 +36,10 @@ Below 10 notes nothing is computed, and `skipped` says why.
 - **Names**: readable, for example "Mathématiques, variable", "Empire, war", "Jeu, rugby", "Water, ice", "Circuit, electrical".
 - **Stability**: one cluster of 4 notes is unstable (0.45).
 - **Silhouette**: 0.078. It is typical of high-dimensional cosine geometry, and must be shown as it is, not as a grade.
+
+## Neighbours and suggested links
+
+The result also carries:
+
+- `knn`: the nearest neighbours of each note (n × k indices and similarities, most similar first), for walks such as the explorer's drift;
+- `suggestions`: links worth a look, from `suggestLinks` (see [LINKS.md](LINKS.md)). The score is first evaluated on the vault's own links (`evaluation`); the combination with shared neighbours and tags is used only if it wins (`weights`), otherwise the cosine alone. Near duplicates and the pairs in `options.suggestions.exclude` (judged by the user) are left out. Pass `input.tags` to let shared tags count.
