@@ -19,6 +19,7 @@ export type * from './embed/protocol.js';
 export type { EmbeddedNote, SessionConfig } from './embed/session.js';
 export * from './relations/neighbourhood.js';
 export * from './relations/view.js';
+export * from './map/view.js';
 export * from './render/camera.js';
 export * from './render/hit.js';
 export * from './render/theme.js';

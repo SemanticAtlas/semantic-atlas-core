@@ -24,6 +24,18 @@ export interface NoteRecord {
     vector: Float32Array;
     chunks: ChunkRecord[];
 }
+/** What is kept of the last analysis: enough to keep identifiers, names and the map stable. */
+export interface AnalysisSnapshot {
+    createdAt: number;
+    clusterOf: Record<string, number>;
+    positions: Record<string, [number, number]>;
+    clusters: {
+        id: number;
+        name: string;
+        manual: boolean;
+        members: string[];
+    }[];
+}
 export interface IndexMeta {
     formatVersion: number;
     modelId: string;
@@ -54,6 +66,8 @@ export interface IndexStore {
     allNotes(): Promise<NoteRecord[]>;
     /** Content hash of every indexed note. */
     hashes(): Promise<Map<string, string>>;
+    analysis(): Promise<AnalysisSnapshot | null>;
+    setAnalysis(snapshot: AnalysisSnapshot): Promise<void>;
     /** Empties the index (notes and meta). */
     clear(): Promise<void>;
     close(): void;

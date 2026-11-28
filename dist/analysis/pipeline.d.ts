@@ -38,12 +38,16 @@ export interface AnalysisOptions {
     minNotes?: number;
     /** Terms in the keyword names (default 5). */
     nameTerms?: number;
+    /** Lay the notes out on a 2D map with the force simulation of the semantic graph (default true). */
+    layout?: boolean;
 }
 export interface PreviousAnalysis {
     /** Cluster of each note in the previous run. */
     clusterOf: ReadonlyMap<string, number>;
     /** Names of the previous clusters, manual ones included. */
     named: readonly NamedCluster[];
+    /** Previous map positions: the layout starts from them, so that the map changes little. */
+    positions?: ReadonlyMap<string, readonly [number, number]>;
 }
 export type Role = 'core' | 'connector' | 'peripheral';
 export interface ClusterInfo {
@@ -79,6 +83,9 @@ export interface NoteAnalysis {
     betweenness: number;
     coreNumber: number;
     articulation: boolean;
+    /** Position on the map (NaN when no layout was computed). */
+    x: number;
+    y: number;
 }
 export interface AnalysisResult {
     k: number;

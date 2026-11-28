@@ -17,6 +17,7 @@
 | `src/embed/` | Embedding session (worker side), protocol and main-thread client |
 | `src/workers/embed-worker.ts` | Embedding worker entry (`@semanticatlas/core/embed-worker`) |
 | `src/search/` | Vector index, BM25 text index, rank fusion |
+| `src/map/view.ts` | `MapView`: map of notes by cluster, see [MAP.md](MAP.md) |
 | `src/analysis/` | Vault analysis pipeline, cluster names and matching, axes, time signals, analysis worker client |
 | `src/workers/analysis-worker.ts` | Analysis worker entry (`@semanticatlas/core/analysis-worker`) |
 

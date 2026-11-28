@@ -118,6 +118,25 @@ export function analyzeVault(engine, input, options = {}, previous) {
         };
     });
     const stableOf = new Map(order.map((c, j) => [c, stableIds[j]]));
+    // Map: force layout of the semantic graph, started from the previous positions when known.
+    const xs = new Float32Array(n).fill(Number.NaN);
+    const ys = new Float32Array(n).fill(Number.NaN);
+    if (options.layout ?? true) {
+        const sim = engine.createSimulation(graph, {}, seed);
+        ids.forEach((id, i) => {
+            const p = previous?.positions?.get(id);
+            if (p && Number.isFinite(p[0]) && Number.isFinite(p[1])) {
+                sim.pin(i, p[0], p[1]);
+                sim.unpin(i);
+            }
+        });
+        // A warm start needs less heat to settle.
+        if (previous?.positions && previous.positions.size > 0)
+            sim.reheat(0.3);
+        sim.step(1000);
+        sim.positionsInto(xs, ys);
+        sim.dispose();
+    }
     const notes = new Map();
     ids.forEach((id, i) => {
         notes.set(id, {
@@ -133,6 +152,8 @@ export function analyzeVault(engine, input, options = {}, previous) {
             betweenness: betweenness[i],
             coreNumber: cores[i],
             articulation: articulation.has(i),
+            x: xs[i],
+            y: ys[i],
         });
     });
     return {

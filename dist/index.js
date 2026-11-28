@@ -16,6 +16,7 @@ export * from './analysis/client.js';
 export * from './analysis/pipeline.js';
 export * from './relations/neighbourhood.js';
 export * from './relations/view.js';
+export * from './map/view.js';
 export * from './render/camera.js';
 export * from './render/hit.js';
 export * from './render/theme.js';

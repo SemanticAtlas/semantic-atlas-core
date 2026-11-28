@@ -30,9 +30,9 @@ const done = (tx) => new Promise((resolve, reject) => {
         reject(tx.error ?? new Error('IndexedDB transaction aborted'));
     };
 });
-function open(factory, name, upgrade) {
+function open(factory, name, upgrade, version = 1) {
     return new Promise((resolve, reject) => {
-        const req = factory.open(name, 1);
+        const req = factory.open(name, version);
         req.onupgradeneeded = () => {
             upgrade(req.result);
         };
@@ -102,10 +102,15 @@ export async function openModelStore(factory = indexedDB) {
     };
 }
 export async function openIndexStore(vaultKey, factory = indexedDB) {
+    // Version 2 adds the analysis store; stores missing from older versions are created.
     const db = await open(factory, indexDbName(vaultKey), (d) => {
-        d.createObjectStore('notes', { keyPath: 'id' });
-        d.createObjectStore('meta');
-    });
+        if (!d.objectStoreNames.contains('notes'))
+            d.createObjectStore('notes', { keyPath: 'id' });
+        if (!d.objectStoreNames.contains('meta'))
+            d.createObjectStore('meta');
+        if (!d.objectStoreNames.contains('analysis'))
+            d.createObjectStore('analysis');
+    }, 2);
     const tx = (stores, mode = 'readonly') => db.transaction(stores, mode);
     return {
         async meta() {
@@ -157,10 +162,19 @@ export async function openIndexStore(vaultKey, factory = indexedDB) {
             });
             return out;
         },
+        async analysis() {
+            return (await request(tx('analysis').objectStore('analysis').get('last'))) ?? null;
+        },
+        async setAnalysis(snapshot) {
+            const t = tx('analysis', 'readwrite');
+            t.objectStore('analysis').put(snapshot, 'last');
+            await done(t);
+        },
         async clear() {
-            const t = tx(['notes', 'meta'], 'readwrite');
+            const t = tx(['notes', 'meta', 'analysis'], 'readwrite');
             t.objectStore('notes').clear();
             t.objectStore('meta').clear();
+            t.objectStore('analysis').clear();
             await done(t);
         },
         close: () => {
