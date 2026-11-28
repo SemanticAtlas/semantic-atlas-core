@@ -96,3 +96,26 @@ Every measure computed by the core has an entry here: definition, layer used, co
 - **Complexity**: O(s n d) for s sampled notes.
 - **Validity**: local measures only: they say nothing of the distances between far groups. Thresholds of the specification: trustworthiness ≥ 0.90 for t-SNE and ≥ 0.85 for UMAP and PaCMAP, continuity ≥ 0.85, preservation ≥ 0.35.
 - **Reference**: Venna and Kaski (2001), Neighborhood preservation in nonlinear projection methods; Kaski et al. (2003).
+
+## Structure: agreement of partitions (AMI, ARI)
+
+- **Definition**: for two partitions of the same notes (semantic clusters, link communities, folders, main tags), the adjusted mutual information (Vinh, Epps and Bailey 2010, arithmetic normalisation) and the adjusted Rand index (Hubert and Arabie 1985), computed by the engine on the notes present in both. 1: same grouping; 0: chance; slightly negative values are possible.
+- **Layer**: semantic, explicit links (Leiden communities of the undirected link graph, notes with at least one link), folders, tags (the note's tag used by the most notes).
+- **Complexity**: O(n + groups²).
+- **Validity**: at least 10 notes in common. AMI corrects for the number of groups; ARI is more sensitive to group sizes. Folders and tags are hand-made and often coarser or finer than the clusters: a low value says the two groupings differ, not that one is wrong.
+- **Reference**: Vinh, Epps and Bailey (2010); Hubert and Arabie (1985).
+
+## Structure: link modularity against a degree-preserving null model
+
+- **Definition**: modularity of the undirected link graph under the semantic clusters, and its z-score against 20 random graphs with the same degrees (10 double edge swaps per edge, refusing loops and duplicates, seeded): z = (observed − mean) / standard deviation.
+- **Layer**: explicit links, semantic clusters.
+- **Complexity**: O(20 × (links + n)).
+- **Validity**: at least 20 links. A high z-score says that links follow meaning more than chance with the same degrees; it does not say which links are missing (see suggested links).
+- **Reference**: Newman (2006); Maslov and Sneppen (2002), on degree-preserving rewiring.
+
+## Structure: scattered folders and misplaced notes
+
+- **Definition**: a folder of at least 5 notes is scattered when its main cluster holds less than 70 % of its notes and another cluster at least 20 %. A note is misplaced when its folder holds under 20 % of its k nearest semantic neighbours while another folder holds at least 60 % (at least 3 neighbours).
+- **Layer**: folders against the semantic clusters and the kNN graph.
+- **Complexity**: O(n k).
+- **Validity**: thresholds are rules of thumb. A folder may on purpose gather different themes (a project, a period): these lists invite a look, they do not ask for a change.

@@ -6,6 +6,7 @@ import { loadEngine, type Engine } from '@semanticatlas/engine';
 import type { AnalysisRequest, AnalysisResponse } from '../analysis/protocol.js';
 import { analyzeVault } from '../analysis/pipeline.js';
 import { projectVault } from '../analysis/projection.js';
+import { compareStructure } from '../analysis/structure.js';
 
 interface WorkerScope {
 	onmessage: ((event: MessageEvent<AnalysisRequest>) => void) | null;
@@ -26,6 +27,11 @@ scope.onmessage = (event) => {
 			}
 			if (!engine) throw new Error('Analysis worker not initialised');
 			const started = performance.now();
+			if (req.type === 'structure') {
+				const report = compareStructure(engine, req.input, req.options);
+				scope.postMessage({ id: req.id, type: 'structure', report, ms: performance.now() - started });
+				return;
+			}
 			if (req.type === 'project') {
 				const projection = projectVault(engine, req.input, req.options);
 				scope.postMessage({ id: req.id, type: 'projection', projection, ms: performance.now() - started });

@@ -2,6 +2,7 @@
 import type { AnalysisRequest, AnalysisResponse } from './protocol.js';
 import type { AnalysisInput, AnalysisOptions, AnalysisResult, PreviousAnalysis } from './pipeline.js';
 import type { ProjectionInput, ProjectionOptions, ProjectionResult } from './projection.js';
+import type { StructureInput, StructureOptions, StructureReport } from './structure.js';
 
 export interface AnalysisWorkerLike {
 	postMessage(message: AnalysisRequest, transfer?: Transferable[]): void;
@@ -45,6 +46,13 @@ export class AnalysisClient {
 		const r = await this.send({ type: 'project', input, options });
 		if (r.type !== 'projection') throw new Error('Unexpected answer of the analysis worker');
 		return { projection: r.projection, ms: r.ms };
+	}
+
+	/** Compares the semantic clusters with links, folders and tags (see `compareStructure`). */
+	async structure(input: StructureInput, options: StructureOptions = {}): Promise<{ report: StructureReport; ms: number }> {
+		const r = await this.send({ type: 'structure', input, options });
+		if (r.type !== 'structure') throw new Error('Unexpected answer of the analysis worker');
+		return { report: r.report, ms: r.ms };
 	}
 
 	terminate(): void {

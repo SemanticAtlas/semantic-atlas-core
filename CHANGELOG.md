@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-28
+
+### Added
+
+- `compareStructure` (see `docs/STRUCTURE.md`): agreement (AMI, ARI) between semantic clusters, link communities, folders and main tags; modularity of the links under the semantic clusters against degree-preserving random graphs (z-score); clusters without internal links, scattered folders and misplaced notes. `rewire` (double edge swaps). `AnalysisClient.structure` runs it in the analysis worker.
+
 ## [0.8.0] - 2026-11-28
 
 ### Added
@@ -124,7 +130,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.1...v0.6.0

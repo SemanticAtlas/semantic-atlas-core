@@ -13,6 +13,7 @@ const worker = (): AnalysisWorkerLike & { crash: (m: string) => void } => {
 		postMessage(req: AnalysisRequest) {
 			if (req.type === 'init') reply({ id: req.id, type: 'ready' });
 			else if (req.input.ids.length === 0) reply({ id: req.id, type: 'error', message: 'empty' });
+			else if (req.type === 'structure') reply({ id: req.id, type: 'structure', ms: 3, report: { agreement: [] } as never });
 			else if (req.type === 'project') reply({ id: req.id, type: 'projection', ms: 7, projection: { method: req.options.method } as never });
 			else reply({ id: req.id, type: 'result', ms: 5, result: { k: 5 } as never });
 		},
@@ -34,6 +35,13 @@ describe('AnalysisClient', () => {
 		await client.init(new ArrayBuffer(0));
 		expect((await client.analyze(input(3), {})).ms).toBe(5);
 		await expect(client.analyze(input(0), {})).rejects.toThrow('empty');
+	});
+
+	it('asks for a structure comparison', async () => {
+		const client = new AnalysisClient(worker());
+		await client.init(new ArrayBuffer(0));
+		const r = await client.structure({ ids: ['a'], semantic: [0], links: [], folders: [''], tags: [null], knn: { k: 0, neighbours: new Uint32Array(0) } });
+		expect(r.ms).toBe(3);
 	});
 
 	it('asks for a projection', async () => {

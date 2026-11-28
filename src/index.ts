@@ -29,6 +29,7 @@ export * from './explorer/encode.js';
 export * from './explorer/drift.js';
 export * from './explorer/view.js';
 export * from './analysis/projection.js';
+export * from './analysis/structure.js';
 export * from './physics/graph.js';
 export * from './physics/client.js';
 export type * from './physics/protocol.js';
