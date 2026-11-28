@@ -11,6 +11,7 @@ import type { EdgeInput } from '../model/contract.js';
 import type { LinkGraph, LinkLayer } from '../model/graph.js';
 import { drawGraph } from '../render/canvas2d.js';
 import { fitCamera, screenToWorld, zoomAt, type Camera } from '../render/camera.js';
+import { components, packComponents, type Components } from '../render/pack.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme, type Theme } from '../render/theme.js';
 import { ALL_LAYERS, adjacency, inducedTriplets, neighbourhood, type Triplets } from './neighbourhood.js';
@@ -75,6 +76,11 @@ export interface RelationsViewOptions {
 	layers: readonly LinkLayer[];
 	params: Partial<ForceParams>;
 	seed: number;
+	/**
+	 * Places disconnected groups and isolated notes next to each other when that shows the
+	 * notes clearly larger (default true), instead of the far places the forces push them to.
+	 */
+	pack: boolean;
 }
 
 /** Stylesheet for the view; class names are prefixed with `sa-`. */
@@ -94,6 +100,25 @@ export const RELATIONS_CSS = `
 `;
 
 const MAX_SETTLE_TICKS = 5000;
+/** Space between packed components, in layout units (a link is 30 long by default). */
+const PACK_GAP = 40;
+/** The packing is used when it makes the fitted view at least this much larger. */
+const PACK_MIN_GAIN = 1.08;
+
+/** Relative scale at which a view of this aspect ratio shows all the points. */
+function fitScale(xs: Float32Array, ys: Float32Array, aspect: number): number {
+	let minX = Infinity;
+	let maxX = -Infinity;
+	let minY = Infinity;
+	let maxY = -Infinity;
+	for (let i = 0; i < xs.length; i++) {
+		minX = Math.min(minX, xs[i]!);
+		maxX = Math.max(maxX, xs[i]!);
+		minY = Math.min(minY, ys[i]!);
+		maxY = Math.max(maxY, ys[i]!);
+	}
+	return Math.min(aspect / Math.max(maxX - minX, 1e-6), 1 / Math.max(maxY - minY, 1e-6));
+}
 const DRAG_THRESHOLD = 4;
 const PICK_RADIUS = 14;
 
@@ -121,8 +146,16 @@ export class RelationsView {
 	private localAdjacency: number[][] = [];
 	private degrees: number[] = [];
 	private sim: Simulation | null = null;
+	/** Drawn positions: the simulation's, with each component moved by its packing offset. */
 	private xs = new Float32Array(0);
 	private ys = new Float32Array(0);
+	private simX = new Float32Array(0);
+	private simY = new Float32Array(0);
+	private comps: Components = { labels: new Int32Array(0), count: 0 };
+	private offX = new Float64Array(0);
+	private offY = new Float64Array(0);
+	/** Whether the packed arrangement is in use (it is only when it shows the notes larger). */
+	private packed = false;
 	private cam: Camera = { x: 0, y: 0, scale: 1, width: 300, height: 240 };
 	private userMovedCamera = false;
 	private selected = -1;
@@ -147,6 +180,7 @@ export class RelationsView {
 			layers: options.layers ?? ALL_LAYERS,
 			params: options.params ?? {},
 			seed: options.seed ?? 0,
+			pack: options.pack ?? true,
 		};
 
 		this.root = this.el('div', 'sa-relations');
@@ -310,23 +344,58 @@ export class RelationsView {
 		const n = this.items.length;
 		this.xs = new Float32Array(n);
 		this.ys = new Float32Array(n);
+		this.simX = new Float32Array(n);
+		this.simY = new Float32Array(n);
 		this.userMovedCamera = false;
 		if (n === 0) {
 			this.draw();
 			return;
 		}
 		const t = this.triplets;
+		this.comps = !this.options.pack ? { labels: new Int32Array(n), count: 1 } : components(n, t.rows, t.cols);
+		this.offX = new Float64Array(this.comps.count);
+		this.offY = new Float64Array(this.comps.count);
+		this.packed = false;
 		const matrix = this.atlas.symmetrize(this.atlas.csrFromTriplets(n, t.rows, t.cols, new Float32Array(t.rows.length).fill(1)));
 		this.sim = this.atlas.createSimulation(matrix, this.options.params, this.options.seed);
 		if (this.options.reducedMotion) {
 			this.sim.step(MAX_SETTLE_TICKS);
-			this.sim.positionsInto(this.xs, this.ys);
+			this.readPositions(true);
 			this.fit();
 			this.draw();
 		} else {
-			this.sim.positionsInto(this.xs, this.ys);
+			this.readPositions(true);
 			this.fit();
 			this.startLoop();
+		}
+	}
+
+	/**
+	 * Reads the simulation's positions and packs the components. While it moves, the offsets
+	 * follow their target smoothly (no jumps when the packing changes); `snap` sets them at once.
+	 */
+	private readPositions(snap: boolean): void {
+		if (!this.sim) return;
+		this.sim.positionsInto(this.simX, this.simY);
+		const aspect = this.cam.width / Math.max(1, this.cam.height);
+		const p = packComponents(this.simX, this.simY, this.comps, aspect, PACK_GAP);
+		// Use the packing only when a view of this shape shows the notes clearly larger with it
+		// (with some hysteresis, so that it does not switch back and forth).
+		if (this.comps.count > 1) {
+			const gain = fitScale(p.x, p.y, aspect) / fitScale(this.simX, this.simY, aspect);
+			this.packed = this.packed ? gain > 1.02 : gain > PACK_MIN_GAIN;
+		}
+		const k = snap ? 1 : 0.2;
+		for (let c = 0; c < this.comps.count; c++) {
+			const tx = this.packed ? p.dx[c]! : 0;
+			const ty = this.packed ? p.dy[c]! : 0;
+			this.offX[c]! += (tx - this.offX[c]!) * k;
+			this.offY[c]! += (ty - this.offY[c]!) * k;
+		}
+		const labels = this.comps.labels;
+		for (let i = 0; i < this.simX.length; i++) {
+			this.xs[i] = this.simX[i]! + this.offX[labels[i]!]!;
+			this.ys[i] = this.simY[i]! + this.offY[labels[i]!]!;
 		}
 	}
 
@@ -404,7 +473,7 @@ export class RelationsView {
 			const sim = this.sim;
 			if (this.disposed || !sim) return;
 			sim.step(1);
-			sim.positionsInto(this.xs, this.ys);
+			this.readPositions(sim.isStable());
 			if (!this.userMovedCamera) this.fit();
 			this.draw();
 			if (!sim.isStable() && this.doc.visibilityState !== 'hidden') this.frame = win.requestAnimationFrame(tick);
@@ -422,7 +491,7 @@ export class RelationsView {
 		if (this.options.reducedMotion) {
 			this.sim.reheat(alpha);
 			this.sim.step(MAX_SETTLE_TICKS);
-			this.sim.positionsInto(this.xs, this.ys);
+			this.readPositions(true);
 			this.draw();
 		} else {
 			this.sim.reheat(Math.max(alpha, this.sim.alpha()));
@@ -521,7 +590,9 @@ export class RelationsView {
 		ptr.moved = true;
 		if (ptr.node >= 0 && this.sim) {
 			const w = screenToWorld(this.cam, p.x, p.y);
-			this.sim.pin(ptr.node, w.x, w.y);
+			// From the drawn (packed) place back to the simulation's.
+			const c = this.comps.labels[ptr.node] ?? 0;
+			this.sim.pin(ptr.node, w.x - (this.offX[c] ?? 0), w.y - (this.offY[c] ?? 0));
 			this.userMovedCamera = true;
 			this.reheat(0.3);
 		} else {

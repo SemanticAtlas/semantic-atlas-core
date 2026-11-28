@@ -23,8 +23,9 @@ const now = (): number => (typeof performance !== 'undefined' ? performance.now(
 
 function post(): void {
 	if (!sim) return;
-	const { x, y } = sim.positions();
-	scope.postMessage({ type: 'frame', x, y, alpha: sim.alpha(), stable: sim.isStable() }, [x.buffer, y.buffer]);
+	const { x, y, z } = sim.positions();
+	if (z) scope.postMessage({ type: 'frame', x, y, z, alpha: sim.alpha(), stable: sim.isStable() }, [x.buffer, y.buffer, z.buffer]);
+	else scope.postMessage({ type: 'frame', x, y, alpha: sim.alpha(), stable: sim.isStable() }, [x.buffer, y.buffer]);
 }
 
 function loop(): void {
@@ -60,10 +61,11 @@ function start(setup: PhysicsSetup): void {
 	if (!engine) throw new Error('Physics worker not initialised');
 	sim?.dispose();
 	const m = engine.symmetrize(engine.csrFromTriplets(setup.n, setup.edges.rows, setup.edges.cols, setup.edges.weights));
-	sim = engine.createSimulation(m, setup.params ?? {}, setup.seed ?? 1, { weighted: true });
-	if (setup.positions) sim.setPositions(setup.positions.x, setup.positions.y);
+	const dims = setup.dims ?? 2;
+	sim = engine.createSimulation(m, { ...engine.defaultForceParams(dims), ...setup.params }, setup.seed ?? 1, { weighted: true, dims });
+	if (setup.positions) sim.setPositions(setup.positions.x, setup.positions.y, setup.positions.z);
 	if (setup.groups) sim.setGroups(setup.groups);
-	if (setup.anchors) sim.setAnchors(setup.anchors.x, setup.anchors.y);
+	if (setup.anchors) sim.setAnchors(setup.anchors.x, setup.anchors.y, setup.anchors.z);
 	if (setup.forces) sim.setForces(setup.forces);
 	frames = setup.frames;
 	post();
@@ -98,11 +100,11 @@ scope.onmessage = (event) => {
 					sim.reheat(Math.max(sim.alpha(), 0.3));
 					break;
 				case 'anchors':
-					sim.setAnchors(req.x, req.y);
+					sim.setAnchors(req.x, req.y, req.z);
 					sim.reheat(Math.max(sim.alpha(), 0.3));
 					break;
 				case 'pin':
-					sim.pin(req.i, req.x, req.y);
+					sim.pin(req.i, req.x, req.y, req.z);
 					// Dragging warms the simulation around the node.
 					sim.reheat(Math.max(sim.alpha(), 0.1));
 					break;

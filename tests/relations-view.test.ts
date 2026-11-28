@@ -145,6 +145,46 @@ describe('RelationsView', () => {
 		view.dispose();
 	});
 
+	it('packs disconnected groups and isolated notes close together', () => {
+		host = document.createElement('div');
+		document.body.append(host);
+		// Eight small rings and twenty isolated notes: the forces push them apart, leaving empty space.
+		const ids = Array.from({ length: 68 }, (_, i) => `n${i}`);
+		const nodes = ids.map((id) => ({ id, label: id }));
+		const link = (a: number, b: number) => ({ from: ids[a]!, to: ids[b]!, kind: 'link' as const, target: 'note' as const, count: 1 });
+		const edges = Array.from({ length: 8 }, (_, r) => Array.from({ length: 6 }, (_, i) => link(r * 6 + i, r * 6 + ((i + 1) % 6)))).flat();
+		const spread = (pack: boolean): number => {
+			const view = new RelationsView(host, atlas, { reducedMotion: true, pack });
+			view.setData({ nodes, edges });
+			const v = view as unknown as { xs: Float32Array; ys: Float32Array; cam: { width: number; height: number } };
+			const w = Math.max(...v.xs) - Math.min(...v.xs);
+			const h = Math.max(...v.ys) - Math.min(...v.ys);
+			// Scale of the fitted view: larger means less empty space.
+			const scale = Math.min(v.cam.width / w, v.cam.height / h);
+			view.dispose();
+			return scale;
+		};
+		expect(spread(true)).toBeGreaterThan(1.08 * spread(false));
+	});
+
+	it('keeps the layout as it is when packing would not show the notes larger', () => {
+		host = document.createElement('div');
+		document.body.append(host);
+		// Four rings of fifteen notes sit well together without packing.
+		const ids = Array.from({ length: 60 }, (_, i) => `n${i}`);
+		const nodes = ids.map((id) => ({ id, label: id }));
+		const link = (a: number, b: number) => ({ from: ids[a]!, to: ids[b]!, kind: 'link' as const, target: 'note' as const, count: 1 });
+		const edges = Array.from({ length: 4 }, (_, r) => Array.from({ length: 15 }, (_, i) => link(r * 15 + i, r * 15 + ((i + 1) % 15)))).flat();
+		const positions = (pack: boolean): number[] => {
+			const view = new RelationsView(host, atlas, { reducedMotion: true, pack });
+			view.setData({ nodes, edges });
+			const out = [...(view as unknown as { xs: Float32Array }).xs];
+			view.dispose();
+			return out;
+		};
+		expect(positions(true)).toEqual(positions(false));
+	});
+
 	it('is safe to use with an empty graph', () => {
 		const view = mount();
 		view.setData({ nodes: [], edges: [] });

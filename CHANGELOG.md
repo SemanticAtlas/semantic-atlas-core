@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-28
+
+### Added
+
+- Free physics in 3D: `PhysicsSetup.dims`, 3D anchors, positions, pins and frames (engine 0.6.0).
+- `components` and `packComponents` (`render/pack`): connected components and their packing in rows for a view's aspect ratio.
+
+### Fixed
+
+- `RelationsView`: disconnected groups and isolated notes no longer leave empty space in the fitted view: the components are packed when that shows the notes clearly larger (option `pack`, on by default).
+
+### Changed
+
+- `@semanticatlas/engine` 0.6.0.
+
 ## [0.11.1] - 2026-11-28
 
 ### Fixed
@@ -149,7 +164,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.9.0...v0.10.0

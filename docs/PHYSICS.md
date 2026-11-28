@@ -20,6 +20,10 @@ client.setForces({ anchor: 1 }); client.setParams({ charge: -60 });
 client.pin(i, x, y); client.unpin(i); client.reheat(); client.freeze();
 ```
 
+## 3D
+
+`client.start({ ..., dims: 3, anchors: { x, y, z }, positions: { x, y, z } })` runs the engine's 3D simulation (octree, θ = 0.6 by default); frames carry `z`, and `pin(i, x, y, z)` and `setAnchors(x, y, z)` take the third coordinate. Draw it with `SpaceView.setLivePositions(x, y, z)`. A 3D step costs 3 to 4 times a 2D one (engine 0.6.0).
+
 ## Forces
 
 - **Springs** on the simulated edges, `link_distance` long. Explicit links and semantic edges (each note to its nearest neighbours above a similarity) are simulated separately: each kind has its stiffness, 0 leaving it out (`physicsEdges`); a semantic edge's stiffness is multiplied by its similarity.

@@ -36,3 +36,4 @@ export type * from './physics/protocol.js';
 export * from './analysis/llm-naming.js';
 export * from './space/camera3d.js';
 export * from './space/view.js';
+export * from './render/pack.js';

@@ -74,3 +74,7 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 - Notes are not coloured by cluster yet; clustering is not implemented.
 
 A demo is in `docs/demo/` (`node scripts/build-demo.mjs`, then serve `demo-dist/`).
+
+## Disconnected groups
+
+A force layout pushes disconnected groups and isolated notes away from the rest, which leaves empty space once the view fits everything. The view packs the connected components (each keeps its shape; rows, largest first, 40 units apart, the row width chosen for the view's aspect ratio) and uses the packed arrangement only when it shows the notes at least 8 % larger (with hysteresis); the move is smoothed. Measured: eight small groups and twenty isolated notes are shown 10 % larger; four rings of fifteen notes are left as they are. `pack: false` turns it off. Dragging a note works the same.

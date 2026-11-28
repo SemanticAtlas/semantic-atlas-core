@@ -15,6 +15,8 @@ export interface PhysicsWorkerLike {
 export interface PhysicsFrame {
 	x: Float32Array;
 	y: Float32Array;
+	/** In 3D only. */
+	z?: Float32Array;
 	alpha: number;
 	stable: boolean;
 }
@@ -30,7 +32,7 @@ export class PhysicsClient {
 		worker.addEventListener('message', (event) => {
 			const m = event.data;
 			if (m.type === 'ready') this.resolveReady?.();
-			else if (m.type === 'frame') this.listener?.({ x: m.x, y: m.y, alpha: m.alpha, stable: m.stable });
+			else if (m.type === 'frame') this.listener?.(m.z ? { x: m.x, y: m.y, z: m.z, alpha: m.alpha, stable: m.stable } : { x: m.x, y: m.y, alpha: m.alpha, stable: m.stable });
 			else {
 				this.rejectReady?.(new Error(m.message));
 				this.errorListener?.(m.message);
@@ -73,12 +75,12 @@ export class PhysicsClient {
 		this.worker.postMessage({ type: 'forces', forces });
 	}
 
-	setAnchors(x: Float32Array, y: Float32Array): void {
-		this.worker.postMessage({ type: 'anchors', x, y });
+	setAnchors(x: Float32Array, y: Float32Array, z?: Float32Array): void {
+		this.worker.postMessage(z ? { type: 'anchors', x, y, z } : { type: 'anchors', x, y });
 	}
 
-	pin(i: number, x: number, y: number): void {
-		this.worker.postMessage({ type: 'pin', i, x, y });
+	pin(i: number, x: number, y: number, z?: number): void {
+		this.worker.postMessage(z === undefined ? { type: 'pin', i, x, y } : { type: 'pin', i, x, y, z });
 	}
 
 	unpin(i: number): void {

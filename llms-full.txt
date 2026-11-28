@@ -58,6 +58,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-28
+
+### Added
+
+- Free physics in 3D: `PhysicsSetup.dims`, 3D anchors, positions, pins and frames (engine 0.6.0).
+- `components` and `packComponents` (`render/pack`): connected components and their packing in rows for a view's aspect ratio.
+
+### Fixed
+
+- `RelationsView`: disconnected groups and isolated notes no longer leave empty space in the fitted view: the components are packed when that shows the notes clearly larger (option `pack`, on by default).
+
+### Changed
+
+- `@semanticatlas/engine` 0.6.0.
+
 ## [0.11.1] - 2026-11-28
 
 ### Fixed
@@ -200,7 +215,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.9.0...v0.10.0
@@ -655,6 +671,10 @@ client.setForces({ anchor: 1 }); client.setParams({ charge: -60 });
 client.pin(i, x, y); client.unpin(i); client.reheat(); client.freeze();
 ```
 
+## 3D
+
+`client.start({ ..., dims: 3, anchors: { x, y, z }, positions: { x, y, z } })` runs the engine's 3D simulation (octree, θ = 0.6 by default); frames carry `z`, and `pin(i, x, y, z)` and `setAnchors(x, y, z)` take the third coordinate. Draw it with `SpaceView.setLivePositions(x, y, z)`. A 3D step costs 3 to 4 times a 2D one (engine 0.6.0).
+
 ## Forces
 
 - **Springs** on the simulated edges, `link_distance` long. Explicit links and semantic edges (each note to its nearest neighbours above a similarity) are simulated separately: each kind has its stiffness, 0 leaving it out (`physicsEdges`); a semantic edge's stiffness is multiplied by its similarity.
@@ -795,6 +815,10 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 - Notes are not coloured by cluster yet; clustering is not implemented.
 
 A demo is in `docs/demo/` (`node scripts/build-demo.mjs`, then serve `demo-dist/`).
+
+## Disconnected groups
+
+A force layout pushes disconnected groups and isolated notes away from the rest, which leaves empty space once the view fits everything. The view packs the connected components (each keeps its shape; rows, largest first, 40 units apart, the row width chosen for the view's aspect ratio) and uses the packed arrangement only when it shows the notes at least 8 % larger (with hysteresis); the move is smoothed. Measured: eight small groups and twenty isolated notes are shown 10 % larger; four rings of fifteen notes are left as they are. `pack: false` turns it off. Dragging a note works the same.
 
 
 <!-- docs/SPACE.md -->
