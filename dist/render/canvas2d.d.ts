@@ -1,6 +1,7 @@
 /**
  * Canvas 2D drawing of a node-link graph. Shapes, not only colours, tell the edge kinds apart:
- * links are solid, embeds dashed, property links dotted.
+ * links are solid, embeds dashed, property links dotted, links to notes that do not exist yet
+ * dash-dotted, towards hollow "ghost" nodes.
  */
 import type { LinkLayer } from '../model/graph.js';
 import { type Camera } from './camera.js';
@@ -13,7 +14,9 @@ export interface GraphScene {
     degrees: readonly number[];
     rows: Uint32Array;
     cols: Uint32Array;
-    kinds: readonly LinkLayer[];
+    kinds: readonly (LinkLayer | 'unresolved')[];
+    /** Notes that do not exist yet (ghosts): drawn hollow and faded. */
+    ghosts: ReadonlySet<number>;
     /** Selected node, or -1. */
     selected: number;
     hovered: number;

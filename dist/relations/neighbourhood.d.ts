@@ -12,8 +12,8 @@ export interface Triplets {
     rows: Uint32Array;
     cols: Uint32Array;
     vals: Float32Array;
-    /** Edge kind of each triplet. */
-    kinds: LinkLayer[];
+    /** Edge kind of each triplet ('unresolved' for edges to ghost notes). */
+    kinds: (LinkLayer | 'unresolved')[];
 }
 /**
  * Directed edges between the notes `nodes` (renumbered by their position in `nodes`), over the

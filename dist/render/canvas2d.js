@@ -1,5 +1,5 @@
 import { worldToScreen } from './camera.js';
-const DASH = { link: [], embed: [6, 4], property: [1.5, 3] };
+const DASH = { link: [], embed: [6, 4], property: [1.5, 3], unresolved: [9, 3, 2, 3] };
 export const nodeRadius = (degree) => 4 + Math.sqrt(degree) * 1.5;
 export function drawGraph(ctx, s) {
     const { cam, theme } = s;
@@ -50,11 +50,24 @@ export function drawGraph(ctx, s) {
         const p = worldToScreen(cam, s.xs[i], s.ys[i]);
         const r = nodeRadius(s.degrees[i] ?? 0);
         const strong = i === s.selected || s.highlighted.has(i) || i === s.hovered;
-        ctx.globalAlpha = dimmed && !strong ? 0.35 : 1;
-        ctx.fillStyle = i === s.selected || i === s.hovered ? theme.accent : theme.node;
+        const ghost = s.ghosts.has(i);
+        ctx.globalAlpha = (dimmed && !strong ? 0.35 : 1) * (ghost ? 0.7 : 1);
+        const colour = i === s.selected || i === s.hovered ? theme.accent : theme.node;
         ctx.beginPath();
         ctx.arc(p.x, p.y, r, 0, 2 * Math.PI);
-        ctx.fill();
+        if (ghost) {
+            ctx.fillStyle = theme.background;
+            ctx.fill();
+            ctx.strokeStyle = colour;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([3, 2]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        else {
+            ctx.fillStyle = colour;
+            ctx.fill();
+        }
         if (i === s.selected || i === s.focus) {
             ctx.globalAlpha = 1;
             ctx.strokeStyle = theme.accent;
