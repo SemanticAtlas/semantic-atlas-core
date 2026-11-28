@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-28
+
+### Added
+
+- View state for `RelationsView`, `MapView`, `ExplorerView` and `SpaceView` (see `docs/VIEW-STATE.md`): `getViewState`, `setViewState` (filters, then selection, then the camera as given; `ViewStateError` for another kind or version), `centerOn(id, { animate, zoom })` (false for a note not shown), `onViewChange` about 300 ms after a gesture; `<sa-relations>` gets the same methods and the `sa-viewchange` event. Cameras are in data coordinates and keep the same area visible in a view of another size. Moves are animated except with reduced motion; `MapView`, `ExplorerView` and `SpaceView` get a `reducedMotion` option.
+- Groups in `<sa-relations>`: `nodes[i].group` and `groups` colour the notes with `colourOf(group)`, as `<sa-map>` does, add a Group column to the table and the group to the tooltip; `groupColour(group)` for a legend.
+- `SemanticIndex.scoreAxes(axes, { ids })` (axes from a text, example notes or both; scores, centiles among all the indexed notes, nearest axis, missing notes and examples; `AxisError`) and `SemanticIndex.scoreText(text, { ids })`.
+- Kernel threads: `SessionConfig.threads` (`helpers`, `workerType`) with engine's `embed-mt.wasm`; the embedding worker starts its threads in copies of itself and stops them with the session. `init` resolves with `threads`. Same vectors, bit for bit.
+
+### Changed
+
+- `@semanticatlas/engine` 0.8.0.
+
 ## [0.16.0] - 2026-11-28
 
 ### Added
@@ -199,7 +212,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.1...v0.14.0

@@ -1,8 +1,10 @@
 import { drawGraph } from '../render/canvas2d.js';
-import { fitCamera, screenToWorld, zoomAt } from '../render/camera.js';
+import { clampScale, fitCamera, screenToWorld, zoomAt } from '../render/camera.js';
 import { components, packComponents } from '../render/pack.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme } from '../render/theme.js';
+import { colourOf } from '../map/view.js';
+import { VIEW_CHANGE_DELAY_MS, animateCamera, cameraFromState, cameraState, checkViewState, debounced, } from '../render/view-state.js';
 import { ALL_LAYERS, adjacency, inducedTriplets, neighbourhood } from './neighbourhood.js';
 export const DEFAULT_LABELS = {
     list: 'Links between notes',
@@ -13,6 +15,7 @@ export const DEFAULT_LABELS = {
     summary: (notes, links, unresolved) => `${notes} ${notes === 1 ? 'note' : 'notes'}, ${links} ${links === 1 ? 'link' : 'links'}, ${unresolved} unresolved ${unresolved === 1 ? 'link' : 'links'}`,
     selected: (label) => `Selected: ${label}`,
     unresolvedNote: '(not created)',
+    group: 'Group',
 };
 /** Stylesheet for the view; class names are prefixed with `sa-`. */
 export const RELATIONS_CSS = `
@@ -58,6 +61,8 @@ export class RelationsView {
     canvas;
     status;
     tbody;
+    groupHeader;
+    headRow;
     labels;
     options;
     cleanups = [];
@@ -89,10 +94,14 @@ export class RelationsView {
     userMovedCamera = false;
     selected = -1;
     hovered = -1;
+    /** Fill of each drawn note: its group's colour, or null for the theme's. */
+    colours = [];
     theme;
     frame = null;
     disposed = false;
     pointer = null;
+    viewChange;
+    cancelMove = null;
     constructor(container, atlas, options = {}) {
         this.container = container;
         this.atlas = atlas;
@@ -107,7 +116,12 @@ export class RelationsView {
             params: options.params ?? {},
             seed: options.seed ?? 0,
             pack: options.pack ?? true,
+            onViewChange: options.onViewChange ?? (() => undefined),
         };
+        this.viewChange = debounced(win, VIEW_CHANGE_DELAY_MS, () => {
+            if (!this.disposed)
+                this.options.onViewChange(this.getViewState());
+        });
         this.root = this.el('div', 'sa-relations');
         this.canvas = this.el('canvas', 'sa-relations-canvas');
         this.canvas.tabIndex = 0;
@@ -128,6 +142,10 @@ export class RelationsView {
             th.textContent = text;
             headRow.append(th);
         }
+        this.groupHeader = this.el('th');
+        this.groupHeader.scope = 'col';
+        this.groupHeader.textContent = this.labels.group;
+        this.headRow = headRow;
         head.append(headRow);
         this.tbody = this.el('tbody');
         table.append(caption, head, this.tbody);
@@ -183,10 +201,59 @@ export class RelationsView {
     positions() {
         return { x: this.xs.slice(), y: this.ys.slice() };
     }
+    /** Camera, selection, focus and depth, as they are now. */
+    getViewState() {
+        return {
+            version: 1,
+            kind: 'relations',
+            camera: cameraState(this.cam),
+            selected: this.selectedId(),
+            focus: this.focusId,
+            depth: this.depth,
+        };
+    }
+    /**
+     * Restores a state from `getViewState`: focus and depth (an unknown focus shows every note),
+     * then the selection (an unknown or hidden note selects nothing), then the camera as given.
+     * Throws `ViewStateError` for a state of another kind or version.
+     */
+    setViewState(state, options = {}) {
+        const s = checkViewState(state, 'relations', 2);
+        const focus = s.focus && this.graph?.indexOf(s.focus) !== undefined ? s.focus : null;
+        const depth = Math.max(0, Math.floor(s.depth ?? this.depth));
+        if (focus !== this.focusId || depth !== this.depth) {
+            this.focusId = focus;
+            this.depth = depth;
+            this.rebuild();
+        }
+        this.selected = s.selected === null ? -1 : this.indexOfNote(s.selected);
+        this.renderStatus();
+        this.moveCamera(cameraFromState(s.camera, this.cam.width, this.cam.height), options.animate ?? false);
+    }
+    /**
+     * Selects a visible note and centres the view on it, keeping the focus and depth. Returns
+     * false, and changes nothing, when the note is not shown.
+     */
+    centerOn(id, options = {}) {
+        const i = this.indexOfNote(id);
+        if (i < 0)
+            return false;
+        this.select(i);
+        const scale = options.zoom !== undefined ? clampScale(this.fittedCamera().scale * options.zoom) : this.cam.scale;
+        this.moveCamera({ ...this.cam, x: this.xs[i], y: this.ys[i], scale }, options.animate ?? true);
+        this.viewChange.schedule();
+        return true;
+    }
+    /** Colour of a group's notes (the same as in `<sa-map>`), for a legend. */
+    groupColour(group) {
+        return colourOf(group);
+    }
     dispose() {
         if (this.disposed)
             return;
         this.disposed = true;
+        this.viewChange.cancel();
+        this.cancelMove?.();
         this.stopLoop();
         this.sim?.dispose();
         this.sim = null;
@@ -209,6 +276,10 @@ export class RelationsView {
         const position = new Map(this.visible.map((g, i) => [g, i]));
         this.items = this.visible.map((g) => ({ id: graph.nodeIds[g] ?? '', label: this.data.nodes[g]?.label ?? '', ghost: false }));
         this.degrees = this.visible.map((g) => fullAdjacency[g]?.length ?? 0);
+        this.colours = this.visible.map((g) => {
+            const group = this.data.nodes[g]?.group;
+            return group === undefined ? null : colourOf(group);
+        });
         const rows = Array.from(induced.rows);
         const cols = Array.from(induced.cols);
         const vals = Array.from(induced.vals);
@@ -225,6 +296,7 @@ export class RelationsView {
                     ghostIndex.set(u.target, g);
                     this.items.push({ id: u.target, label: u.target, ghost: true });
                     this.degrees.push(0);
+                    this.colours.push(null);
                 }
                 this.degrees[g] += 1;
                 rows.push(from);
@@ -329,6 +401,10 @@ export class RelationsView {
             incoming[j].add(i);
         }
         this.tbody.replaceChildren();
+        if (this.hasGroups())
+            this.headRow.append(this.groupHeader);
+        else
+            this.groupHeader.remove();
         items.forEach((node, i) => {
             const row = this.el('tr');
             const th = this.el('th');
@@ -349,8 +425,25 @@ export class RelationsView {
                 return td;
             });
             row.append(th, ...cells);
+            if (this.hasGroups()) {
+                const td = this.el('td');
+                td.textContent = this.groupName(node);
+                row.append(td);
+            }
             this.tbody.append(row);
         });
+    }
+    hasGroups() {
+        return this.data.nodes.some((n) => n.group !== undefined);
+    }
+    groupName(node) {
+        if (node.ghost)
+            return '';
+        const g = this.graph?.indexOf(node.id);
+        const group = g === undefined ? undefined : this.data.nodes[g]?.group;
+        if (group === undefined)
+            return '';
+        return this.data.groups?.find((x) => x.id === group)?.name ?? String(group);
     }
     openButton(node) {
         const button = this.el('button');
@@ -438,9 +531,38 @@ export class RelationsView {
         this.draw();
     }
     fit() {
+        this.cam = this.fittedCamera();
+    }
+    /** Camera showing every note. */
+    fittedCamera() {
         // Labels are drawn to the right of the nodes: keep room for them on that side.
         const right = Math.min(this.cam.width / 3, 24 + this.labelSpace);
-        this.cam = fitCamera(this.xs, this.ys, this.cam.width, this.cam.height, { top: 24, right, bottom: 24, left: 24 });
+        return fitCamera(this.xs, this.ys, this.cam.width, this.cam.height, { top: 24, right, bottom: 24, left: 24 });
+    }
+    /** Index of a shown note (not a ghost), or -1. */
+    indexOfNote(id) {
+        return this.items.findIndex((item) => !item.ghost && item.id === id);
+    }
+    selectedId() {
+        const item = this.selected >= 0 ? this.items[this.selected] : undefined;
+        return item && !item.ghost ? item.id : null;
+    }
+    /** Sets the camera (the user's from then on), smoothly unless motion is reduced. */
+    moveCamera(to, animate) {
+        this.cancelMove?.();
+        this.cancelMove = null;
+        this.userMovedCamera = true;
+        if (!animate || this.options.reducedMotion) {
+            this.cam = to;
+            this.draw();
+            return;
+        }
+        this.cancelMove = animateCamera(this.doc.defaultView, this.cam, to, (cam) => {
+            this.cam = cam;
+            this.draw();
+        }, () => {
+            this.cancelMove = null;
+        });
     }
     /** Width of the longest label in pixels (estimated when the canvas cannot measure text). */
     measureLabels() {
@@ -479,6 +601,7 @@ export class RelationsView {
             hovered: this.hovered,
             focus: focusGlobal === undefined ? -1 : this.visible.indexOf(focusGlobal),
             highlighted,
+            colours: this.colours,
             theme: this.theme,
             pixelRatio: this.doc.defaultView?.devicePixelRatio ?? 1,
         });
@@ -517,9 +640,11 @@ export class RelationsView {
             this.reheat(0.3);
         }
         else {
+            this.cancelMove?.();
             this.cam = { ...this.cam, x: this.cam.x - (p.x - ptr.lastX) / this.cam.scale, y: this.cam.y - (p.y - ptr.lastY) / this.cam.scale };
             this.userMovedCamera = true;
             this.draw();
+            this.viewChange.schedule();
         }
         ptr.lastX = p.x;
         ptr.lastY = p.y;
@@ -531,6 +656,7 @@ export class RelationsView {
             return;
         if (!ptr.moved) {
             this.select(ptr.node);
+            this.viewChange.schedule();
             return;
         }
         // A dragged note stays pinned with Shift; otherwise it is released.
@@ -553,9 +679,11 @@ export class RelationsView {
     onWheel(e) {
         e.preventDefault();
         const p = this.local(e);
+        this.cancelMove?.();
         this.cam = zoomAt(this.cam, p.x, p.y, Math.exp(-e.deltaY * 0.0015));
         this.userMovedCamera = true;
         this.draw();
+        this.viewChange.schedule();
     }
     onKeyDown(e) {
         const step = 40 / this.cam.scale;
@@ -605,8 +733,10 @@ export class RelationsView {
             this.draw();
             return true;
         })();
-        if (handled)
+        if (handled) {
             e.preventDefault();
+            this.viewChange.schedule();
+        }
     }
     select(i, announce = false) {
         this.selected = i;
@@ -619,6 +749,9 @@ export class RelationsView {
             return;
         this.hovered = i;
         this.canvas.classList.toggle('sa-relations-canvas-pointer', i >= 0);
+        const item = i >= 0 ? this.items[i] : undefined;
+        const group = item ? this.groupName(item) : '';
+        this.canvas.title = item ? (group ? `${item.label} (${group})` : item.label) : '';
         this.draw();
     }
     open(i) {
@@ -640,7 +773,8 @@ export class RelationsView {
 }
 /**
  * Defines `<sa-relations>` in `registry` (each window has its own registry). The element
- * renders in its shadow root and dispatches `sa-open` (detail `{ id }`) when a note is opened.
+ * renders in its shadow root and dispatches `sa-open` (detail `{ id }`) when a note is opened,
+ * and `sa-viewchange` (detail: the `ViewState`) after the user moved the camera or selected a note.
  * Does nothing if the name is already defined.
  */
 export function defineRelationsElement(registry, name = 'sa-relations', Base = HTMLElement) {
@@ -655,6 +789,7 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
         reducedMotion = undefined;
         showUnresolved = false;
         view = null;
+        pendingState = null;
         get data() {
             return this.dataValue;
         }
@@ -687,6 +822,32 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
         refreshTheme() {
             this.view?.refreshTheme();
         }
+        getViewState() {
+            return this.view?.getViewState() ?? null;
+        }
+        setViewState(state, options = {}) {
+            checkViewState(state, 'relations', 2);
+            if (this.view) {
+                this.view.setViewState(state, options);
+                this.syncFocus();
+            }
+            else
+                this.pendingState = { state, options };
+        }
+        centerOn(id, options = {}) {
+            return this.view?.centerOn(id, options) ?? false;
+        }
+        groupColour(group) {
+            return colourOf(group);
+        }
+        /** Keeps `focusNote` and `depth` equal to the view's after a restore. */
+        syncFocus() {
+            const s = this.view?.getViewState();
+            if (!s)
+                return;
+            this.focusValue = s.focus ?? null;
+            this.depthValue = s.depth ?? this.depthValue;
+        }
         mount() {
             if (this.view || !this.isConnected || !this.atlas)
                 return;
@@ -703,6 +864,7 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
                 labels: this.labels,
                 showUnresolved: this.showUnresolved,
                 onOpen: (id, info) => this.dispatchEvent(new CustomEvent('sa-open', { detail: info ? { id, ...info } : { id }, bubbles: true, composed: true })),
+                onViewChange: (state) => this.dispatchEvent(new CustomEvent('sa-viewchange', { detail: state, bubbles: true, composed: true })),
             };
             if (this.reducedMotion !== undefined)
                 options.reducedMotion = this.reducedMotion;
@@ -710,6 +872,11 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
             this.view.setData(this.dataValue);
             if (this.focusValue !== null)
                 this.view.setFocus(this.focusValue, this.depthValue);
+            if (this.pendingState) {
+                this.view.setViewState(this.pendingState.state, this.pendingState.options);
+                this.pendingState = null;
+                this.syncFocus();
+            }
         }
     }
     registry.define(name, SaRelations);

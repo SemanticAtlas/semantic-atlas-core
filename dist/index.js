@@ -18,6 +18,7 @@ export * from './relations/neighbourhood.js';
 export * from './relations/view.js';
 export * from './map/view.js';
 export * from './render/camera.js';
+export * from './render/view-state.js';
 export * from './render/hit.js';
 export * from './render/theme.js';
 export { drawGraph, nodeRadius } from './render/canvas2d.js';

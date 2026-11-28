@@ -8,6 +8,7 @@ export interface Camera {
 }
 export declare const MIN_SCALE: number;
 export declare const MAX_SCALE = 64;
+export declare const clampScale: (s: number) => number;
 export declare function worldToScreen(cam: Camera, x: number, y: number): {
     x: number;
     y: number;

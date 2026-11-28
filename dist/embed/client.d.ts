@@ -20,6 +20,7 @@ export declare class EmbeddingClient {
     init(config: SessionConfig, transfer?: Transferable[]): Promise<{
         dims: number;
         maxTokens: number;
+        threads: number;
     }>;
     /** Embeds the notes in order; `onNote` receives each result as soon as it is ready. */
     embedNotes(notes: NoteInput[], onNote: (note: EmbeddedNote) => void, onNoteError?: (noteId: string, message: string) => void): Promise<void>;

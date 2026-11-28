@@ -12,6 +12,7 @@ import { reciprocalRankFusion } from '../search/fusion.js';
 import { VectorIndex } from '../search/vectors.js';
 import { INDEX_FORMAT_VERSION } from '../store/idb.js';
 import { LanguageCentring, detectLanguage } from '../search/centring.js';
+import { axisFromExamples, centileRank, scoreAxes } from '../analysis/axes.js';
 export const DEFAULT_SEMANTIC_SETTINGS = Object.freeze({ titleWeight: 0.2, maxChunkTokens: 256, overlapTokens: 32, minTokens: 8, includeCode: false });
 /** The passage settings as the embedding session expects them. */
 export function chunkSettings(s) {
@@ -20,6 +21,15 @@ export function chunkSettings(s) {
 /** Random pairs drawn for the centiles (enough for 0.5-point precision). */
 const CENTILE_PAIRS = 4000;
 const SEP = '\u0000';
+/** An axis that cannot be used: no text and no indexed example, or an id given twice. */
+export class AxisError extends Error {
+    axis;
+    constructor(message, axis) {
+        super(message);
+        this.axis = axis;
+        this.name = 'AxisError';
+    }
+}
 export class SemanticIndex {
     embedder;
     store;
@@ -278,6 +288,77 @@ export class SemanticIndex {
     /** Vector of a free text (an interest axis), centred like the notes. */
     async embedText(text) {
         return this.centre(await this.embedder.embedQuery(text), detectLanguage(text));
+    }
+    /**
+     * Cosine of every note with each axis (vectors centred by language), the nearest axis, and
+     * the centiles of each score among **all** the indexed notes, so that asking for some notes
+     * (`ids`) does not change them. `countByAxis` counts the notes returned. Throws `AxisError`
+     * for an axis without any vector, or an id given twice.
+     */
+    async scoreAxes(axes, options = {}) {
+        const all = this.noteVectorMap();
+        const seen = new Set();
+        const report = [];
+        const vectors = [];
+        for (const a of axes) {
+            if (seen.has(a.id))
+                throw new AxisError(`Axis "${a.id}" is given twice`, a.id);
+            seen.add(a.id);
+            const examples = (a.examples ?? []).map((id) => all.get(id));
+            const found = examples.filter((v) => v !== undefined);
+            const parts = [];
+            if (a.text?.trim())
+                parts.push(await this.embedText(a.text));
+            if (found.length > 0)
+                parts.push(axisFromExamples(found));
+            if (parts.length === 0)
+                throw new AxisError(`Axis "${a.id}" has no text and none of its example notes is indexed`, a.id);
+            vectors.push({ id: a.id, vector: parts.length === 1 ? parts[0] : axisFromExamples(parts) });
+            report.push({ id: a.id, missingExamples: (a.examples ?? []).filter((_, i) => examples[i] === undefined) });
+        }
+        const scored = scoreAxes(all, vectors);
+        if (!options.ids)
+            return { ...scored, missing: [], axes: report };
+        const notes = new Map();
+        const missing = [];
+        const countByAxis = new Map(vectors.map((v) => [v.id, 0]));
+        for (const id of options.ids) {
+            const n = scored.notes.get(id);
+            if (!n) {
+                missing.push(id);
+                continue;
+            }
+            notes.set(id, n);
+            countByAxis.set(n.nearest, (countByAxis.get(n.nearest) ?? 0) + 1);
+        }
+        return { notes, countByAxis, missing, axes: report };
+    }
+    /**
+     * Notes ranked by their cosine with a free text (centred like the notes), with the centile of
+     * each score among all the indexed notes; `ids` restricts the notes returned.
+     */
+    async scoreText(text, options = {}) {
+        const q = await this.embedText(text);
+        const all = this.noteVectorMap();
+        const scores = new Map();
+        for (const [id, v] of all) {
+            let s = 0;
+            for (let i = 0; i < v.length; i++)
+                s += v[i] * q[i];
+            scores.set(id, s);
+        }
+        const sorted = Float64Array.from(scores.values()).sort();
+        const wanted = options.ids ?? [...scores.keys()];
+        const missing = wanted.filter((id) => !scores.has(id));
+        const hits = wanted
+            .filter((id) => scores.has(id))
+            .map((id) => ({ id, score: scores.get(id), centile: centileRank(sorted, scores.get(id)) }))
+            .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
+        return { hits, missing };
+    }
+    noteVectorMap() {
+        const { ids, vectors, dims } = this.noteVectors();
+        return new Map(ids.map((id, i) => [id, vectors.subarray(i * dims, (i + 1) * dims)]));
     }
     /** Ids (sorted) and vectors of the indexed notes, for the analysis. */
     noteVectors() {

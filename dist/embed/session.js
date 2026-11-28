@@ -22,8 +22,9 @@ export function truncateVector(v, dims) {
 }
 /** The title and aliases of a note, as one short text: "Title (alias 1, alias 2)". */
 export const titleText = (note) => note.aliases.length > 0 ? `${note.title} (${note.aliases.join(', ')})` : note.title;
-export async function createEmbeddingSession(config) {
-    const embedder = await loadEmbedder(config.embedWasm);
+export async function createEmbeddingSession(config, host = {}) {
+    const helpers = config.threads?.helpers ?? 0;
+    const embedder = await loadEmbedder(config.embedWasm, helpers > 0 && host.spawn ? { threads: { helpers, spawn: host.spawn } } : {});
     const tokenizer = new Tokenizer(JSON.parse(config.tokenizerJson), {});
     let model = embedder.createModel(config.weights);
     const live = () => {
@@ -37,6 +38,7 @@ export async function createEmbeddingSession(config) {
     const maxTokens = Math.min(config.chunk.maxTokens, live().maxTokens);
     const cut = (v) => truncateVector(v, config.outputDims);
     return {
+        threads: embedder.threads,
         dims: config.outputDims !== undefined ? Math.min(config.outputDims, live().dims) : live().dims,
         maxTokens: live().maxTokens,
         embedNote(note) {

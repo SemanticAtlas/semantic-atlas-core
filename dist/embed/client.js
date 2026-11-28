@@ -52,7 +52,7 @@ export class EmbeddingClient {
                 return;
             case 'ready':
                 this.pending.delete(msg.id);
-                p.resolve({ dims: msg.dims, maxTokens: msg.maxTokens });
+                p.resolve({ dims: msg.dims, maxTokens: msg.maxTokens, threads: msg.threads });
                 return;
             case 'query':
                 this.pending.delete(msg.id);

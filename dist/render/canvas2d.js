@@ -52,7 +52,7 @@ export function drawGraph(ctx, s) {
         const strong = i === s.selected || s.highlighted.has(i) || i === s.hovered;
         const ghost = s.ghosts.has(i);
         ctx.globalAlpha = (dimmed && !strong ? 0.35 : 1) * (ghost ? 0.7 : 1);
-        const colour = i === s.selected || i === s.hovered ? theme.accent : theme.node;
+        const colour = i === s.selected || i === s.hovered ? theme.accent : (s.colours?.[i] ?? theme.node);
         ctx.beginPath();
         ctx.arc(p.x, p.y, r, 0, 2 * Math.PI);
         if (ghost) {

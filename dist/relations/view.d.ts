@@ -10,13 +10,21 @@ import type { Atlas, ForceParams } from '../atlas.js';
 import type { EdgeInput } from '../model/contract.js';
 import type { LinkLayer } from '../model/graph.js';
 import { type Theme } from '../render/theme.js';
+import { type CenterOptions, type RestoreOptions, type ViewState } from '../render/view-state.js';
 export interface RelationsNode {
     id: string;
     label: string;
+    /** Group (cluster) of the note: drawn in the colour `colourOf(group)`, as in `<sa-map>`. */
+    group?: number;
 }
 export interface RelationsData {
     nodes: RelationsNode[];
     edges: EdgeInput[];
+    /** Names of the groups, shown in the table and when hovering a note. */
+    groups?: {
+        id: number;
+        name: string;
+    }[];
 }
 export interface RelationsLabels {
     /** Caption of the table of links. */
@@ -32,6 +40,8 @@ export interface RelationsLabels {
     selected: (label: string) => string;
     /** Appended to the name of a note that does not exist yet, e.g. "(not created)". */
     unresolvedNote: string;
+    /** Header of the group column (shown when the notes have groups). */
+    group: string;
 }
 /** Extra information given with `onOpen` / `sa-open` for a note that does not exist yet. */
 export interface OpenInfo {
@@ -54,6 +64,8 @@ export interface RelationsViewOptions {
      * notes clearly larger (default true), instead of the far places the forces push them to.
      */
     pack: boolean;
+    /** Called after a change of camera, selection or focus made by the user or `centerOn` (debounced). */
+    onViewChange: (state: ViewState) => void;
 }
 /** Stylesheet for the view; class names are prefixed with `sa-`. */
 export declare const RELATIONS_CSS = "\n.sa-relations { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; min-height: 0; }\n.sa-relations-canvas { display: block; flex: 1 1 auto; width: 100%; min-height: 240px; touch-action: none; border-radius: 4px; background: var(--sa-background, transparent); }\n.sa-relations-canvas-pointer { cursor: pointer; }\n.sa-relations-canvas:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); outline-offset: 2px; }\n.sa-relations-status { margin: 0; font-size: 0.85em; }\n.sa-relations-list { overflow: auto; max-height: 40%; }\n.sa-relations-list table { border-collapse: collapse; width: 100%; font-size: 0.9em; }\n.sa-relations-list caption { text-align: start; font-weight: 600; padding: 0.25rem 0; }\n.sa-relations-list th, .sa-relations-list td { text-align: start; vertical-align: top; padding: 0.15rem 0.4rem; }\n.sa-relations-list button { font: inherit; color: inherit; background: none; border: none; padding: 0.2rem 0.1rem; min-height: 24px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }\n.sa-relations-list button.sa-relations-ghost { font-style: italic; opacity: 0.8; }\n.sa-relations-list button:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); }\n";
@@ -65,6 +77,8 @@ export declare class RelationsView {
     private readonly canvas;
     private readonly status;
     private readonly tbody;
+    private readonly groupHeader;
+    private readonly headRow;
     private readonly labels;
     private readonly options;
     private readonly cleanups;
@@ -96,10 +110,14 @@ export declare class RelationsView {
     private userMovedCamera;
     private selected;
     private hovered;
+    /** Fill of each drawn note: its group's colour, or null for the theme's. */
+    private colours;
     private theme;
     private frame;
     private disposed;
     private pointer;
+    private readonly viewChange;
+    private cancelMove;
     constructor(container: HTMLElement, atlas: Atlas, options?: Partial<RelationsViewOptions>);
     /** Replaces the notes and links shown. */
     setData(data: RelationsData): void;
@@ -117,6 +135,21 @@ export declare class RelationsView {
         x: Float32Array;
         y: Float32Array;
     };
+    /** Camera, selection, focus and depth, as they are now. */
+    getViewState(): ViewState;
+    /**
+     * Restores a state from `getViewState`: focus and depth (an unknown focus shows every note),
+     * then the selection (an unknown or hidden note selects nothing), then the camera as given.
+     * Throws `ViewStateError` for a state of another kind or version.
+     */
+    setViewState(state: ViewState, options?: RestoreOptions): void;
+    /**
+     * Selects a visible note and centres the view on it, keeping the focus and depth. Returns
+     * false, and changes nothing, when the note is not shown.
+     */
+    centerOn(id: string, options?: CenterOptions): boolean;
+    /** Colour of a group's notes (the same as in `<sa-map>`), for a legend. */
+    groupColour(group: number): string;
     dispose(): void;
     private rebuild;
     private restartSimulation;
@@ -126,6 +159,8 @@ export declare class RelationsView {
      */
     private readPositions;
     private renderTable;
+    private hasGroups;
+    private groupName;
     private openButton;
     private openItem;
     private renderStatus;
@@ -134,6 +169,13 @@ export declare class RelationsView {
     private reheat;
     private resize;
     private fit;
+    /** Camera showing every note. */
+    private fittedCamera;
+    /** Index of a shown note (not a ghost), or -1. */
+    private indexOfNote;
+    private selectedId;
+    /** Sets the camera (the user's from then on), smoothly unless motion is reduced. */
+    private moveCamera;
     /** Width of the longest label in pixels (estimated when the canvas cannot measure text). */
     private measureLabels;
     private draw;
@@ -163,10 +205,19 @@ export interface RelationsElement extends HTMLElement {
     /** Draws notes that do not exist yet as ghosts; read when the element is first rendered. */
     showUnresolved: boolean;
     refreshTheme(): void;
+    /** State of the view now (null before it is first rendered). */
+    getViewState(): ViewState | null;
+    /** Restores a state (kept until the view is rendered if it is not yet). */
+    setViewState(state: ViewState, options?: RestoreOptions): void;
+    /** Selects and centres a shown note; false if it is not shown. */
+    centerOn(id: string, options?: CenterOptions): boolean;
+    /** Colour of a group's notes, for a legend. */
+    groupColour(group: number): string;
 }
 /**
  * Defines `<sa-relations>` in `registry` (each window has its own registry). The element
- * renders in its shadow root and dispatches `sa-open` (detail `{ id }`) when a note is opened.
+ * renders in its shadow root and dispatches `sa-open` (detail `{ id }`) when a note is opened,
+ * and `sa-viewchange` (detail: the `ViewState`) after the user moved the camera or selected a note.
  * Does nothing if the name is already defined.
  */
 export declare function defineRelationsElement(registry: CustomElementRegistry, name?: string, Base?: typeof HTMLElement): void;

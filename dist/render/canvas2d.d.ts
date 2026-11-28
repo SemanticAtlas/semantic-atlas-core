@@ -24,6 +24,8 @@ export interface GraphScene {
     focus: number;
     /** Nodes highlighted with the selection (its neighbours). */
     highlighted: ReadonlySet<number>;
+    /** Fill of each note (e.g. its group's colour); null or absent for the theme's. */
+    colours?: readonly (string | null)[];
     theme: Theme;
     pixelRatio: number;
 }

@@ -1,6 +1,6 @@
 export const MIN_SCALE = 1 / 64;
 export const MAX_SCALE = 64;
-const clampScale = (s) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
+export const clampScale = (s) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));
 export function worldToScreen(cam, x, y) {
     return { x: (x - cam.x) * cam.scale + cam.width / 2, y: (y - cam.y) * cam.scale + cam.height / 2 };
 }

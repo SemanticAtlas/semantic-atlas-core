@@ -1,3 +1,4 @@
+import { type CenterOptions, type RestoreOptions, type ViewState } from '../render/view-state.js';
 export interface SpaceNode {
     id: string;
     label: string;
@@ -30,6 +31,10 @@ export interface SpaceOptions {
     labels: Partial<SpaceLabels>;
     onSelect: (id: string | null) => void;
     onOpen: (id: string) => void;
+    /** Called after a change of camera or selection made by the user or `centerOn` (debounced). */
+    onViewChange: (state: ViewState) => void;
+    /** Moves the camera at once instead of smoothly. Defaults to the user's preference. */
+    reducedMotion: boolean;
 }
 export declare const SPACE_CSS = "\n.sa-space { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; }\n.sa-space-stage { position: relative; flex: 1 1 auto; min-height: 260px; }\n.sa-space-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }\n.sa-space-gl:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); outline-offset: 2px; }\n.sa-space-overlay { pointer-events: none; }\n.sa-space-status { margin: 0; font-size: 0.85em; }\n";
 export declare class SpaceView {
@@ -54,6 +59,8 @@ export declare class SpaceView {
     private drag;
     private frame;
     private disposed;
+    private readonly viewChange;
+    private moveFrame;
     constructor(container: HTMLElement, options?: Partial<SpaceOptions>);
     /** False when WebGL 2 is not available (a message is shown instead). */
     supported(): boolean;
@@ -62,6 +69,17 @@ export declare class SpaceView {
     setLivePositions(xs: Float32Array, ys: Float32Array, zs: Float32Array): void;
     fitAll(): void;
     select(id: string | null): void;
+    /** Orbit camera and selection, as they are now. */
+    getViewState(): ViewState;
+    /**
+     * Restores a state from `getViewState`: the selection (an unknown note selects nothing), then
+     * the camera as given. Throws `ViewStateError` for a state of another kind or version.
+     */
+    setViewState(state: ViewState, options?: RestoreOptions): void;
+    /** Selects a note and turns the orbit around it; false, changing nothing, for an unknown note. */
+    centerOn(id: string, options?: CenterOptions): boolean;
+    /** Sets the orbit, smoothly unless motion is reduced. */
+    private moveOrbit;
     refreshTheme(): void;
     notifyResize(): void;
     dispose(): void;

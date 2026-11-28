@@ -2,6 +2,7 @@ import type { NoteInput } from '../model/contract.js';
 import type { ModelSpec } from '../models/download.js';
 import { type IndexStore } from '../store/idb.js';
 import type { EmbeddedNote } from '../embed/session.js';
+import { type AxesResult } from '../analysis/axes.js';
 /** What computes vectors: the core's `EmbeddingClient` (embedding worker), or a test double. */
 export interface Embedder {
     embedNotes(notes: NoteInput[], onNote: (note: EmbeddedNote) => void, onNoteError?: (noteId: string, message: string) => void): Promise<void>;
@@ -40,6 +41,26 @@ export interface IndexHit {
      * centile is hardly related (frequent with very short notes or a small index).
      */
     centile?: number;
+}
+/** An interest axis: a free text (embedded like a query), example notes (the mean of their vectors), or both. */
+export interface AxisInput {
+    id: string;
+    text?: string;
+    examples?: readonly string[];
+}
+export interface AxisScores extends AxesResult {
+    /** Notes asked for (`ids`) that have no vector (not indexed, or too short). */
+    missing: string[];
+    /** For each axis, in order: its example notes that have no vector. */
+    axes: {
+        id: string;
+        missingExamples: string[];
+    }[];
+}
+/** An axis that cannot be used: no text and no indexed example, or an id given twice. */
+export declare class AxisError extends Error {
+    readonly axis: string;
+    constructor(message: string, axis: string);
 }
 export declare class SemanticIndex {
     private readonly embedder;
@@ -112,6 +133,30 @@ export declare class SemanticIndex {
     search(query: string, k: number): Promise<IndexHit[]>;
     /** Vector of a free text (an interest axis), centred like the notes. */
     embedText(text: string): Promise<Float32Array>;
+    /**
+     * Cosine of every note with each axis (vectors centred by language), the nearest axis, and
+     * the centiles of each score among **all** the indexed notes, so that asking for some notes
+     * (`ids`) does not change them. `countByAxis` counts the notes returned. Throws `AxisError`
+     * for an axis without any vector, or an id given twice.
+     */
+    scoreAxes(axes: readonly AxisInput[], options?: {
+        ids?: readonly string[];
+    }): Promise<AxisScores>;
+    /**
+     * Notes ranked by their cosine with a free text (centred like the notes), with the centile of
+     * each score among all the indexed notes; `ids` restricts the notes returned.
+     */
+    scoreText(text: string, options?: {
+        ids?: readonly string[];
+    }): Promise<{
+        hits: {
+            id: string;
+            score: number;
+            centile: number;
+        }[];
+        missing: string[];
+    }>;
+    private noteVectorMap;
     /** Ids (sorted) and vectors of the indexed notes, for the analysis. */
     noteVectors(): {
         ids: string[];
