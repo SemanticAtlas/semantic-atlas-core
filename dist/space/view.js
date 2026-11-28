@@ -371,7 +371,7 @@ export class SpaceView {
             const uniforms = (p, alpha) => {
                 gl.useProgram(p);
                 gl.uniformMatrix4fv(gl.getUniformLocation(p, 'viewProjection'), false, m);
-                gl.uniform1f(gl.getUniformLocation(p, 'pointScale'), 6 * ratio * this.orbit.distance * 0.25);
+                gl.uniform1f(gl.getUniformLocation(p, 'pointScale'), 7 * ratio * this.orbit.distance);
                 gl.uniform1f(gl.getUniformLocation(p, 'alpha'), alpha);
             };
             if (this.gl.lineCount > 0) {
