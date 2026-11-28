@@ -1,0 +1,28 @@
+/**
+ * Entry point of the core: loads the Rust engine (WebAssembly) and exposes the
+ * operations of the atlas on the neutral input contract.
+ */
+import { type ForceParams, type Simulation } from '@semanticatlas/engine';
+import type { EdgeInput } from './model/contract.js';
+import { type CsrMatrix, type LinkGraph } from './model/graph.js';
+export interface Atlas {
+    readonly engineAbiVersion: number;
+    /** Explicit-link layers of the notes, see `LinkGraph`. */
+    buildLinkGraph(nodeIds: readonly string[], edges: readonly EdgeInput[]): LinkGraph;
+    transpose(m: CsrMatrix): CsrMatrix;
+    /** Undirected version: w(i, j) = w_ij + w_ji, self-loops removed. */
+    symmetrize(m: CsrMatrix): CsrMatrix;
+    /** First `length` outputs of the engine's seeded generator (xoshiro128**). */
+    randomSequence(seed: number, length: number): Uint32Array;
+    /** CSR matrix from (row, column, weight) triplets; duplicates are summed. */
+    csrFromTriplets(n: number, rows: Uint32Array, cols: Uint32Array, vals: Float32Array): CsrMatrix;
+    /** Force simulation on the links of `m` (a symmetric matrix), see the engine. */
+    createSimulation(m: CsrMatrix, params?: Partial<ForceParams>, seed?: number): Simulation;
+}
+export type { ForceParams, Simulation };
+/**
+ * Loads the engine from the bytes of `engine.wasm` (or a compiled module) given by the
+ * host application. Nothing is fetched.
+ */
+export declare function createAtlas(engineWasm: BufferSource | WebAssembly.Module): Promise<Atlas>;
+//# sourceMappingURL=atlas.d.ts.map

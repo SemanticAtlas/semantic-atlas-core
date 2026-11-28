@@ -1,0 +1,132 @@
+/**
+ * "Relations" view: the graph of explicit links between notes, laid out by the engine's force
+ * simulation and drawn on a canvas, with an equivalent table of links for keyboard and
+ * screen-reader users.
+ *
+ * Framework-free and application-neutral: the host gives the atlas, the data, the labels in its
+ * language, and receives `onOpen(id)`. `defineRelationsElement` wraps it as `<sa-relations>`.
+ */
+import type { Atlas, ForceParams } from '../atlas.js';
+import type { EdgeInput } from '../model/contract.js';
+import type { LinkLayer } from '../model/graph.js';
+export interface RelationsNode {
+    id: string;
+    label: string;
+}
+export interface RelationsData {
+    nodes: RelationsNode[];
+    edges: EdgeInput[];
+}
+export interface RelationsLabels {
+    /** Caption of the table of links. */
+    list: string;
+    note: string;
+    outgoing: string;
+    incoming: string;
+    /** Accessible name of the canvas. */
+    canvas: string;
+    /** Status line, e.g. "4 notes, 2 links, 1 unresolved link". */
+    summary: (notes: number, links: number, unresolved: number) => string;
+    /** Announced when a note is selected from the keyboard. */
+    selected: (label: string) => string;
+}
+export declare const DEFAULT_LABELS: RelationsLabels;
+export interface RelationsViewOptions {
+    labels: Partial<RelationsLabels>;
+    onOpen: (id: string) => void;
+    /** Computes the layout off screen and only draws the stable result. Defaults to the user's preference. */
+    reducedMotion: boolean;
+    layers: readonly LinkLayer[];
+    params: Partial<ForceParams>;
+    seed: number;
+}
+/** Stylesheet for the view; class names are prefixed with `sa-`. */
+export declare const RELATIONS_CSS = "\n.sa-relations { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; min-height: 0; }\n.sa-relations-canvas { display: block; flex: 1 1 auto; width: 100%; min-height: 240px; touch-action: none; border-radius: 4px; background: var(--sa-background, transparent); }\n.sa-relations-canvas-pointer { cursor: pointer; }\n.sa-relations-canvas:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); outline-offset: 2px; }\n.sa-relations-status { margin: 0; font-size: 0.85em; }\n.sa-relations-list { overflow: auto; max-height: 40%; }\n.sa-relations-list table { border-collapse: collapse; width: 100%; font-size: 0.9em; }\n.sa-relations-list caption { text-align: start; font-weight: 600; padding: 0.25rem 0; }\n.sa-relations-list th, .sa-relations-list td { text-align: start; vertical-align: top; padding: 0.15rem 0.4rem; }\n.sa-relations-list button { font: inherit; color: inherit; background: none; border: none; padding: 0.2rem 0.1rem; min-height: 24px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }\n.sa-relations-list button:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); }\n";
+export declare class RelationsView {
+    private readonly container;
+    private readonly atlas;
+    private readonly doc;
+    private readonly root;
+    private readonly canvas;
+    private readonly status;
+    private readonly tbody;
+    private readonly labels;
+    private readonly options;
+    private readonly cleanups;
+    private data;
+    private graph;
+    private focusId;
+    private depth;
+    /** Global indices of the visible notes, in data order. */
+    private visible;
+    private triplets;
+    private localAdjacency;
+    private degrees;
+    private sim;
+    private xs;
+    private ys;
+    private cam;
+    private userMovedCamera;
+    private selected;
+    private hovered;
+    private theme;
+    private frame;
+    private disposed;
+    private pointer;
+    constructor(container: HTMLElement, atlas: Atlas, options?: Partial<RelationsViewOptions>);
+    /** Replaces the notes and links shown. */
+    setData(data: RelationsData): void;
+    /** Shows only the notes within `depth` links of `id`; `null` shows everything. */
+    setFocus(id: string | null, depth?: number): void;
+    /** Re-reads the colours (call it when the theme changes). */
+    refreshTheme(): void;
+    isAnimating(): boolean;
+    /** Copy of the positions of the visible notes (in the order of the table). */
+    positions(): {
+        x: Float32Array;
+        y: Float32Array;
+    };
+    dispose(): void;
+    private rebuild;
+    private restartSimulation;
+    private renderTable;
+    private openButton;
+    private renderStatus;
+    private startLoop;
+    private stopLoop;
+    private reheat;
+    private resize;
+    private fit;
+    private draw;
+    private local;
+    private pick;
+    private onPointerDown;
+    private onPointerMove;
+    private onPointerUp;
+    private onPointerCancel;
+    private onDoubleClick;
+    private onWheel;
+    private onKeyDown;
+    private select;
+    private setHovered;
+    private open;
+    private el;
+    private listen;
+}
+export interface RelationsElement extends HTMLElement {
+    atlas: Atlas | null;
+    data: RelationsData;
+    labels: Partial<RelationsLabels>;
+    /** Note the local graph is centred on, or null for the whole graph. */
+    focusNote: string | null;
+    depth: number;
+    reducedMotion: boolean | undefined;
+    refreshTheme(): void;
+}
+/**
+ * Defines `<sa-relations>` in `registry` (each window has its own registry). The element
+ * renders in its shadow root and dispatches `sa-open` (detail `{ id }`) when a note is opened.
+ * Does nothing if the name is already defined.
+ */
+export declare function defineRelationsElement(registry: CustomElementRegistry, name?: string, Base?: typeof HTMLElement): void;
+//# sourceMappingURL=view.d.ts.map

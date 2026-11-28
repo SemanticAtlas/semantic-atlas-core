@@ -1,0 +1,74 @@
+# Relations view (`<sa-relations>`)
+
+The graph of explicit links between notes: who links to whom. Notes are laid out by the engine's force simulation and drawn on a canvas. A table of links gives the same information to keyboard and screen-reader users.
+
+## Use it as a custom element
+
+```ts
+import { createAtlas, defineRelationsElement, type RelationsElement } from '@semanticatlas/core';
+
+const atlas = await createAtlas(engineWasmBytes); // bytes of @semanticatlas/engine/engine.wasm
+defineRelationsElement(customElements); // once per window; does nothing if already defined
+
+const el = document.createElement('sa-relations') as RelationsElement;
+el.atlas = atlas;
+el.labels = { list: 'Liens entre les notes', note: 'Note', outgoing: 'Liens vers', incoming: 'Liée depuis' };
+el.data = {
+	nodes: [{ id: 'a.md', label: 'Alpha' }, { id: 'b.md', label: 'Beta' }],
+	edges: [{ from: 'a.md', to: 'b.md', kind: 'link', count: 1 }],
+};
+el.addEventListener('sa-open', (e) => openNote((e as CustomEvent<{ id: string }>).detail.id));
+container.append(el);
+
+el.focusNote = 'a.md'; // local graph around a note
+el.depth = 2; // links followed in either direction; null focus shows everything
+```
+
+| Property | Meaning |
+|---|---|
+| `atlas` | Result of `createAtlas`. Required before the element renders. |
+| `data` | `{ nodes: { id, label }[], edges: EdgeInput[] }`. Edges to unknown ids are counted as unresolved. |
+| `labels` | Interface strings in the host's language (see `RelationsLabels`; English by default). |
+| `focusNote`, `depth` | Local graph: the notes within `depth` links of `focusNote`. |
+| `reducedMotion` | Forces the reduced-motion mode; defaults to the user's `prefers-reduced-motion`. |
+| `refreshTheme()` | Re-reads the colours after a theme change. |
+
+Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, on Enter, or from the table.
+
+## Use it without custom elements
+
+`new RelationsView(container, atlas, { labels, onOpen, reducedMotion, layers, params, seed })`, then `setData`, `setFocus(id, depth)`, `refreshTheme()` and `dispose()`. This suits hosts with several windows (each window has its own element registry) or their own component system. Add `RELATIONS_CSS` (or equivalent styles) to the page.
+
+## Interaction
+
+| Action | Mouse or touch | Keyboard (canvas focused) |
+|---|---|---|
+| Select a note, highlight its neighbours | click | `n` / `p`: next / previous note (announced) |
+| Open a note | double-click | Enter; or the buttons of the table |
+| Move a note | drag it (released afterwards; kept in place with Shift) | — |
+| Pan | drag the background | arrow keys |
+| Zoom | wheel | `+` / `-`; `0` fits everything |
+| Clear the selection | — | Escape |
+
+## Display
+
+- **Edge kinds are told apart by the line, not only by colour**: links are solid, embeds dashed, property links dotted. An arrowhead points to the target.
+- **Selection and focus** get a ring. Other notes are dimmed while a note is selected.
+- **Node size** grows with the number of links.
+- **Labels** are always shown for the selected, hovered and focused notes and for the neighbours of the selection. Everyone else is labelled when zoomed in, the most linked first, skipping labels that would overlap.
+- **Status line** (`role="status"`): number of notes, links and unresolved links.
+- **Colours** come from CSS custom properties, so the host's light or dark theme decides: `--sa-node`, `--sa-accent`, `--sa-edge`, `--sa-text`, `--sa-background`, `--sa-font`.
+
+## Motion and resources
+
+- **Animation**: the simulation runs one tick per animation frame and stops once stable. Nothing runs at rest or while the page is hidden.
+- **Reduced motion**: with `prefers-reduced-motion` (or `reducedMotion: true`), the layout is computed off screen and only the stable result is drawn.
+- **Cleanup**: `dispose()` (or removing the element) releases the simulation, the listeners and the DOM.
+
+## Limits of this first version
+
+- Canvas 2D only (WebGL, for several thousand notes, comes later), and the simulation runs on the main thread. That is fine for a few hundred notes: 2,000 nodes take about 3 ms per tick in the engine, plus the drawing.
+- No long-press pinning on touch screens yet.
+- Notes are not coloured by cluster yet; clustering is not implemented.
+
+A demo is in `docs/demo/` (`node scripts/build-demo.mjs`, then serve `demo-dist/`).

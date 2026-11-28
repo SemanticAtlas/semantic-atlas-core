@@ -1,0 +1,24 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-28
+
+### Added
+
+- Neutral input contract (`NoteInput`, `EdgeInput`) between application adapters and the core.
+- `createAtlas(engineWasm)`: loads the Rust engine `@semanticatlas/engine` (WebAssembly) from bytes given by the host, without network access.
+- Explicit-link layers of the note graph (`atlas.buildLinkGraph`): one directed CSR layer per edge kind (link, embed, property), duplicates merged by summing counts, unresolved targets kept apart; `atlas.transpose`, `atlas.symmetrize`, `totalWeight`. The matrices are built by the engine.
+- `atlas.randomSequence`: outputs of the engine's seeded generator (xoshiro128**); `atlas.csrFromTriplets` and `atlas.createSimulation` (force simulation of the engine).
+- Relations view (`RelationsView`, `<sa-relations>` defined on demand by `defineRelationsElement`): graph of explicit links laid out by the engine's force simulation and drawn with Canvas 2D; local graph around a note; edge kinds told apart by line style; selection, neighbours, dragging, panning, zooming with mouse, touch and keyboard; accessible table of links and status line; colours from CSS custom properties; reduced-motion mode; `sa-open` event; see `docs/RELATIONS.md`.
+- Demo page (`docs/demo/`, `node scripts/build-demo.mjs`).
+- Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
+- `upstream-bugs.md`: bugs found in third-party projects.
+
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/SemanticAtlas/semantic-atlas-core/releases/tag/v0.1.0

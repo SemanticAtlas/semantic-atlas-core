@@ -1,0 +1,37 @@
+{
+	"name": "@semanticatlas/core",
+	"version": "0.1.0",
+	"description": "Semantic Atlas core: layered note graph, hybrid search, local embeddings, Leiden clustering, projections, force physics and rendering, with no dependency on any notes application.",
+	"type": "module",
+	"license": "MIT",
+	"author": "Sébastien Celles (https://github.com/s-celles)",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/SemanticAtlas/semantic-atlas-core.git"
+	},
+	"engines": {
+		"node": ">=22.12"
+	},
+	"sideEffects": false,
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist",
+		"docs"
+	],
+	"keywords": [
+		"knowledge-graph",
+		"embeddings",
+		"semantic-search",
+		"leiden",
+		"graph-layout"
+	],
+	"dependencies": {
+		"@semanticatlas/engine": "github:SemanticAtlas/semantic-atlas-engine#engine-dist-v0.1.0"
+	},
+	"gitHead": "39e195356d3f93a66db03f30a643544cb9ea5cf4"
+}
