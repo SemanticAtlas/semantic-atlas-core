@@ -58,6 +58,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-28
+
+### Added
+
+- `SemanticIndex.related(id, k, { minCentile })`: each related note carries its centile among random pairs of notes of the index (`IndexHit.centile`), and the pairs below `minCentile` can be left out; `centileOf(similarity)`. With very short notes or a small index the closest note may be off topic: the centile tells it.
+
 ## [0.13.1] - 2026-11-28
 
 ### Fixed
@@ -228,7 +234,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.1...v0.12.0
@@ -665,6 +672,13 @@ Every measure computed by the core has an entry here: definition, layer used, co
 - **Complexity**: O(n k).
 - **Validity**: thresholds are rules of thumb. A folder may on purpose gather different themes (a project, a period): these lists invite a look, they do not ask for a change.
 
+## Centile of a related note
+
+- **Definition**: share (0 to 100) of 4,000 random pairs of notes of the index (deterministic draw) whose cosine is below the pair's cosine.
+- **Layer**: semantic (note vectors).
+- **Complexity**: O(pairs × d) once per 10 % change of the index size, then O(log pairs) per hit.
+- **Validity**: relative to this index: the same pair has another centile in another vault. Below about the 90th centile a pair is hardly related. Undefined (NaN) with fewer than two notes.
+
 
 <!-- docs/PHYSICS.md -->
 
@@ -852,7 +866,7 @@ await client.init({ embedWasm, weights, tokenizerJson, prefix: spec.prefix, chun
 const index = await SemanticIndex.open({ embedder: client, store: await openIndexStore(folderKey), spec, settings });
 await index.update(notes, { onProgress: (done, total) => {} }); // embeds only new or changed notes
 await index.remove(deletedIds);
-index.related(id, 10);                  // closest notes, with their best passage
+index.related(id, 10, { minCentile: 90 }); // closest notes, their best passage and centile
 await index.search('question', 20);    // passages and notes by meaning + words (BM25), rank fusion
 index.noteVectors();                    // for analyzeVault and projectVault
 ```
@@ -860,6 +874,10 @@ index.noteVectors();                    // for analyzeVault and projectVault
 - **Incremental**: each note's content hash (with the model and passage settings) is stored; `update` embeds only notes whose hash changed, and indexes the words of all given notes.
 - **Rebuild**: another model, index format or passage settings empties the store before use; it is never read partially.
 - **Settings**: `titleWeight` (0.2), `maxChunkTokens` (256), `overlapTokens` (32), `minTokens` (8), `includeCode` (false).
+
+## How related is "related"?
+
+A raw cosine says little on its own: its scale depends on the model and on the notes. Each related note carries its **centile** among random pairs of notes of the same index (4,000 pairs drawn once, again when the index grows or shrinks by 10 %): 95 means the pair is more similar than 95 % of random pairs. Below about 90, a "related" note is hardly related; this is frequent with very short notes (a title and a sentence give the model little to go on) or a small index, where the closest note may still be off topic. `related(id, k, { minCentile })` leaves those out; `centileOf(similarity)` gives the centile of any similarity. With fewer than two notes, the centile is NaN and nothing is left out.
 
 
 <!-- docs/SPACE.md -->

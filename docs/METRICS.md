@@ -119,3 +119,10 @@ Every measure computed by the core has an entry here: definition, layer used, co
 - **Layer**: folders against the semantic clusters and the kNN graph.
 - **Complexity**: O(n k).
 - **Validity**: thresholds are rules of thumb. A folder may on purpose gather different themes (a project, a period): these lists invite a look, they do not ask for a change.
+
+## Centile of a related note
+
+- **Definition**: share (0 to 100) of 4,000 random pairs of notes of the index (deterministic draw) whose cosine is below the pair's cosine.
+- **Layer**: semantic (note vectors).
+- **Complexity**: O(pairs × d) once per 10 % change of the index size, then O(log pairs) per hit.
+- **Validity**: relative to this index: the same pair has another centile in another vault. Below about the 90th centile a pair is hardly related. Undefined (NaN) with fewer than two notes.

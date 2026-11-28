@@ -49,7 +49,16 @@ export interface IndexHit {
 	score: number;
 	/** Best passage of the note for the query (null when the note has none). */
 	passage: Passage | null;
+	/**
+	 * For related notes: share (0 to 100) of random pairs of notes of this index that are less
+	 * similar than this pair. A raw cosine means little on its own; a pair below about the 90th
+	 * centile is hardly related (frequent with very short notes or a small index).
+	 */
+	centile?: number;
 }
+
+/** Random pairs drawn for the centiles (enough for 0.5-point precision). */
+const CENTILE_PAIRS = 4000;
 
 const SEP = '\u0000';
 
@@ -59,6 +68,8 @@ export class SemanticIndex {
 	private readonly words = new TextIndex();
 	private readonly chunks = new Map<string, ChunkRecord[]>();
 	private readonly hashes = new Map<string, string>();
+	/** Sorted similarities of random pairs, and the index size they were drawn for. */
+	private baseline: { sims: Float64Array; size: number } | null = null;
 
 	private constructor(
 		private readonly embedder: Embedder,
@@ -167,11 +178,60 @@ export class SemanticIndex {
 		return best ? { start: best.start, end: best.end, headings: best.headings } : null;
 	}
 
-	/** Notes closest in meaning to `id`, with the passage that makes them close. */
-	related(id: string, k: number): IndexHit[] {
+	/** Similarities of random pairs of notes, sorted; drawn again when the index grew or shrank by 10 %. */
+	private randomPairs(): Float64Array {
+		const n = this.notes.size;
+		if (this.baseline && Math.abs(this.baseline.size - n) <= 0.1 * this.baseline.size) return this.baseline.sims;
+		const { ids, vectors, dims } = this.noteVectors();
+		const count = ids.length < 2 ? 0 : Math.min(CENTILE_PAIRS, (ids.length * (ids.length - 1)) / 2);
+		const sims = new Float64Array(count);
+		// Deterministic draw (xorshift), so that the centiles do not change from one call to the next.
+		let s = 0x9e3779b9;
+		const next = (m: number): number => {
+			s ^= s << 13;
+			s ^= s >>> 17;
+			s ^= s << 5;
+			return (s >>> 0) % m;
+		};
+		for (let p = 0; p < count; p++) {
+			const a = next(ids.length);
+			let b = next(ids.length - 1);
+			if (b >= a) b++;
+			let dot = 0;
+			for (let d = 0; d < dims; d++) dot += vectors[a * dims + d]! * vectors[b * dims + d]!;
+			sims[p] = dot;
+		}
+		sims.sort();
+		this.baseline = { sims, size: n };
+		return sims;
+	}
+
+	/** Centile (0 to 100) of a similarity among random pairs of notes of this index. */
+	centileOf(similarity: number): number {
+		const sims = this.randomPairs();
+		if (sims.length === 0) return Number.NaN;
+		let lo = 0;
+		let hi = sims.length;
+		while (lo < hi) {
+			const mid = (lo + hi) >> 1;
+			if (sims[mid]! < similarity) lo = mid + 1;
+			else hi = mid;
+		}
+		return (100 * lo) / sims.length;
+	}
+
+	/**
+	 * Notes closest in meaning to `id`, with the passage that makes them close and their centile
+	 * among random pairs; `minCentile` leaves out the pairs below it (e.g. 90).
+	 */
+	related(id: string, k: number, options: { minCentile?: number } = {}): IndexHit[] {
 		const v = this.notes.get(id);
 		if (!v) return [];
-		return this.notes.search(v, k, (other) => other !== id).map((h) => ({ id: h.id, score: h.score, passage: this.bestPassage(h.id, v) }));
+		const min = options.minCentile ?? 0;
+		return this.notes
+			.search(v, k, (other) => other !== id)
+			.map((h) => ({ id: h.id, score: h.score, passage: this.bestPassage(h.id, v), centile: this.centileOf(h.score) }))
+			.filter((h) => !(h.centile < min));
 	}
 
 	/** Hybrid search: passages and notes by meaning, words by BM25, merged by rank. */

@@ -83,6 +83,10 @@ describe('SemanticIndex', () => {
 		const hits = await index.search('bread oven', 3);
 		expect(hits[0]!.id).toBe('c.md');
 		expect(hits[0]!.passage).not.toBeNull();
+		// Each hit says how it compares with random pairs of the same notes.
+		for (const h of index.related('a.md', 2)) expect(h.centile).toBeGreaterThanOrEqual(0);
+		expect(index.related('a.md', 2)[0]!.centile).toBeGreaterThan(index.related('a.md', 2)[1]!.centile!);
+		expect(index.related('a.md', 2, { minCentile: 101 })).toEqual([]);
 		await index.remove(['c.md']);
 		expect(index.has('c.md')).toBe(false);
 		expect((await index.search('bread oven', 3)).map((h) => h.id)).not.toContain('c.md');
