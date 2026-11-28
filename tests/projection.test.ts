@@ -51,6 +51,18 @@ describe('projectVault', () => {
 		});
 	}
 
+	it('lays out in 3D too, with its quality', () => {
+		const input = vault(6);
+		const p = projectVault(engine, input, { method: 'umap', seed: 1, dims: 3 });
+		expect(p.dims).toBe(3);
+		expect(p.z.length).toBe(input.ids.length);
+		expect([...p.z].every(Number.isFinite)).toBe(true);
+		expect(new Set([...p.z].map((v) => Math.round(v))).size).toBeGreaterThan(1);
+		expect(p.quality.trustworthiness).toBeGreaterThan(0.85);
+		const previous = new Map(input.ids.map((id, i) => [id, [p.x[i]!, p.y[i]!, p.z[i]!]]));
+		expect(projectVault(engine, input, { method: 'umap', seed: 1, dims: 3, previous }).warm).toBe(true);
+	});
+
 	it('is deterministic for a seed', () => {
 		const input = vault(2);
 		const a = projectVault(engine, input, { method: 'umap', seed: 3 });

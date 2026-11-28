@@ -26,8 +26,10 @@ export interface ProjectionOptions {
 	seed?: number;
 	/** Neighbours of the kNN graph (default: the engine's choice for n). */
 	k?: number;
-	/** Previous positions; used when they cover at least half of the notes. */
-	previous?: ReadonlyMap<string, readonly [number, number]>;
+	/** 2 (default) or 3 dimensions. */
+	dims?: 2 | 3;
+	/** Previous positions (same number of dimensions); used when they cover at least half of the notes. */
+	previous?: ReadonlyMap<string, readonly number[]>;
 	/** Above this number of notes, project a sample and place the rest (default 5,000). */
 	sampleAbove?: number;
 	/** Notes evaluated for the quality measures (default 2,000). */
@@ -38,6 +40,9 @@ export interface ProjectionResult {
 	method: ProjectionMethod;
 	x: Float32Array;
 	y: Float32Array;
+	/** Third coordinate in 3D (empty in 2D). */
+	z: Float32Array;
+	dims: 2 | 3;
 	quality: { trustworthiness: number; continuity: number; knnPreservation: number; evaluated: number; k: number };
 	/** Started from the previous map. */
 	warm: boolean;
@@ -59,12 +64,12 @@ function rows(vectors: Float32Array, dims: number, indices: readonly number[]): 
 }
 
 /** Projects `n` vectors (no sampling), from `init` when given. */
-function project(engine: Engine, vectors: Float32Array, n: number, dims: number, method: ProjectionMethod, seed: number, k: number, init: Float32Array | null): Float32Array {
-	const start = init ?? engine.pca(vectors, n, dims, 2, seed);
+function project(engine: Engine, vectors: Float32Array, n: number, dims: number, method: ProjectionMethod, seed: number, k: number, init: Float32Array | null, out: 2 | 3): Float32Array {
+	const start = init ?? engine.pca(vectors, n, dims, out, seed);
 	const warm = init !== null;
-	if (method === 'pacmap') return engine.pacmap(vectors, n, dims, { outDims: 2, seed, init: start, warmStart: warm });
+	if (method === 'pacmap') return engine.pacmap(vectors, n, dims, { outDims: out, seed, init: start, warmStart: warm });
 	const knn = engine.knnGraph(vectors, n, dims, Math.min(k, n - 1));
-	return method === 'tsne' ? engine.tsne(knn, { outDims: 2, seed, init: start, warmStart: warm }) : engine.umap(knn, { outDims: 2, seed, init: start, warmStart: warm });
+	return method === 'tsne' ? engine.tsne(knn, { outDims: out, seed, init: start, warmStart: warm }) : engine.umap(knn, { outDims: out, seed, init: start, warmStart: warm });
 }
 
 export function projectVault(engine: Engine, input: ProjectionInput, options: ProjectionOptions): ProjectionResult {
@@ -72,11 +77,14 @@ export function projectVault(engine: Engine, input: ProjectionInput, options: Pr
 	const n = ids.length;
 	const { method } = options;
 	const seed = options.seed ?? 1;
+	const out = options.dims ?? 2;
 	if (n < MIN_NOTES) {
 		return {
 			method,
 			x: new Float32Array(n),
 			y: new Float32Array(n),
+			z: new Float32Array(out === 3 ? n : 0),
+			dims: out,
 			quality: { trustworthiness: Number.NaN, continuity: Number.NaN, knnPreservation: Number.NaN, evaluated: 0, k: QUALITY_K },
 			warm: false,
 			sampled: null,
@@ -86,21 +94,20 @@ export function projectVault(engine: Engine, input: ProjectionInput, options: Pr
 	const k = Math.min(options.k ?? Math.max(15, engine.defaultK(n)), n - 1);
 
 	// Previous map: known notes keep their place, new ones start among their neighbours.
-	const prev = new Float32Array(n * 2);
+	const prev = new Float32Array(n * out);
 	const known = new Uint8Array(n);
 	let knownCount = 0;
 	ids.forEach((id, i) => {
 		const p = options.previous?.get(id);
-		if (p && Number.isFinite(p[0]) && Number.isFinite(p[1])) {
-			prev[2 * i] = p[0];
-			prev[2 * i + 1] = p[1];
+		if (p && p.length >= out && p.slice(0, out).every(Number.isFinite)) {
+			for (let d = 0; d < out; d++) prev[out * i + d] = p[d]!;
 			known[i] = 1;
 			knownCount++;
 		}
 	});
 	const warm = knownCount >= n / 2 && knownCount >= MIN_NOTES;
 	const fullKnn = engine.knnGraph(vectors, n, dims, k);
-	const init = warm ? engine.placeAmong(fullKnn, 2, prev, known, seed) : null;
+	const init = warm ? engine.placeAmong(fullKnn, out, prev, known, seed) : null;
 
 	// Sample above the limit: a seeded random subset is projected, the rest placed.
 	const limit = options.sampleAbove ?? 5000;
@@ -117,29 +124,30 @@ export function projectVault(engine: Engine, input: ProjectionInput, options: Pr
 			[order[i], order[j]] = [order[j]!, order[i]!];
 		}
 		const sample = order.slice(0, limit).sort((a, b) => a - b);
-		const sub = project(engine, rows(vectors, dims, sample), sample.length, dims, method, seed, k, init ? rows(init, 2, sample) : null);
-		const positions = new Float32Array(n * 2);
+		const sub = project(engine, rows(vectors, dims, sample), sample.length, dims, method, seed, k, init ? rows(init, out, sample) : null, out);
+		const positions = new Float32Array(n * out);
 		const placed = new Uint8Array(n);
 		sample.forEach((i, r) => {
-			positions[2 * i] = sub[2 * r]!;
-			positions[2 * i + 1] = sub[2 * r + 1]!;
+			for (let d = 0; d < out; d++) positions[out * i + d] = sub[out * r + d]!;
 			placed[i] = 1;
 		});
-		embedding = engine.placeAmong(fullKnn, 2, positions, placed, seed);
+		embedding = engine.placeAmong(fullKnn, out, positions, placed, seed);
 		sampled = limit;
 	} else {
-		embedding = project(engine, vectors, n, dims, method, seed, k, init);
+		embedding = project(engine, vectors, n, dims, method, seed, k, init, out);
 	}
 
 	// Align on the previous map, on the notes it had.
-	if (warm) embedding = engine.procrustes(prev, embedding, n, 2, Float32Array.from(known));
+	if (warm) embedding = engine.procrustes(prev, embedding, n, out, Float32Array.from(known));
 
-	const quality = engine.projectionQuality(vectors, n, dims, embedding, 2, { k: Math.min(QUALITY_K, n - 1), sample: options.qualitySample ?? 2000, seed });
+	const quality = engine.projectionQuality(vectors, n, dims, embedding, out, { k: Math.min(QUALITY_K, n - 1), sample: options.qualitySample ?? 2000, seed });
 	const x = new Float32Array(n);
 	const y = new Float32Array(n);
+	const z = new Float32Array(out === 3 ? n : 0);
 	for (let i = 0; i < n; i++) {
-		x[i] = embedding[2 * i]!;
-		y[i] = embedding[2 * i + 1]!;
+		x[i] = embedding[out * i]!;
+		y[i] = embedding[out * i + 1]!;
+		if (out === 3) z[i] = embedding[3 * i + 2]!;
 	}
-	return { method, x, y, quality: { ...quality, k: Math.min(QUALITY_K, n - 1) }, warm, sampled };
+	return { method, x, y, z, dims: out, quality: { ...quality, k: Math.min(QUALITY_K, n - 1) }, warm, sampled };
 }

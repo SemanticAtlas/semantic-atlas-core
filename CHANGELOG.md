@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-28
+
+### Added
+
+- `SpaceView` (see `docs/SPACE.md`): the notes in 3D with WebGL 2, orbit camera, keyboard flight, cluster names facing the camera and fading with distance, picking, live positions, handling of the loss of the WebGL context, a message when WebGL 2 is missing. Camera math `orbitEye`, `viewProjection`, `project`, `fitOrbit`, `cameraAxes`.
+- `projectVault(..., { dims: 3 })`: t-SNE, UMAP and PaCMAP maps in 3D (warm start and quality too); results carry `z` and `dims`.
+
 ## [0.10.0] - 2026-11-28
 
 ### Added
@@ -136,7 +143,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.7.0...v0.8.0
