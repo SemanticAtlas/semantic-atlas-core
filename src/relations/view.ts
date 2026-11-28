@@ -218,6 +218,16 @@ export class RelationsView {
 		this.draw();
 	}
 
+	/** Colours in use (read from the CSS custom properties). */
+	currentTheme(): Theme {
+		return { ...this.theme };
+	}
+
+	/** Re-measures the canvas and re-reads the colours (also done automatically on resize). */
+	notifyResize(): void {
+		this.resize();
+	}
+
 	isAnimating(): boolean {
 		return this.frame !== null;
 	}
@@ -421,6 +431,9 @@ export class RelationsView {
 	}
 
 	private resize(): void {
+		// A view built before being attached (e.g. a restored tab) read the default colours:
+		// read them again now that the canvas is in the document.
+		if (this.canvas.isConnected) this.theme = readTheme(this.canvas);
 		const win = this.doc.defaultView;
 		const ratio = win?.devicePixelRatio ?? 1;
 		const width = Math.max(1, this.canvas.clientWidth || this.cam.width);

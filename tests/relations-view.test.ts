@@ -198,3 +198,18 @@ describe('<sa-relations>', () => {
 		expect(() => { defineRelationsElement(customElements); }).not.toThrow();
 	});
 });
+
+describe('theme', () => {
+	it('reads the colours again once attached, so a view built off screen gets the real theme', () => {
+		const detached = document.createElement('div');
+		const view = new RelationsView(detached, atlas, { reducedMotion: true });
+		view.setData(data);
+		document.body.append(detached);
+		// Set on the canvas itself: the test DOM does not inherit custom properties.
+		detached.querySelector('canvas')?.style.setProperty('--sa-text', 'rgb(1, 2, 3)');
+		view.notifyResize();
+		expect(view.currentTheme().text).toBe('rgb(1, 2, 3)');
+		view.dispose();
+		detached.remove();
+	});
+});
