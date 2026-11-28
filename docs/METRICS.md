@@ -126,3 +126,11 @@ Every measure computed by the core has an entry here: definition, layer used, co
 - **Layer**: semantic (note vectors).
 - **Complexity**: O(pairs × d) once per 10 % change of the index size, then O(log pairs) per hit.
 - **Validity**: relative to this index: the same pair has another centile in another vault. Below about the 90th centile a pair is hardly related. Undefined (NaN) with fewer than two notes.
+
+## Per-language centring
+
+- **Definition**: the language of a note is 'fr' or 'en' when it has more French than English common words or the reverse (31 and 30 words), else undecided. Each vector (note, passage, query, axis) minus the running mean of the note vectors of its language (of all notes when undecided), normalised to unit length.
+- **Layer**: semantic (note and passage vectors).
+- **Complexity**: O(d) per vector; the centred indexes are rebuilt (O(vectors × d)) when the means changed since the last query.
+- **Validity**: measured on 480 Wikipedia introductions in French and English (spike S5): purity +0.019 for granite, translation retrieval unchanged, detector right on every document. Other languages are left undecided (centred on the overall mean). Short queries are usually undecided.
+- **Reference**: spike S5 report (`spikes/s5-qwen3/README.md`, branch `spike/s5-qwen3`); Mu and Viswanath (2018), All-but-the-top, for mean removal of embeddings.

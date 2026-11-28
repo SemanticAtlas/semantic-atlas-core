@@ -95,4 +95,37 @@ describe('SemanticIndex', () => {
 		expect(v.vectors.length).toBe(8);
 		index.close();
 	});
+
+	it('centres the vectors by language, so that a translation comes before another topic of the same language', async () => {
+		// Topic on axes 0 and 1, language offset on axis 2 (fr +, en −), as multilingual models do.
+		const unit = (...x: number[]): Float32Array => Float32Array.from(x, (v) => v / Math.hypot(...x));
+		const vectors: Record<string, Float32Array> = {
+			'jazz-fr.md': unit(1, 0, 1.5, 0),
+			'pain-fr.md': unit(0, 1, 1.5, 0),
+			'jazz-en.md': unit(1, 0, -1.5, 0),
+			'bread-en.md': unit(0, 1, -1.5, 0),
+		};
+		const embedder: Embedder = {
+			async embedNotes(ns, onNote) {
+				for (const n of ns) onNote({ id: n.id, vector: vectors[n.id]!, chunks: [{ start: 0, end: 1, headings: [], tokens: 1, vector: vectors[n.id]! }], truncatedChunks: 0 });
+			},
+			async embedQuery() {
+				return unit(1, 0, 0, 0);
+			},
+		};
+		const texts = [
+			note('jazz-fr.md', 'Le jazz', 'Le jazz est une musique qui est née dans le sud des États-Unis.'),
+			note('pain-fr.md', 'Le pain', 'Le pain est un aliment qui est fait avec de la farine et de l’eau.'),
+			note('jazz-en.md', 'Jazz', 'Jazz is a music that was born in the south of the United States.'),
+			note('bread-en.md', 'Bread', 'Bread is a food that is made of flour and water.'),
+		];
+		const raw = await SemanticIndex.open({ embedder, store: await openIndexStore('t4', new IDBFactory()), spec, centring: 'none' });
+		await raw.update(texts);
+		expect(raw.related('jazz-fr.md', 1)[0]!.id).toBe('pain-fr.md');
+		raw.close();
+		const centred = await SemanticIndex.open({ embedder, store: await openIndexStore('t5', new IDBFactory()), spec });
+		await centred.update(texts);
+		expect(centred.related('jazz-fr.md', 1)[0]!.id).toBe('jazz-en.md');
+		centred.close();
+	});
 });

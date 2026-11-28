@@ -58,6 +58,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-28
+
+### Added
+
+- Per-language centring (decision D14): `detectLanguage` (French and English common words) and `LanguageCentring` (running means per language). `SemanticIndex` centres note, passage, query and axis vectors by language by default (`centring: 'none'` to turn it off); stored vectors stay raw and records keep their language (`NoteRecord.lang`). On the S2 bench, topic purity 0.686 → 0.705 for granite.
+
 ## [0.14.0] - 2026-11-28
 
 ### Added
@@ -234,7 +240,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.12.0...v0.13.0
@@ -679,6 +686,14 @@ Every measure computed by the core has an entry here: definition, layer used, co
 - **Complexity**: O(pairs × d) once per 10 % change of the index size, then O(log pairs) per hit.
 - **Validity**: relative to this index: the same pair has another centile in another vault. Below about the 90th centile a pair is hardly related. Undefined (NaN) with fewer than two notes.
 
+## Per-language centring
+
+- **Definition**: the language of a note is 'fr' or 'en' when it has more French than English common words or the reverse (31 and 30 words), else undecided. Each vector (note, passage, query, axis) minus the running mean of the note vectors of its language (of all notes when undecided), normalised to unit length.
+- **Layer**: semantic (note and passage vectors).
+- **Complexity**: O(d) per vector; the centred indexes are rebuilt (O(vectors × d)) when the means changed since the last query.
+- **Validity**: measured on 480 Wikipedia introductions in French and English (spike S5): purity +0.019 for granite, translation retrieval unchanged, detector right on every document. Other languages are left undecided (centred on the overall mean). Short queries are usually undecided.
+- **Reference**: spike S5 report (`spikes/s5-qwen3/README.md`, branch `spike/s5-qwen3`); Mu and Viswanath (2018), All-but-the-top, for mean removal of embeddings.
+
 
 <!-- docs/PHYSICS.md -->
 
@@ -873,6 +888,7 @@ index.noteVectors();                    // for analyzeVault and projectVault
 
 - **Incremental**: each note's content hash (with the model and passage settings) is stored; `update` embeds only notes whose hash changed, and indexes the words of all given notes.
 - **Rebuild**: another model, index format or passage settings empties the store before use; it is never read partially.
+- **Per-language centring** (decision D14, default; `centring: 'none'` turns it off): multilingual models put notes of one language closer together whatever their topic. Each note's language is guessed from French and English common words (`detectLanguage`, kept with the record), and vectors are centred on the mean of their language's notes (the mean of all notes when undecided) before related notes, search, analysis and projections; queries and axes are centred the same way. Stored vectors stay raw. On the S2 bench (granite): topic purity of the 10 nearest notes 0.686 → 0.705, translations found unchanged.
 - **Settings**: `titleWeight` (0.2), `maxChunkTokens` (256), `overlapTokens` (32), `minTokens` (8), `includeCode` (false).
 
 ## How related is "related"?

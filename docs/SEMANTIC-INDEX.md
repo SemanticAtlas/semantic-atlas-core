@@ -15,6 +15,7 @@ index.noteVectors();                    // for analyzeVault and projectVault
 
 - **Incremental**: each note's content hash (with the model and passage settings) is stored; `update` embeds only notes whose hash changed, and indexes the words of all given notes.
 - **Rebuild**: another model, index format or passage settings empties the store before use; it is never read partially.
+- **Per-language centring** (decision D14, default; `centring: 'none'` turns it off): multilingual models put notes of one language closer together whatever their topic. Each note's language is guessed from French and English common words (`detectLanguage`, kept with the record), and vectors are centred on the mean of their language's notes (the mean of all notes when undecided) before related notes, search, analysis and projections; queries and axes are centred the same way. Stored vectors stay raw. On the S2 bench (granite): topic purity of the 10 nearest notes 0.686 → 0.705, translations found unchanged.
 - **Settings**: `titleWeight` (0.2), `maxChunkTokens` (256), `overlapTokens` (32), `minTokens` (8), `includeCode` (false).
 
 ## How related is "related"?
