@@ -29,3 +29,7 @@ docs:
 
 # Everything CI runs; run it before committing
 check: lint typecheck test build docs
+
+# Build the distribution commit (dist branch) and tag core-dist-v<version>; pushes nothing
+dist:
+    ./scripts/make-dist.sh
