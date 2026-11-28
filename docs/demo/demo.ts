@@ -26,6 +26,7 @@ const wasm = await (await fetch(new URL('engine.wasm', import.meta.url))).arrayB
 const atlas = await createAtlas(wasm);
 defineRelationsElement(customElements);
 const graph = document.getElementById('graph') as RelationsElement;
+graph.showUnresolved = true;
 graph.atlas = atlas;
 graph.data = { nodes, edges };
 graph.addEventListener('sa-open', (e) => {

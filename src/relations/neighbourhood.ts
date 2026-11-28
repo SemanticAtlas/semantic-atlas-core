@@ -48,8 +48,8 @@ export interface Triplets {
 	rows: Uint32Array;
 	cols: Uint32Array;
 	vals: Float32Array;
-	/** Edge kind of each triplet. */
-	kinds: LinkLayer[];
+	/** Edge kind of each triplet ('unresolved' for edges to ghost notes). */
+	kinds: (LinkLayer | 'unresolved')[];
 }
 
 /**
@@ -62,7 +62,7 @@ export function inducedTriplets(graph: LinkGraph, nodes: readonly number[], laye
 	const rows: number[] = [];
 	const cols: number[] = [];
 	const vals: number[] = [];
-	const kinds: LinkLayer[] = [];
+	const kinds: (LinkLayer | 'unresolved')[] = [];
 	for (const layer of layers) {
 		const m = graph.layers[layer];
 		for (const g of [...nodes].sort((a, b) => a - b)) {

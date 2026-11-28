@@ -99,6 +99,52 @@ describe('RelationsView', () => {
 		expect(view.isAnimating()).toBe(false);
 	});
 
+	it('hides links to notes that do not exist by default', () => {
+		const view = mount();
+		view.setData(data);
+		expect([...host.querySelectorAll('tbody th')].map((t) => t.textContent)).not.toContain('missing');
+		expect(view.positions().x.length).toBe(4);
+		view.dispose();
+	});
+
+	it('draws notes that do not exist yet as ghost nodes, listed and openable as such', () => {
+		const onOpen = vi.fn();
+		const view = mount({ showUnresolved: true, onOpen, labels: { unresolvedNote: '(not created)' } });
+		view.setData(data);
+		expect(view.positions().x.length).toBe(5);
+		const ghostRow = [...host.querySelectorAll('tbody tr')].find((r) => r.querySelector('th')?.textContent.includes('missing'));
+		expect(ghostRow?.querySelector('th')?.textContent).toBe('missing (not created)');
+		expect(ghostRow?.querySelectorAll('td')[1]?.textContent).toContain('Alpha');
+		ghostRow?.querySelector<HTMLButtonElement>('th button')?.click();
+		expect(onOpen).toHaveBeenCalledWith('missing', { unresolved: true });
+		const alphaRow = host.querySelector('tbody tr');
+		expect(alphaRow?.querySelectorAll('td')[0]?.textContent).toContain('missing');
+		view.dispose();
+	});
+
+	it('keeps one ghost per missing target, shared by its sources', () => {
+		const view = mount({ showUnresolved: true });
+		view.setData({
+			nodes: data.nodes,
+			edges: [
+				{ from: 'a.md', to: 'todo', kind: 'unresolved', count: 1 },
+				{ from: 'b.md', to: 'todo', kind: 'unresolved', count: 2 },
+			],
+		});
+		expect(view.positions().x.length).toBe(5);
+		view.dispose();
+	});
+
+	it('only shows the ghosts of the visible notes in a local graph', () => {
+		const view = mount({ showUnresolved: true });
+		view.setData(data);
+		view.setFocus('b.md', 0);
+		expect(view.positions().x.length).toBe(1);
+		view.setFocus('a.md', 0);
+		expect(view.positions().x.length).toBe(2);
+		view.dispose();
+	});
+
 	it('is safe to use with an empty graph', () => {
 		const view = mount();
 		view.setData({ nodes: [], edges: [] });
@@ -123,6 +169,29 @@ describe('<sa-relations>', () => {
 		});
 		el.shadowRoot?.querySelector<HTMLButtonElement>('tbody th button')?.click();
 		expect(opened).toHaveBeenCalledWith('a.md');
+	});
+
+	it('marks ghost notes in sa-open', () => {
+		host = document.createElement('div');
+		document.body.append(host);
+		const el = document.createElement('sa-relations') as HTMLElement & {
+			atlas: Atlas;
+			data: RelationsData;
+			reducedMotion: boolean;
+			showUnresolved: boolean;
+		};
+		el.reducedMotion = true;
+		el.showUnresolved = true;
+		el.atlas = atlas;
+		el.data = data;
+		host.append(el);
+		const opened = vi.fn();
+		el.addEventListener('sa-open', (e) => {
+			opened((e as CustomEvent).detail);
+		});
+		const rows = [...(el.shadowRoot?.querySelectorAll('tbody tr') ?? [])];
+		rows.find((r) => r.querySelector('th')?.textContent.startsWith('missing'))?.querySelector<HTMLButtonElement>('th button')?.click();
+		expect(opened).toHaveBeenCalledWith({ id: 'missing', unresolved: true });
 	});
 
 	it('can be defined twice without throwing', () => {

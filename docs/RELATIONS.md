@@ -31,13 +31,14 @@ el.depth = 2; // links followed in either direction; null focus shows everything
 | `labels` | Interface strings in the host's language (see `RelationsLabels`; English by default). |
 | `focusNote`, `depth` | Local graph: the notes within `depth` links of `focusNote`. |
 | `reducedMotion` | Forces the reduced-motion mode; defaults to the user's `prefers-reduced-motion`. |
+| `showUnresolved` | Draws the targets of unresolved links as ghost notes (off by default). Set it before the element is first rendered. |
 | `refreshTheme()` | Re-reads the colours after a theme change. |
 
-Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, on Enter, or from the table.
+Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, on Enter, or from the table. For a ghost note, `detail` is `{ id, unresolved: true }`, where `id` is the raw link target, so the host can offer to create the note.
 
 ## Use it without custom elements
 
-`new RelationsView(container, atlas, { labels, onOpen, reducedMotion, layers, params, seed })`, then `setData`, `setFocus(id, depth)`, `refreshTheme()` and `dispose()`. This suits hosts with several windows (each window has its own element registry) or their own component system. Add `RELATIONS_CSS` (or equivalent styles) to the page.
+`new RelationsView(container, atlas, { labels, onOpen, showUnresolved, reducedMotion, layers, params, seed })`; `onOpen(id, info?)` receives `{ unresolved: true }` for a ghost note, then `setData`, `setFocus(id, depth)`, `refreshTheme()` and `dispose()`. This suits hosts with several windows (each window has its own element registry) or their own component system. Add `RELATIONS_CSS` (or equivalent styles) to the page.
 
 ## Interaction
 
@@ -52,7 +53,8 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 
 ## Display
 
-- **Edge kinds are told apart by the line, not only by colour**: links are solid, embeds dashed, property links dotted. An arrowhead points to the target.
+- **Edge kinds are told apart by the line, not only by colour**: links are solid, embeds dashed, property links dotted, and links to notes that do not exist yet dash-dotted. An arrowhead points to the target.
+- **Ghost notes** (with `showUnresolved`): one hollow, faded node per missing target, shared by all the notes that link to it, and labelled with the raw target. In the table, a ghost is listed in italics with `labels.unresolvedNote` ("(not created)" by default). In a local graph, only the ghosts of the visible notes are shown.
 - **Selection and focus** get a ring. Other notes are dimmed while a note is selected.
 - **Node size** grows with the number of links.
 - **Labels** are always shown for the selected, hovered and focused notes and for the neighbours of the selection. Everyone else is labelled when zoomed in, the most linked first, skipping labels that would overlap.

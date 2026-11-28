@@ -1,6 +1,7 @@
 /**
  * Canvas 2D drawing of a node-link graph. Shapes, not only colours, tell the edge kinds apart:
- * links are solid, embeds dashed, property links dotted.
+ * links are solid, embeds dashed, property links dotted, links to notes that do not exist yet
+ * dash-dotted, towards hollow "ghost" nodes.
  */
 import type { LinkLayer } from '../model/graph.js';
 import { worldToScreen, type Camera } from './camera.js';
@@ -14,7 +15,9 @@ export interface GraphScene {
 	degrees: readonly number[];
 	rows: Uint32Array;
 	cols: Uint32Array;
-	kinds: readonly LinkLayer[];
+	kinds: readonly (LinkLayer | 'unresolved')[];
+	/** Notes that do not exist yet (ghosts): drawn hollow and faded. */
+	ghosts: ReadonlySet<number>;
 	/** Selected node, or -1. */
 	selected: number;
 	hovered: number;
@@ -26,7 +29,7 @@ export interface GraphScene {
 	pixelRatio: number;
 }
 
-const DASH: Record<LinkLayer, number[]> = { link: [], embed: [6, 4], property: [1.5, 3] };
+const DASH: Record<LinkLayer | 'unresolved', number[]> = { link: [], embed: [6, 4], property: [1.5, 3], unresolved: [9, 3, 2, 3] };
 
 export const nodeRadius = (degree: number): number => 4 + Math.sqrt(degree) * 1.5;
 
@@ -79,11 +82,23 @@ export function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void {
 		const p = worldToScreen(cam, s.xs[i]!, s.ys[i]!);
 		const r = nodeRadius(s.degrees[i] ?? 0);
 		const strong = i === s.selected || s.highlighted.has(i) || i === s.hovered;
-		ctx.globalAlpha = dimmed && !strong ? 0.35 : 1;
-		ctx.fillStyle = i === s.selected || i === s.hovered ? theme.accent : theme.node;
+		const ghost = s.ghosts.has(i);
+		ctx.globalAlpha = (dimmed && !strong ? 0.35 : 1) * (ghost ? 0.7 : 1);
+		const colour = i === s.selected || i === s.hovered ? theme.accent : theme.node;
 		ctx.beginPath();
 		ctx.arc(p.x, p.y, r, 0, 2 * Math.PI);
-		ctx.fill();
+		if (ghost) {
+			ctx.fillStyle = theme.background;
+			ctx.fill();
+			ctx.strokeStyle = colour;
+			ctx.lineWidth = 1.5;
+			ctx.setLineDash([3, 2]);
+			ctx.stroke();
+			ctx.setLineDash([]);
+		} else {
+			ctx.fillStyle = colour;
+			ctx.fill();
+		}
 		if (i === s.selected || i === s.focus) {
 			ctx.globalAlpha = 1;
 			ctx.strokeStyle = theme.accent;

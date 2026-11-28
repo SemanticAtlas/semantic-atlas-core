@@ -37,6 +37,19 @@ export interface RelationsLabels {
 	summary: (notes: number, links: number, unresolved: number) => string;
 	/** Announced when a note is selected from the keyboard. */
 	selected: (label: string) => string;
+	/** Appended to the name of a note that does not exist yet, e.g. "(not created)". */
+	unresolvedNote: string;
+}
+
+/** Extra information given with `onOpen` / `sa-open` for a note that does not exist yet. */
+export interface OpenInfo {
+	unresolved: true;
+}
+
+interface DisplayNode {
+	id: string;
+	label: string;
+	ghost: boolean;
 }
 
 export const DEFAULT_LABELS: RelationsLabels = {
@@ -48,11 +61,15 @@ export const DEFAULT_LABELS: RelationsLabels = {
 	summary: (notes, links, unresolved) =>
 		`${notes} ${notes === 1 ? 'note' : 'notes'}, ${links} ${links === 1 ? 'link' : 'links'}, ${unresolved} unresolved ${unresolved === 1 ? 'link' : 'links'}`,
 	selected: (label) => `Selected: ${label}`,
+	unresolvedNote: '(not created)',
 };
 
 export interface RelationsViewOptions {
 	labels: Partial<RelationsLabels>;
-	onOpen: (id: string) => void;
+	/** `info` is given only for a note that does not exist yet (a ghost). */
+	onOpen: (id: string, info?: OpenInfo) => void;
+	/** Draws the targets of unresolved links as ghost notes. Off by default. */
+	showUnresolved: boolean;
 	/** Computes the layout off screen and only draws the stable result. Defaults to the user's preference. */
 	reducedMotion: boolean;
 	layers: readonly LinkLayer[];
@@ -72,6 +89,7 @@ export const RELATIONS_CSS = `
 .sa-relations-list caption { text-align: start; font-weight: 600; padding: 0.25rem 0; }
 .sa-relations-list th, .sa-relations-list td { text-align: start; vertical-align: top; padding: 0.15rem 0.4rem; }
 .sa-relations-list button { font: inherit; color: inherit; background: none; border: none; padding: 0.2rem 0.1rem; min-height: 24px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.sa-relations-list button.sa-relations-ghost { font-style: italic; opacity: 0.8; }
 .sa-relations-list button:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); }
 `;
 
@@ -95,6 +113,8 @@ export class RelationsView {
 	private depth = 1;
 	/** Global indices of the visible notes, in data order. */
 	private visible: number[] = [];
+	/** Notes drawn: the visible notes, then the ghosts. */
+	private items: DisplayNode[] = [];
 	private triplets: Triplets = { n: 0, rows: new Uint32Array(0), cols: new Uint32Array(0), vals: new Float32Array(0), kinds: [] };
 	private localAdjacency: number[][] = [];
 	private degrees: number[] = [];
@@ -120,6 +140,7 @@ export class RelationsView {
 		this.labels = { ...DEFAULT_LABELS, ...options.labels };
 		this.options = {
 			onOpen: options.onOpen ?? ((): void => undefined),
+			showUnresolved: options.showUnresolved ?? false,
 			reducedMotion: options.reducedMotion ?? (win ? win.matchMedia('(prefers-reduced-motion: reduce)').matches : false),
 			layers: options.layers ?? ALL_LAYERS,
 			params: options.params ?? {},
@@ -223,12 +244,37 @@ export class RelationsView {
 			focus === undefined
 				? graph.nodeIds.map((_, i) => i)
 				: neighbourhood(graph, focus, this.depth, this.options.layers);
-		this.triplets = inducedTriplets(graph, this.visible, this.options.layers);
-		const n = this.visible.length;
-		this.localAdjacency = Array.from({ length: n }, () => [] as number[]);
+		const induced = inducedTriplets(graph, this.visible, this.options.layers);
 		const fullAdjacency = adjacency(graph, this.options.layers);
 		const position = new Map(this.visible.map((g, i) => [g, i]));
+		this.items = this.visible.map((g) => ({ id: graph.nodeIds[g] ?? '', label: this.data.nodes[g]?.label ?? '', ghost: false }));
 		this.degrees = this.visible.map((g) => fullAdjacency[g]?.length ?? 0);
+		const rows = Array.from(induced.rows);
+		const cols = Array.from(induced.cols);
+		const vals = Array.from(induced.vals);
+		const kinds = [...induced.kinds];
+		if (this.options.showUnresolved) {
+			const ghostIndex = new Map<string, number>();
+			for (const u of graph.unresolved) {
+				const from = position.get(u.from);
+				if (from === undefined) continue;
+				let g = ghostIndex.get(u.target);
+				if (g === undefined) {
+					g = this.items.length;
+					ghostIndex.set(u.target, g);
+					this.items.push({ id: u.target, label: u.target, ghost: true });
+					this.degrees.push(0);
+				}
+				this.degrees[g]! += 1;
+				rows.push(from);
+				cols.push(g);
+				vals.push(u.count);
+				kinds.push('unresolved');
+			}
+		}
+		const n = this.items.length;
+		this.triplets = { n, rows: Uint32Array.from(rows), cols: Uint32Array.from(cols), vals: Float32Array.from(vals), kinds };
+		this.localAdjacency = Array.from({ length: n }, () => [] as number[]);
 		for (let k = 0; k < this.triplets.rows.length; k++) {
 			const i = this.triplets.rows[k]!;
 			const j = this.triplets.cols[k]!;
@@ -247,7 +293,7 @@ export class RelationsView {
 		this.stopLoop();
 		this.sim?.dispose();
 		this.sim = null;
-		const n = this.visible.length;
+		const n = this.items.length;
 		this.xs = new Float32Array(n);
 		this.ys = new Float32Array(n);
 		this.userMovedCamera = false;
@@ -273,9 +319,9 @@ export class RelationsView {
 	// ---- table and status -------------------------------------------------------------------
 
 	private renderTable(): void {
-		const nodes = this.data.nodes;
-		const outgoing = Array.from({ length: this.visible.length }, () => new Set<number>());
-		const incoming = Array.from({ length: this.visible.length }, () => new Set<number>());
+		const items = this.items;
+		const outgoing = Array.from({ length: items.length }, () => new Set<number>());
+		const incoming = Array.from({ length: items.length }, () => new Set<number>());
 		for (let k = 0; k < this.triplets.rows.length; k++) {
 			const i = this.triplets.rows[k]!;
 			const j = this.triplets.cols[k]!;
@@ -284,9 +330,7 @@ export class RelationsView {
 			incoming[j]!.add(i);
 		}
 		this.tbody.replaceChildren();
-		this.visible.forEach((g, i) => {
-			const node = nodes[g];
-			if (!node) return;
+		items.forEach((node, i) => {
 			const row = this.el('tr');
 			const th = this.el('th');
 			th.scope = 'row';
@@ -296,7 +340,7 @@ export class RelationsView {
 				[...set]
 					.sort((a, b) => a - b)
 					.forEach((j, k) => {
-						const other = nodes[this.visible[j]!];
+						const other = items[j];
 						if (!other) return;
 						if (k > 0) td.append(this.doc.createTextNode(', '));
 						td.append(this.openButton(other));
@@ -308,18 +352,27 @@ export class RelationsView {
 		});
 	}
 
-	private openButton(node: RelationsNode): HTMLButtonElement {
+	private openButton(node: DisplayNode): HTMLButtonElement {
 		const button = this.el('button');
 		button.type = 'button';
-		button.textContent = node.label;
-		button.addEventListener('click', () => { this.options.onOpen(node.id); });
+		button.textContent = node.ghost ? `${node.label} ${this.labels.unresolvedNote}` : node.label;
+		if (node.ghost) button.classList.add('sa-relations-ghost');
+		button.addEventListener('click', () => {
+			this.openItem(node);
+		});
 		return button;
+	}
+
+	private openItem(node: DisplayNode): void {
+		if (node.ghost) this.options.onOpen(node.id, { unresolved: true });
+		else this.options.onOpen(node.id);
 	}
 
 	private renderStatus(extra?: string): void {
 		const visibleSet = new Set(this.visible);
 		const pairs = new Set<string>();
 		for (let k = 0; k < this.triplets.rows.length; k++) {
+			if (this.triplets.kinds[k] === 'unresolved') continue;
 			if (this.triplets.rows[k] !== this.triplets.cols[k]) pairs.add(`${this.triplets.rows[k]},${this.triplets.cols[k]}`);
 		}
 		const unresolved = (this.graph?.unresolved ?? []).filter((u) => visibleSet.has(u.from)).length;
@@ -389,11 +442,12 @@ export class RelationsView {
 			cam: this.cam,
 			xs: this.xs,
 			ys: this.ys,
-			labels: this.visible.map((g) => this.data.nodes[g]?.label ?? ''),
+			labels: this.items.map((item) => item.label),
 			degrees: this.degrees,
 			rows: this.triplets.rows,
 			cols: this.triplets.cols,
 			kinds: this.triplets.kinds,
+			ghosts: new Set(this.items.flatMap((item, i) => (item.ghost ? [i] : []))),
 			selected: this.selected,
 			hovered: this.hovered,
 			focus: focusGlobal === undefined ? -1 : this.visible.indexOf(focusGlobal),
@@ -529,7 +583,7 @@ export class RelationsView {
 
 	private select(i: number, announce = false): void {
 		this.selected = i;
-		const label = i >= 0 ? this.data.nodes[this.visible[i]!]?.label : undefined;
+		const label = i >= 0 ? this.items[i]?.label : undefined;
 		this.renderStatus(announce && label ? this.labels.selected(label) : undefined);
 		this.draw();
 	}
@@ -542,8 +596,8 @@ export class RelationsView {
 	}
 
 	private open(i: number): void {
-		const node = this.data.nodes[this.visible[i]!];
-		if (node) this.options.onOpen(node.id);
+		const node = this.items[i];
+		if (node) this.openItem(node);
 	}
 
 	// ---- helpers ----------------------------------------------------------------------------
@@ -573,6 +627,8 @@ export interface RelationsElement extends HTMLElement {
 	focusNote: string | null;
 	depth: number;
 	reducedMotion: boolean | undefined;
+	/** Draws notes that do not exist yet as ghosts; read when the element is first rendered. */
+	showUnresolved: boolean;
 	refreshTheme(): void;
 }
 
@@ -595,6 +651,7 @@ export function defineRelationsElement(
 		private focusValue: string | null = null;
 		private depthValue = 1;
 		reducedMotion: boolean | undefined = undefined;
+		showUnresolved = false;
 		private view: RelationsView | null = null;
 
 		get data(): RelationsData {
@@ -646,7 +703,9 @@ export function defineRelationsElement(
 			shadow.append(container);
 			const options: Partial<RelationsViewOptions> = {
 				labels: this.labels,
-				onOpen: (id) => this.dispatchEvent(new CustomEvent('sa-open', { detail: { id }, bubbles: true, composed: true })),
+				showUnresolved: this.showUnresolved,
+				onOpen: (id, info) =>
+					this.dispatchEvent(new CustomEvent('sa-open', { detail: info ? { id, ...info } : { id }, bubbles: true, composed: true })),
 			};
 			if (this.reducedMotion !== undefined) options.reducedMotion = this.reducedMotion;
 			this.view = new RelationsView(container, this.atlas, options);
