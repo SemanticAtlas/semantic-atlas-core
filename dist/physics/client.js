@@ -12,7 +12,7 @@ export class PhysicsClient {
             if (m.type === 'ready')
                 this.resolveReady?.();
             else if (m.type === 'frame')
-                this.listener?.({ x: m.x, y: m.y, alpha: m.alpha, stable: m.stable });
+                this.listener?.(m.z ? { x: m.x, y: m.y, z: m.z, alpha: m.alpha, stable: m.stable } : { x: m.x, y: m.y, alpha: m.alpha, stable: m.stable });
             else {
                 this.rejectReady?.(new Error(m.message));
                 this.errorListener?.(m.message);
@@ -48,11 +48,11 @@ export class PhysicsClient {
     setForces(forces) {
         this.worker.postMessage({ type: 'forces', forces });
     }
-    setAnchors(x, y) {
-        this.worker.postMessage({ type: 'anchors', x, y });
+    setAnchors(x, y, z) {
+        this.worker.postMessage(z ? { type: 'anchors', x, y, z } : { type: 'anchors', x, y });
     }
-    pin(i, x, y) {
-        this.worker.postMessage({ type: 'pin', i, x, y });
+    pin(i, x, y, z) {
+        this.worker.postMessage(z === undefined ? { type: 'pin', i, x, y } : { type: 'pin', i, x, y, z });
     }
     unpin(i) {
         this.worker.postMessage({ type: 'unpin', i });

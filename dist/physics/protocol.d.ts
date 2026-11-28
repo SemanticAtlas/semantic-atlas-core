@@ -3,6 +3,8 @@ import type { ExtraForces, ForceParams } from '@semanticatlas/engine';
 import type { PhysicsTriplets } from './graph.js';
 export interface PhysicsSetup {
     n: number;
+    /** 2 (default) or 3 dimensions. */
+    dims?: 2 | 3;
     /** Simulated edges (see `physicsEdges`); weights are stiffnesses. */
     edges: PhysicsTriplets;
     /** Group of each node, for cohesion. */
@@ -11,11 +13,13 @@ export interface PhysicsSetup {
     anchors?: {
         x: Float32Array;
         y: Float32Array;
+        z?: Float32Array;
     };
     /** Starting positions (a projection, or the previous layout). */
     positions?: {
         x: Float32Array;
         y: Float32Array;
+        z?: Float32Array;
     };
     params?: Partial<ForceParams>;
     forces?: Partial<ExtraForces>;
@@ -39,11 +43,13 @@ export type PhysicsRequest = {
     type: 'anchors';
     x: Float32Array;
     y: Float32Array;
+    z?: Float32Array;
 } | {
     type: 'pin';
     i: number;
     x: number;
     y: number;
+    z?: number;
 } | {
     type: 'unpin';
     i: number;
@@ -60,7 +66,8 @@ export type PhysicsResponse = {
 } | {
     type: 'frame';
     x: Float32Array;
-    y: Float32Array;
+    y: Float32Array; /** In 3D only. */
+    z?: Float32Array;
     alpha: number;
     stable: boolean;
 } | {

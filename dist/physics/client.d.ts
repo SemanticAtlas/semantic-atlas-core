@@ -13,6 +13,8 @@ export interface PhysicsWorkerLike {
 export interface PhysicsFrame {
     x: Float32Array;
     y: Float32Array;
+    /** In 3D only. */
+    z?: Float32Array;
     alpha: number;
     stable: boolean;
 }
@@ -31,8 +33,8 @@ export declare class PhysicsClient {
     start(setup: PhysicsSetup): void;
     setParams(params: Partial<ForceParams>): void;
     setForces(forces: Partial<ExtraForces>): void;
-    setAnchors(x: Float32Array, y: Float32Array): void;
-    pin(i: number, x: number, y: number): void;
+    setAnchors(x: Float32Array, y: Float32Array, z?: Float32Array): void;
+    pin(i: number, x: number, y: number, z?: number): void;
     unpin(i: number): void;
     reheat(alpha?: number): void;
     freeze(): void;

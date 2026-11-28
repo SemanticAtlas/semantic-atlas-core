@@ -49,6 +49,11 @@ export interface RelationsViewOptions {
     layers: readonly LinkLayer[];
     params: Partial<ForceParams>;
     seed: number;
+    /**
+     * Places disconnected groups and isolated notes next to each other when that shows the
+     * notes clearly larger (default true), instead of the far places the forces push them to.
+     */
+    pack: boolean;
 }
 /** Stylesheet for the view; class names are prefixed with `sa-`. */
 export declare const RELATIONS_CSS = "\n.sa-relations { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; min-height: 0; }\n.sa-relations-canvas { display: block; flex: 1 1 auto; width: 100%; min-height: 240px; touch-action: none; border-radius: 4px; background: var(--sa-background, transparent); }\n.sa-relations-canvas-pointer { cursor: pointer; }\n.sa-relations-canvas:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); outline-offset: 2px; }\n.sa-relations-status { margin: 0; font-size: 0.85em; }\n.sa-relations-list { overflow: auto; max-height: 40%; }\n.sa-relations-list table { border-collapse: collapse; width: 100%; font-size: 0.9em; }\n.sa-relations-list caption { text-align: start; font-weight: 600; padding: 0.25rem 0; }\n.sa-relations-list th, .sa-relations-list td { text-align: start; vertical-align: top; padding: 0.15rem 0.4rem; }\n.sa-relations-list button { font: inherit; color: inherit; background: none; border: none; padding: 0.2rem 0.1rem; min-height: 24px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }\n.sa-relations-list button.sa-relations-ghost { font-style: italic; opacity: 0.8; }\n.sa-relations-list button:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); }\n";
@@ -77,8 +82,16 @@ export declare class RelationsView {
     private localAdjacency;
     private degrees;
     private sim;
+    /** Drawn positions: the simulation's, with each component moved by its packing offset. */
     private xs;
     private ys;
+    private simX;
+    private simY;
+    private comps;
+    private offX;
+    private offY;
+    /** Whether the packed arrangement is in use (it is only when it shows the notes larger). */
+    private packed;
     private cam;
     private userMovedCamera;
     private selected;
@@ -107,6 +120,11 @@ export declare class RelationsView {
     dispose(): void;
     private rebuild;
     private restartSimulation;
+    /**
+     * Reads the simulation's positions and packs the components. While it moves, the offsets
+     * follow their target smoothly (no jumps when the packing changes); `snap` sets them at once.
+     */
+    private readPositions;
     private renderTable;
     private openButton;
     private openItem;

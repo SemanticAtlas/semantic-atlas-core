@@ -1,7 +1,7 @@
-# @semanticatlas/core 0.11.1 (distribution)
+# @semanticatlas/core 0.12.0 (distribution)
 
-Built package of [semantic-atlas-core](https://github.com/SemanticAtlas/semantic-atlas-core) at commit `5d975ea33fa76a254514c4005efb3ef0667419ec`. It depends on `@semanticatlas/engine` (github:SemanticAtlas/semantic-atlas-engine#engine-dist-v0.5.0). See docs/ and the source repository.
+Built package of [semantic-atlas-core](https://github.com/SemanticAtlas/semantic-atlas-core) at commit `b2abc0fafb596f70246fa91068b4338c216e8337`. It depends on `@semanticatlas/engine` (github:SemanticAtlas/semantic-atlas-engine#engine-dist-v0.6.0). See docs/ and the source repository.
 
 ```json
-"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.11.1"
+"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.12.0"
 ```
