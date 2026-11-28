@@ -39,7 +39,7 @@ export interface ExplorerData {
 	edges: ExplorerEdge[];
 	legend: ExplorerLegend;
 	/** Names drawn at the centre of their members (clusters). */
-	areas?: { name: string; members: number[] }[];
+	areas?: { name: string; members: number[]; /** Colour of the halo. */ colour?: string }[];
 }
 
 export interface ExplorerLabels {
@@ -63,6 +63,15 @@ export interface ExplorerOptions {
 	onOpen: (id: string) => void;
 	/** Above this number of edges, only those of the hovered or selected note are drawn. */
 	maxEdges: number;
+	/**
+	 * Nodes can be dragged (the view pans otherwise). `pin` is true with Shift or a long press:
+	 * the host keeps the node where it is dropped.
+	 */
+	onNodeDrag: (index: number, x: number, y: number, phase: 'start' | 'move' | 'end', pin: boolean) => void;
+	/** Double-click on an area name (for example, open the sub-map of a cluster). */
+	onAreaOpen: (index: number) => void;
+	/** A selected note highlights its direct neighbours (the edges drawn). */
+	neighbourHighlight: boolean;
 }
 
 export const EXPLORER_CSS = `
@@ -105,6 +114,14 @@ export class ExplorerView {
 	private path: number[] = [];
 	private theme: Theme;
 	private drag: { x: number; y: number; moved: boolean } | null = null;
+	private nodeDrag: { i: number; pin: boolean; moved: boolean; timer: number | null } | null = null;
+	private halo = false;
+	/** Smoothed positions of the area names (world coordinates), while positions are live. */
+	private labelAt = new Map<number, { x: number; y: number }>();
+	private smoothLabels = false;
+	private areaBoxes: { box: [number, number, number, number]; index: number }[] = [];
+	private hoveredArea = -1;
+	private frame: number | null = null;
 	private animation: number | null = null;
 	private disposed = false;
 
@@ -128,10 +145,35 @@ export class ExplorerView {
 		this.theme = readTheme(this.canvas);
 
 		this.listen(this.canvas, 'pointerdown', (e) => {
-			this.drag = { x: e.clientX, y: e.clientY, moved: false };
 			this.canvas.setPointerCapture(e.pointerId);
+			const i = this.options.onNodeDrag ? this.pick(e) : -1;
+			if (i >= 0) {
+				const drag = { i, pin: e.shiftKey, moved: false, timer: null as number | null };
+				// A long press pins the node too.
+				drag.timer = this.doc.defaultView?.setTimeout(() => {
+					drag.pin = true;
+				}, 500) ?? null;
+				this.nodeDrag = drag;
+				return;
+			}
+			this.drag = { x: e.clientX, y: e.clientY, moved: false };
 		});
 		this.listen(this.canvas, 'pointermove', (e) => {
+			if (this.nodeDrag) {
+				const d = this.nodeDrag;
+				const r = this.canvas.getBoundingClientRect();
+				const w = screenToWorld(this.cam, e.clientX - r.left, e.clientY - r.top);
+				if (!d.moved) {
+					d.moved = true;
+					if (d.timer !== null) this.doc.defaultView?.clearTimeout(d.timer);
+					this.options.onNodeDrag?.(d.i, w.x, w.y, 'start', d.pin);
+				}
+				this.xs[d.i] = w.x;
+				this.ys[d.i] = w.y;
+				this.options.onNodeDrag?.(d.i, w.x, w.y, 'move', d.pin);
+				this.requestDraw();
+				return;
+			}
 			if (this.drag) {
 				const dx = e.clientX - this.drag.x;
 				const dy = e.clientY - this.drag.y;
@@ -143,20 +185,42 @@ export class ExplorerView {
 				return;
 			}
 			const i = this.pick(e);
-			if (i !== this.hovered) {
+			const area = i < 0 ? this.pickArea(e) : -1;
+			if (i !== this.hovered || area !== this.hoveredArea) {
 				this.hovered = i;
-				this.canvas.classList.toggle('sa-explorer-canvas-pointer', i >= 0);
+				if (area !== this.hoveredArea) {
+					this.hoveredArea = area;
+					this.highlight(area >= 0 ? (this.data.areas?.[area]?.members ?? null) : null);
+				}
+				this.canvas.classList.toggle('sa-explorer-canvas-pointer', i >= 0 || area >= 0);
 				this.draw();
 			}
 		});
 		this.listen(this.canvas, 'pointerup', (e) => {
+			if (this.nodeDrag) {
+				const d = this.nodeDrag;
+				this.nodeDrag = null;
+				if (d.timer !== null) this.doc.defaultView?.clearTimeout(d.timer);
+				if (d.moved) this.options.onNodeDrag?.(d.i, this.xs[d.i]!, this.ys[d.i]!, 'end', d.pin);
+				else this.selectIndex(d.i);
+				return;
+			}
 			const click = this.drag && !this.drag.moved;
 			this.drag = null;
-			if (click) this.selectIndex(this.pick(e));
+			if (!click) return;
+			const i = this.pick(e);
+			const area = i < 0 ? this.pickArea(e) : -1;
+			if (area >= 0) this.centreOnArea(area);
+			else this.selectIndex(i);
 		});
 		this.listen(this.canvas, 'dblclick', (e) => {
 			const n = this.data.nodes[this.pick(e)];
-			if (n) this.options.onOpen?.(n.id);
+			if (n) {
+				this.options.onOpen?.(n.id);
+				return;
+			}
+			const area = this.pickArea(e);
+			if (area >= 0) this.options.onAreaOpen?.(area);
 		});
 		this.listen(
 			this.canvas,
@@ -200,8 +264,11 @@ export class ExplorerView {
 		this.selected = selectedId !== undefined ? (index.get(selectedId) ?? -1) : -1;
 		this.path = pathIds.map((id) => (id === undefined ? -1 : (index.get(id) ?? -1))).filter((i) => i >= 0);
 		this.hovered = -1;
+		this.hoveredArea = -1;
 		this.highlighted = null;
 		this.isolatedEntry = null;
+		this.labelAt.clear();
+		this.smoothLabels = false;
 		this.renderLegend();
 		this.update();
 	}
@@ -247,6 +314,29 @@ export class ExplorerView {
 			}
 		};
 		this.animation = raf(frame);
+	}
+
+	/**
+	 * Positions computed elsewhere, frame after frame (the free physics): no animation and no
+	 * refit; drawn at the next animation frame; area names follow smoothly.
+	 */
+	setLivePositions(xs: Float32Array, ys: Float32Array): void {
+		if (xs.length !== this.data.nodes.length || ys.length !== this.data.nodes.length) return;
+		this.stopAnimation();
+		const dragged = this.nodeDrag?.moved ? this.nodeDrag.i : -1;
+		for (let i = 0; i < xs.length; i++) {
+			if (i === dragged) continue;
+			this.xs[i] = xs[i]!;
+			this.ys[i] = ys[i]!;
+		}
+		this.smoothLabels = true;
+		this.requestDraw();
+	}
+
+	/** Translucent halo of each area under its notes. */
+	setHalo(on: boolean): void {
+		this.halo = on;
+		this.draw();
 	}
 
 	/** Kinds of edges drawn. */
@@ -309,6 +399,8 @@ export class ExplorerView {
 		if (this.disposed) return;
 		this.disposed = true;
 		this.stopAnimation();
+		if (this.frame !== null) this.doc.defaultView?.cancelAnimationFrame(this.frame);
+		if (this.nodeDrag?.timer != null) this.doc.defaultView?.clearTimeout(this.nodeDrag.timer);
 		for (const c of this.cleanups.splice(0)) c();
 		this.root.remove();
 	}
@@ -385,6 +477,15 @@ export class ExplorerView {
 	}
 
 	// ---- drawing ----------------------------------------------------------------------------
+
+	private requestDraw(): void {
+		const win = this.doc.defaultView;
+		if (!win || this.frame !== null) return;
+		this.frame = win.requestAnimationFrame(() => {
+			this.frame = null;
+			this.draw();
+		});
+	}
 
 	private stopAnimation(): void {
 		if (this.animation !== null) this.doc.defaultView?.cancelAnimationFrame(this.animation);
@@ -476,6 +577,23 @@ export class ExplorerView {
 			ctx.stroke();
 		}
 
+		// Halos: soft discs of each area's colour under its notes.
+		if (this.halo) {
+			const r = Math.max(10, 18 * Math.sqrt(cam.scale));
+			for (const a of this.data.areas ?? []) {
+				if (!a.colour) continue;
+				ctx.fillStyle = a.colour;
+				ctx.globalAlpha = 0.07;
+				for (const i of a.members) {
+					if (!this.visible[i]) continue;
+					const s = screen(i);
+					ctx.beginPath();
+					ctx.arc(s.x, s.y, r, 0, 2 * Math.PI);
+					ctx.fill();
+				}
+			}
+		}
+
 		// Notes.
 		for (let i = 0; i < nodes.length; i++) {
 			const s = screen(i);
@@ -501,8 +619,9 @@ export class ExplorerView {
 		ctx.lineJoin = 'round';
 		const family = theme.font.replace(/^[\d.]+px\s*/, '');
 		const boxes: [number, number, number, number][] = [];
+		this.areaBoxes = [];
 		const areas = (this.data.areas ?? [])
-			.map((a) => ({ name: a.name, members: a.members.filter((i) => this.visible[i]) }))
+			.map((a, index) => ({ index, name: a.name, members: a.members.filter((i) => this.visible[i]) }))
 			.filter((a) => a.members.length > 0)
 			.sort((a, b) => b.members.length - a.members.length);
 		const biggest = Math.max(1, ...areas.map((a) => a.members.length));
@@ -513,7 +632,13 @@ export class ExplorerView {
 				sx += this.xs[i]!;
 				sy += this.ys[i]!;
 			}
-			const c = worldToScreen(cam, sx / a.members.length, sy / a.members.length);
+			// While positions are live, the name follows its notes with smoothing.
+			const target = { x: sx / a.members.length, y: sy / a.members.length };
+			const prev = this.labelAt.get(a.index);
+			const at = this.smoothLabels && prev ? { x: prev.x + (target.x - prev.x) * 0.25, y: prev.y + (target.y - prev.y) * 0.25 } : target;
+			this.labelAt.set(a.index, at);
+			if (this.smoothLabels && prev && Math.hypot(at.x - target.x, at.y - target.y) * cam.scale > 0.5) this.requestDraw();
+			const c = worldToScreen(cam, at.x, at.y);
 			const size = Math.round(11 + 6 * Math.sqrt(a.members.length / biggest));
 			ctx.font = `600 ${size}px ${family}`;
 			const w = ctx.measureText(a.name).width;
@@ -522,6 +647,7 @@ export class ExplorerView {
 			const box: [number, number, number, number] = [x - w / 2, y - size / 2, x + w / 2, y + size / 2];
 			if (boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
 			boxes.push(box);
+			this.areaBoxes.push({ box, index: a.index });
 			ctx.strokeStyle = theme.background;
 			ctx.lineWidth = 4;
 			ctx.strokeText(a.name, x, y);
@@ -551,9 +677,37 @@ export class ExplorerView {
 		return pickNode(this.xs, this.ys, this.cam, e.clientX - r.left, e.clientY - r.top, 12, (i) => this.visible[i] === true);
 	}
 
+	/** Index of the area whose name is under the pointer, or -1. */
+	private pickArea(e: MouseEvent): number {
+		const r = this.canvas.getBoundingClientRect();
+		const x = e.clientX - r.left;
+		const y = e.clientY - r.top;
+		return this.areaBoxes.find(({ box }) => x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3])?.index ?? -1;
+	}
+
+	private centreOnArea(index: number): void {
+		const at = this.labelAt.get(index);
+		if (!at) return;
+		this.userMovedCamera = true;
+		this.cam = { ...this.cam, x: at.x, y: at.y };
+		this.draw();
+	}
+
 	private selectIndex(i: number, notify = true): void {
 		const changed = i !== this.selected;
 		this.selected = i;
+		if (this.options.neighbourHighlight) {
+			if (i < 0) this.highlighted = null;
+			else {
+				const near = new Set([i]);
+				for (const e of this.data.edges) {
+					if (!this.kinds.has(e.kind)) continue;
+					if (e.a === i) near.add(e.b);
+					else if (e.b === i) near.add(e.a);
+				}
+				this.highlighted = near;
+			}
+		}
 		this.announce();
 		this.draw();
 		if (changed && notify) this.options.onSelect?.(this.data.nodes[i]?.id ?? null);
