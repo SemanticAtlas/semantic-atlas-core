@@ -1,0 +1,12 @@
+{
+  "name": "sa-spike-s1-candle-bench",
+  "private": true,
+  "type": "module",
+  "description": "Spike S1 / Candle: Node benchmark of the WASM embedder",
+  "scripts": {
+    "bench": "node --expose-gc bench.mjs"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "0.2.0"
+  }
+}

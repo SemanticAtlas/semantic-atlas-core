@@ -1,0 +1,57 @@
+[package]
+name = "sa-candle-embed"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Spike S1: Candle compiled to WebAssembly for multilingual sentence embeddings"
+license = "MIT"
+
+# Standalone crate (not part of any parent workspace).
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+# Also compile the stock candle-transformers BertModel / ModernBert (for comparison).
+upstream = ["dep:candle-transformers"]
+
+[dependencies]
+candle-core = { version = "=0.11.1", default-features = false }
+candle-nn = { version = "=0.11.1", default-features = false }
+candle-transformers = { version = "=0.11.1", default-features = false, optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"
+# rand (0.9 -> getrandom 0.3) and zip (-> getrandom 0.4) need a backend on wasm32-unknown-unknown.
+# Never called at inference time; RUSTFLAGS also sets --cfg getrandom_backend="wasm_js" for 0.3.
+getrandom_03 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }
+getrandom_04 = { package = "getrandom", version = "0.4", features = ["wasm_js"] }
+
+[[bin]]
+name = "convert"
+path = "src/bin/convert.rs"
+
+[[bin]]
+name = "native_embed"
+path = "src/bin/native_embed.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = false   # wasm-bindgen needs the target_features section; wasm-opt strips afterwards
+debug = false
+incremental = false
+
+[profile.release-s]
+inherits = "release"
+opt-level = "s"
+
+[profile.release-o3]
+inherits = "release"
+opt-level = 3
