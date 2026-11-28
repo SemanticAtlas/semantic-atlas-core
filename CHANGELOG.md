@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-11-28
+
+### Fixed
+
+- The worker modules (`@semanticatlas/core/embed-worker`, `analysis-worker`, `physics-worker`) are declared with side effects: a bundler no longer drops them when a module worker entry imports them for their effect (they bundled to nothing).
+
 ## [0.13.0] - 2026-11-28
 
 ### Added
@@ -171,7 +177,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.11.0...v0.11.1
