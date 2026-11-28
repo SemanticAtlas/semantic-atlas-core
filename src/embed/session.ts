@@ -21,6 +21,8 @@ export interface SessionConfig {
 	chunk: Omit<ChunkOptions, 'countTokens'>;
 	/** Weight of the title in the note vector (0 to 1). */
 	titleWeight: number;
+	/** Matryoshka models: keep this many first dimensions, normalised again. */
+	outputDims?: number;
 }
 
 export interface EmbeddedNote {
@@ -37,6 +39,17 @@ export interface EmbeddingSession {
 	embedNote(note: NoteInput): EmbeddedNote;
 	embedQuery(text: string): Float32Array;
 	dispose(): void;
+}
+
+/** The first `dims` values of a vector, normalised again (unchanged without a smaller size). */
+export function truncateVector(v: Float32Array, dims: number | undefined): Float32Array {
+	if (dims === undefined || dims >= v.length) return v;
+	const out = v.slice(0, dims);
+	let n = 0;
+	for (const x of out) n += x * x;
+	n = Math.sqrt(n) || 1;
+	for (let i = 0; i < dims; i++) out[i]! /= n;
+	return out;
 }
 
 /** The title and aliases of a note, as one short text: "Title (alias 1, alias 2)". */
@@ -56,8 +69,10 @@ export async function createEmbeddingSession(config: SessionConfig): Promise<Emb
 	const countTokens = (text: string): number => tokenizer.encode(config.prefix.passage + text).ids.length;
 	const maxTokens = Math.min(config.chunk.maxTokens, live().maxTokens);
 
+	const cut = (v: Float32Array): Float32Array => truncateVector(v, config.outputDims);
+
 	return {
-		dims: live().dims,
+		dims: config.outputDims !== undefined ? Math.min(config.outputDims, live().dims) : live().dims,
 		maxTokens: live().maxTokens,
 		embedNote(note) {
 			const m = live();
@@ -65,13 +80,13 @@ export async function createEmbeddingSession(config: SessionConfig): Promise<Emb
 			const chunks: ChunkRecord[] = chunkNote(note, { ...config.chunk, maxTokens, countTokens }).map((c) => {
 				const r = m.embedTruncating(ids(config.prefix.passage + c.text));
 				if (r.truncated) truncatedChunks++;
-				return { start: c.start, end: c.end, headings: c.headings, tokens: r.usedTokens, vector: r.vector };
+				return { start: c.start, end: c.end, headings: c.headings, tokens: r.usedTokens, vector: cut(r.vector) };
 			});
-			const title = m.embedTruncating(ids(config.prefix.passage + titleText(note))).vector;
+			const title = cut(m.embedTruncating(ids(config.prefix.passage + titleText(note))).vector);
 			return { id: note.id, vector: combineNoteVector(title, chunks, config.titleWeight), chunks, truncatedChunks };
 		},
 		embedQuery(text) {
-			return live().embedTruncating(ids(config.prefix.query + text)).vector;
+			return cut(live().embedTruncating(ids(config.prefix.query + text)).vector);
 		},
 		dispose() {
 			model?.dispose();

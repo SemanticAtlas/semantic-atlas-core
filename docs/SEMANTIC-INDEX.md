@@ -21,3 +21,14 @@ index.noteVectors();                    // for analyzeVault and projectVault
 ## How related is "related"?
 
 A raw cosine says little on its own: its scale depends on the model and on the notes. Each related note carries its **centile** among random pairs of notes of the same index (4,000 pairs drawn once, again when the index grows or shrinks by 10 %): 95 means the pair is more similar than 95 % of random pairs. Below about 90, a "related" note is hardly related; this is frequent with very short notes (a title and a sentence give the model little to go on) or a small index, where the closest note may still be off topic. `related(id, k, { minCentile })` leaves those out; `centileOf(similarity)` gives the centile of any similarity. With fewer than two notes, the centile is NaN and nothing is left out.
+
+## Models
+
+`MODELS` lists the models, each pinned by URL, size and SHA-256:
+
+| Id | Model | Vectors | Files | Where |
+|---|---|--:|--:|---|
+| `granite-r2-q8_0` (default) | granite-embedding-97m-multilingual-r2 (IBM), Q8_0 | 384 | 129 MB | release `granite-r2-q8_0-v1` of SemanticAtlas/semantic-atlas-models (and its Pages site) |
+| `qwen3-0.6b-q8_0` | Qwen3-Embedding-0.6B (Qwen), official Q8_0 GGUF | 512 (of 1,024, Matryoshka) | 650 MB | Hugging Face, `Qwen/Qwen3-Embedding-0.6B-GGUF@370f27d7` and `Qwen/Qwen3-Embedding-0.6B@97b0c614`, unchanged |
+
+Qwen3 (decision D14) gives better maps and cross-language search (S2 bench, with per-language centring: topic purity 0.731 against 0.705, title search across languages 0.912 against 0.854, translations alike) but is about 14 times slower (≈ 50 tokens/s in WebAssembly on one core, about 50 minutes for 500 notes) and needs ≈ 660 MB of memory: `desktopOnly`. Queries carry the model's retrieval instruction; documents none. Vectors are cut to their first 512 dimensions and normalised again (`outputDims`, `truncateVector`).
