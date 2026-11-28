@@ -58,6 +58,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-28
+
+### Fixed
+
+- Cluster names: a word found in a quarter of the notes and in three clusters out of four or more (a title suffix such as "(fr)", a template heading, a tag put everywhere) no longer names clusters; phrases containing it are dropped too.
+
 ## [0.5.0] - 2026-11-28
 
 ### Added
@@ -168,7 +174,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
    - a cluster whose stability is below 0.6 is unstable: show it as such.
 5. **Stable identifiers and names**:
    - identifiers carried over from the previous run by maximal overlap;
-   - names by c-TF-IDF on titles, headings, tags and text;
+   - names by c-TF-IDF on titles, headings, tags and text, ignoring words found in at least a quarter of the notes and three clusters out of four (title suffixes, template words);
    - a previous name kept when the cluster keeps at least 60 % of its members (Jaccard);
    - manual names first.
 6. **Quality**: modularity, cosine silhouette (overall and per cluster; sampled above 2,000 notes) and conductance per cluster.

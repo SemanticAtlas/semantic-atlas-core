@@ -34,6 +34,26 @@ describe('keywordLabels (c-TF-IDF)', () => {
 		expect(labels.get(2)!.name.length).toBeGreaterThan(0);
 	});
 
+	it('ignores a term found in many notes of nearly every cluster (a title suffix, a template word)', () => {
+		// Titles end with the language: every note of the first clusters, half of the others.
+		const themed = (theme: string, words: string[], allFr: boolean): ClusterDocs['docs'] =>
+			words.map((w, i) => doc(`${w} (${allFr || i % 2 ? 'fr' : 'en'})`, [theme], i % 2 ? [] : ['source']));
+		const label = keywordLabels(
+			[
+				{ id: 1, docs: themed('Jazz', ['bebop', 'swing', 'modal', 'blues'], true) },
+				{ id: 2, docs: themed('Plantes', ['racines', 'feuilles', 'fleurs', 'graines'], true) },
+				{ id: 3, docs: themed('Étoiles', ['naines', 'géantes', 'pulsars', 'novas'], false) },
+				{ id: 4, docs: themed('Cuisine', ['pâtes', 'riz', 'sauces', 'pain'], false) },
+			],
+			{ terms: 3 },
+		);
+		for (const l of label.values()) {
+			expect(l.terms).not.toContain('fr');
+			expect(l.terms).not.toContain('source');
+		}
+		expect(label.get(1)!.terms).toContain('jazz');
+	});
+
 	it('gives an empty label to an empty cluster without failing', () => {
 		expect(keywordLabels([{ id: 9, docs: [] }], { terms: 3 }).get(9)).toEqual({ terms: [], name: '' });
 	});

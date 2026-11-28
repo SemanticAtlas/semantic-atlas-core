@@ -18,7 +18,7 @@
    - a cluster whose stability is below 0.6 is unstable: show it as such.
 5. **Stable identifiers and names**:
    - identifiers carried over from the previous run by maximal overlap;
-   - names by c-TF-IDF on titles, headings, tags and text;
+   - names by c-TF-IDF on titles, headings, tags and text, ignoring words found in at least a quarter of the notes and three clusters out of four (title suffixes, template words);
    - a previous name kept when the cluster keeps at least 60 % of its members (Jaccard);
    - manual names first.
 6. **Quality**: modularity, cosine silhouette (overall and per cluster; sampled above 2,000 notes) and conductance per cluster.
