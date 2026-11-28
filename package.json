@@ -1,6 +1,6 @@
 {
 	"name": "@semanticatlas/core",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Semantic Atlas core: layered note graph, hybrid search, local embeddings, Leiden clustering, projections, force physics and rendering, with no dependency on any notes application.",
 	"type": "module",
 	"license": "MIT",
@@ -33,5 +33,5 @@
 	"dependencies": {
 		"@semanticatlas/engine": "github:SemanticAtlas/semantic-atlas-engine#engine-dist-v0.1.0"
 	},
-	"gitHead": "9a632c662caa50b747d5ea38f17d1a97dbfe920f"
+	"gitHead": "5f75b4b6f8d75bbcb65590345a014d77a1e11480"
 }

@@ -13,8 +13,9 @@ export function zoomAt(cam, sx, sy, factor) {
     const scale = clampScale(cam.scale * factor);
     return { ...cam, scale, x: anchor.x - (sx - cam.width / 2) / scale, y: anchor.y - (sy - cam.height / 2) / scale };
 }
-/** Camera showing every point inside the area, `margin` pixels from its edges. */
+/** Camera showing every point inside the area, `margin` pixels from its edges (one value or one per side). */
 export function fitCamera(xs, ys, width, height, margin) {
+    const m = typeof margin === 'number' ? { top: margin, right: margin, bottom: margin, left: margin } : margin;
     if (xs.length === 0)
         return { x: 0, y: 0, scale: 1, width, height };
     let minX = Infinity;
@@ -29,7 +30,12 @@ export function fitCamera(xs, ys, width, height, margin) {
     }
     const spanX = Math.max(maxX - minX, 1e-6);
     const spanY = Math.max(maxY - minY, 1e-6);
-    const scale = clampScale(Math.min(Math.max(width - 2 * margin, 1) / spanX, Math.max(height - 2 * margin, 1) / spanY));
-    return { x: (minX + maxX) / 2, y: (minY + maxY) / 2, scale, width, height };
+    const innerW = Math.max(width - m.left - m.right, 1);
+    const innerH = Math.max(height - m.top - m.bottom, 1);
+    const scale = clampScale(Math.min(innerW / spanX, innerH / spanY));
+    // Centre the points in the inner area, which is offset when the margins differ.
+    const x = (minX + maxX) / 2 - (m.left - m.right) / 2 / scale;
+    const y = (minY + maxY) / 2 - (m.top - m.bottom) / 2 / scale;
+    return { x, y, scale, width, height };
 }
 //# sourceMappingURL=camera.js.map

@@ -70,6 +70,8 @@ export declare class RelationsView {
     private visible;
     /** Notes drawn: the visible notes, then the ghosts. */
     private items;
+    /** Room kept to the right of the layout for labels, measured once per data change. */
+    private labelSpace;
     private triplets;
     private localAdjacency;
     private degrees;
@@ -109,6 +111,8 @@ export declare class RelationsView {
     private reheat;
     private resize;
     private fit;
+    /** Width of the longest label in pixels (estimated when the canvas cannot measure text). */
+    private measureLabels;
     private draw;
     private local;
     private pick;

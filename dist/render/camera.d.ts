@@ -18,6 +18,12 @@ export declare function screenToWorld(cam: Camera, sx: number, sy: number): {
 };
 /** Zooms by `factor` keeping the world point under (sx, sy) in place. */
 export declare function zoomAt(cam: Camera, sx: number, sy: number, factor: number): Camera;
-/** Camera showing every point inside the area, `margin` pixels from its edges. */
-export declare function fitCamera(xs: Float32Array, ys: Float32Array, width: number, height: number, margin: number): Camera;
+export interface Margins {
+    top: number;
+    right: number;
+    bottom: number;
+    left: number;
+}
+/** Camera showing every point inside the area, `margin` pixels from its edges (one value or one per side). */
+export declare function fitCamera(xs: Float32Array, ys: Float32Array, width: number, height: number, margin: number | Margins): Camera;
 //# sourceMappingURL=camera.d.ts.map
