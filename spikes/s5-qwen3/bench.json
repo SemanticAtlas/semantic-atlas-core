@@ -1,0 +1,65 @@
+{
+ "node": "v24.7.0",
+ "loadavg": [
+  2.73,
+  3.76,
+  3.98
+ ],
+ "results": [
+  {
+   "name": "granite-r2 (our Q8_0)",
+   "fileBytes": 103565952,
+   "loadMs": 202.49781000000007,
+   "heapAfterLoad": 104988672,
+   "heapAfterRun": 114622464,
+   "chunks": 24,
+   "msPer256": 400.32075000000077,
+   "tokensPerSecond": 639.4872111925238,
+   "info": {
+    "modelType": "modernbert",
+    "dims": 384,
+    "maxTokens": 512,
+    "layers": 12,
+    "vocabSize": 180000,
+    "pooling": "cls",
+    "linear": "q8",
+    "q8Attention": true,
+    "format": "gguf",
+    "weightBytes": 103604352,
+    "sourceRepo": "ibm-granite/granite-embedding-97m-multilingual-r2",
+    "sourceRevision": "835ad14087e140460703cf0fae09f97d469d65c2",
+    "sourceSha256": "f3ea88b230492811046145513710e76b4cc8c2ad49e8708da0e7247e548903be"
+   }
+  },
+  {
+   "name": "Qwen3-Embedding-0.6B (official Q8_0)",
+   "fileBytes": 639150592,
+   "loadMs": 563.6094840000005,
+   "heapAfterLoad": 660275200,
+   "heapAfterRun": 665649152,
+   "chunks": 6,
+   "msPer256": 5404.192421,
+   "tokensPerSecond": 47.3706300695765,
+   "info": {
+    "modelType": "qwen3",
+    "dims": 1024,
+    "maxTokens": 512,
+    "layers": 28,
+    "vocabSize": 151669,
+    "pooling": "last",
+    "linear": "q8",
+    "q8Attention": true,
+    "format": "gguf",
+    "weightBytes": 639412736,
+    "sourceRepo": null,
+    "sourceRevision": null,
+    "sourceSha256": null
+   },
+   "parity": {
+    "items": 12,
+    "minCosine": 0.9988657268255816,
+    "tokenizerMismatches": 0
+   }
+  }
+ ]
+}

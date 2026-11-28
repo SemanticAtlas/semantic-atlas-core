@@ -1,0 +1,172 @@
+{
+ "granite-r2 (384 d)": {
+  "purity10": 0.6860416666666673,
+  "otherLanguageShare": 0.4877083333333337,
+  "translationMRR": 0.975,
+  "queries": {
+   "pair": {
+    "recall10": 1,
+    "mrr": 1
+   },
+   "same-language": {
+    "recall10": 1,
+    "mrr": 0.9910714285714286
+   },
+   "cross-language": {
+    "recall10": 0.909375,
+    "mrr": 0.8488186244337786
+   }
+  }
+ },
+ "qwen3 (1024 d)": {
+  "purity10": 0.6618750000000004,
+  "otherLanguageShare": 0.2887499999999994,
+  "translationMRR": 0.8839760760073261,
+  "queries": {
+   "pair": {
+    "recall10": 1,
+    "mrr": 1
+   },
+   "same-language": {
+    "recall10": 1,
+    "mrr": 1
+   },
+   "cross-language": {
+    "recall10": 0.953125,
+    "mrr": 0.8721690938378595
+   }
+  },
+  "vsGranite": {
+   "purity10": {
+    "mean": -0.024166666666666677,
+    "lo": -0.037916666666666696,
+    "hi": -0.007499999999999988
+   },
+   "translationMRR": {
+    "mean": -0.09102392399267399,
+    "lo": -0.12435725732600736,
+    "hi": -0.04928514194139195
+   },
+   "pairMRR": {
+    "mean": 0,
+    "lo": 0,
+    "hi": 0
+   },
+   "same-languageMRR": {
+    "mean": 0.008928571428571428,
+    "lo": 0,
+    "hi": 0.018898809523809523
+   },
+   "cross-languageMRR": {
+    "mean": 0.023350469404080802,
+    "lo": -0.011513340580448986,
+    "hi": 0.05489656022457675
+   }
+  }
+ },
+ "qwen3 (512 d)": {
+  "purity10": 0.6633333333333341,
+  "otherLanguageShare": 0.2747916666666661,
+  "translationMRR": 0.8540510731373055,
+  "queries": {
+   "pair": {
+    "recall10": 1,
+    "mrr": 1
+   },
+   "same-language": {
+    "recall10": 1,
+    "mrr": 1
+   },
+   "cross-language": {
+    "recall10": 0.93125,
+    "mrr": 0.8612469855582287
+   }
+  },
+  "vsGranite": {
+   "purity10": {
+    "mean": -0.022708333333333327,
+    "lo": -0.03437499999999998,
+    "hi": -0.008541666666666664
+   },
+   "translationMRR": {
+    "mean": -0.12094892686269443,
+    "lo": -0.16209476019602775,
+    "hi": -0.08067169286303397
+   },
+   "pairMRR": {
+    "mean": 0,
+    "lo": 0,
+    "hi": 0
+   },
+   "same-languageMRR": {
+    "mean": 0.008928571428571428,
+    "lo": 0,
+    "hi": 0.018898809523809523
+   },
+   "cross-languageMRR": {
+    "mean": 0.012428361124449817,
+    "lo": -0.02395122442726696,
+    "hi": 0.03981967372719594
+   }
+  }
+ },
+ "qwen3 (256 d)": {
+  "purity10": 0.6560416666666676,
+  "otherLanguageShare": 0.29604166666666615,
+  "translationMRR": 0.8491739219726352,
+  "queries": {
+   "pair": {
+    "recall10": 1,
+    "mrr": 1
+   },
+   "same-language": {
+    "recall10": 1,
+    "mrr": 1
+   },
+   "cross-language": {
+    "recall10": 0.915625,
+    "mrr": 0.8419361372812151
+   }
+  },
+  "vsGranite": {
+   "purity10": {
+    "mean": -0.029999999999999995,
+    "lo": -0.039375000000000035,
+    "hi": -0.014791666666666658
+   },
+   "translationMRR": {
+    "mean": -0.12582607802736478,
+    "lo": -0.17410178975436327,
+    "hi": -0.08134862839366516
+   },
+   "pairMRR": {
+    "mean": 0,
+    "lo": 0,
+    "hi": 0
+   },
+   "same-languageMRR": {
+    "mean": 0.008928571428571428,
+    "lo": 0,
+    "hi": 0.018898809523809523
+   },
+   "cross-languageMRR": {
+    "mean": -0.006882487152563737,
+    "lo": -0.04111622719152002,
+    "hi": 0.023800859593735353
+   }
+  }
+ },
+ "run": {
+  "granite": {
+   "tokens": 132618,
+   "truncated": 0,
+   "seconds": 570.383
+  },
+  "qwen3": {
+   "tokens": 157468,
+   "truncated": 5,
+   "seconds": 1873.528,
+   "note": "4 wasm processes in parallel"
+  }
+ }
+}
