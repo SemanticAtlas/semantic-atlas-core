@@ -11,6 +11,14 @@
 | `src/relations/view.ts` | `RelationsView` and `<sa-relations>`: see [RELATIONS.md](RELATIONS.md) |
 | `src/render/camera.ts`, `hit.ts` | Camera (pan, zoom at the pointer, fit) and picking a node under the pointer |
 | `src/render/canvas2d.ts`, `theme.ts` | Canvas 2D drawing of a graph; colours from CSS custom properties |
+| `src/index/chunk.ts` | Markdown cleaning and chunking for embeddings |
+| `src/models/download.ts` | Pinned model registry, resumable verified download |
+| `src/store/idb.ts` | IndexedDB storage of models and of each vault's index |
+| `src/embed/` | Embedding session (worker side), protocol and main-thread client |
+| `src/workers/embed-worker.ts` | Embedding worker entry (`@semanticatlas/core/embed-worker`) |
+| `src/search/` | Vector index, BM25 text index, rank fusion |
+
+See [INDEXING.md](INDEXING.md).
 
 The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md#42-modules).
 

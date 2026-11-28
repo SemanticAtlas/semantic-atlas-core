@@ -9,7 +9,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas](https://github.com/SemanticAtlas/semantic-atlas), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development (0.2.2).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.2.2"`. Available today: the input contract, the explicit-link layers of the note graph in CSR form, and the [Relations view](docs/RELATIONS.md) (`<sa-relations>`: link graph laid out by a force simulation, with an accessible table of links). The computation is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Planned modules (search, embeddings, clustering, projections, 3D and WebGL rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
+> **Status: early development (0.3.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.3.0"`. Available today: the input contract, the explicit-link layers of the note graph in CSR form, and the [Relations view](docs/RELATIONS.md) (`<sa-relations>`: link graph laid out by a force simulation, with an accessible table of links). The computation is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. The building blocks of the semantic index are in place too ([chunking, model download, storage, embedding worker, search](docs/INDEXING.md)). Planned modules (clustering, projections, 3D and WebGL rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
 
 ## Principles
 
@@ -58,6 +58,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-28
+
+### Added
+
+- Semantic index building blocks (see `docs/INDEXING.md`):
+  - `chunkNote` and `cleanMarkdown`: passages within the model's token budget, never across a heading, with the heading path and an overlap; link spans replaced by their displayed text; code blocks and queries left out by default.
+  - `MODELS` (default `granite-r2-q8_0`, pinned release of semantic-atlas-models) and `downloadAsset`: resumable HTTP-range download through an injected transport, with the SHA-256 checked.
+  - IndexedDB storage: `openModelStore` (download ranges, model files), `openIndexStore` (per-vault note records with their format, model and settings), `deleteAllData`.
+  - Embedding worker (`@semanticatlas/core/embed-worker`) and its main-thread `EmbeddingClient`: notes streamed back one by one, queries, crash handling.
+  - Search: `VectorIndex` (exact cosine), `combineNoteVector`, `TextIndex` (BM25 for French and English), `reciprocalRankFusion`.
+- Spike S2 (quality of the embedding models, `spikes/s2-quality`): granite-r2 is chosen.
+
+### Changed
+
+- Depends on `@semanticatlas/engine` 0.2.0 (`embed.wasm`) and `@huggingface/tokenizers` 0.2.0 (used by the embedding worker only).
+
 ## [0.2.2] - 2026-11-28
 
 ### Fixed
@@ -94,7 +110,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.1.0...v0.2.0
@@ -116,6 +133,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 | `src/relations/view.ts` | `RelationsView` and `<sa-relations>`: see [RELATIONS.md](RELATIONS.md) |
 | `src/render/camera.ts`, `hit.ts` | Camera (pan, zoom at the pointer, fit) and picking a node under the pointer |
 | `src/render/canvas2d.ts`, `theme.ts` | Canvas 2D drawing of a graph; colours from CSS custom properties |
+| `src/index/chunk.ts` | Markdown cleaning and chunking for embeddings |
+| `src/models/download.ts` | Pinned model registry, resumable verified download |
+| `src/store/idb.ts` | IndexedDB storage of models and of each vault's index |
+| `src/embed/` | Embedding session (worker side), protocol and main-thread client |
+| `src/workers/embed-worker.ts` | Embedding worker entry (`@semanticatlas/core/embed-worker`) |
+| `src/search/` | Vector index, BM25 text index, rank fusion |
+
+See [INDEXING.md](INDEXING.md).
 
 The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md#42-modules).
 
@@ -146,13 +171,80 @@ A `CsrMatrix` is `{ n, offsets: Uint32Array(n + 1), targets: Uint32Array, weight
 All numerical work is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine), loaded by `createAtlas(engineWasm)` from bytes the host provides. The core maps note ids to indices and passes typed arrays to the engine. The engine's seeded generator (xoshiro128**) is reachable through `atlas.randomSequence(seed, length)`.
 
 
+<!-- docs/INDEXING.md -->
+
+# Semantic index
+
+The building blocks a host application assembles to index notes by meaning and search them. The core does no network and no file access itself: the host provides the transport, the storage factory and the worker.
+
+## Pipeline
+
+```
+NoteInput ─► chunkNote ─► embed (worker, embed.wasm + tokenizer + model) ─► note vector ─► IndexStore (IndexedDB)
+                                                                                     └─► VectorIndex + TextIndex ─► search
+```
+
+## Chunking (`chunkNote`, `cleanMarkdown`)
+
+- **Sections** come from the adapter (`NoteInput.sections`). Code blocks and embedded queries are left out by default (`excludeKinds`).
+- **Link spans** are replaced by their displayed text. Inline Markdown is removed: emphasis, links, images, HTML, comments, block ids and footnote markers.
+- **No chunk crosses a heading.** Each chunk starts with its heading path (`Intro > Details`), followed by sentences up to `maxTokens`, counted with the model's own tokenizer. A sentence longer than the budget is cut word by word.
+- **Overlap**: consecutive chunks of a section overlap by `overlapTokens`.
+- **Short notes** below `minTokens` get no chunk; they keep their title vector.
+- **Offsets**: each chunk records the character range of its section in the note, so passages can be shown and linked.
+
+## Note vector
+
+`normalise(titleWeight × v(title and aliases) + (1 − titleWeight) × token-weighted mean of the chunk vectors)`.
+
+## Models (`MODELS`, `downloadAsset`)
+
+- **Default model** (decision D5, spike S2): `granite-r2-q8_0`, release `granite-r2-q8_0-v1` of [semantic-atlas-models](https://github.com/SemanticAtlas/semantic-atlas-models). Three files, 128.9 MB in total, each pinned by size and SHA-256.
+- **Download**: `downloadAsset(asset, transport, { store, chunkBytes, onProgress, signal })` fetches 8 MB HTTP ranges through the host's transport. It keeps each range in the store, so an interrupted download resumes, and checks the SHA-256 with SubtleCrypto. A mismatch discards every range. A server that ignores `Range` is accepted (whole file in one answer). Download only after the user agreed: the core never starts one by itself.
+
+## Storage (`openModelStore`, `openIndexStore`, `deleteAllData`)
+
+| Store | Content |
+|---|---|
+| IndexedDB `semantic-atlas/models` (shared by the vaults) | Download ranges, then complete files, keyed by SHA-256 |
+| IndexedDB `semantic-atlas/<vault key>/index` | One record per note: content hash, title, note vector, chunks (range, headings, tokens, vector). `meta` records the format (`INDEX_FORMAT_VERSION`), the model and a settings hash; if any of them differs, the index is rebuilt. |
+
+Everything is a cache, local to the device: mobile systems may evict it, and it is not synced.
+
+## Embedding worker (`@semanticatlas/core/embed-worker`, `EmbeddingClient`)
+
+- **Worker** (`embed-worker`): build it as its own bundle. It imports the engine's `embed.wasm` loader and the tokenizer, and runs `createEmbeddingSession`.
+- **Client** (`EmbeddingClient`, main thread): sends `init` (the bytes of `embed.wasm`, the weights, the tokenizer JSON, prefixes, chunk options, title weight), then `embedNotes`, which streams results back note by note (errors are per note), and `embedQuery`.
+- **Crash**: if the worker crashes (for example a WebAssembly trap or lack of memory), pending and later requests are rejected. Create a new worker.
+
+## Search (`VectorIndex`, `TextIndex`, `reciprocalRankFusion`)
+
+- **`VectorIndex`**: exact cosine search over normalised vectors in a flat `Float32Array`. It costs n × 384 multiply-adds per query, about 15 ms for 40,000 passages.
+- **`TextIndex`**: BM25 (MiniSearch). Words come from `Intl.Segmenter`, accents are folded, and French and English stop words are dropped; the title counts 3 times. There is no stemming yet.
+- **Hybrid search**: rank fusion of both lists (RRF, k = 60).
+
+
 <!-- docs/METRICS.md -->
 
 # Metrics
 
 Every measure computed by the core has an entry here: definition, layer used, complexity, validity limit and reference. A measure without an entry must not be displayed by an application.
 
-No measure is implemented yet.
+## Cosine similarity (vector search)
+
+- **Definition**: dot product of two L2-normalised embeddings, from −1 to 1.
+- **Layer**: semantic (embeddings of notes or passages).
+- **Complexity**: d multiply-adds per pair (d = 384); exact search costs n × d per query.
+- **Validity**: a raw cosine is not comparable from one model to another, or even across regions of one model's space. Show ranks, or centiles of the vault's distribution (planned), not absolute values.
+- **Reference**: Reimers and Gurevych (2019), Sentence-BERT.
+
+## Reciprocal Rank Fusion
+
+- **Definition**: score(item) = Σ over the lists of 1 / (k + rank), with k = 60.
+- **Layer**: search (BM25 list and vector list).
+- **Complexity**: linear in the length of the lists.
+- **Validity**: scores only rank items; they are not probabilities and not comparable across queries.
+- **Reference**: Cormack, Clarke and Büttcher (2009).
 
 
 <!-- docs/RELATIONS.md -->
