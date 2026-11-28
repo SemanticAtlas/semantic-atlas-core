@@ -1,0 +1,386 @@
+[
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "modularity γ=0.25",
+  "clusters": 2,
+  "ami": 0.283,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "modularity γ=0.5",
+  "clusters": 5,
+  "ami": 0.566,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "modularity γ=1",
+  "clusters": 9,
+  "ami": 0.601,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "modularity γ=1.5",
+  "clusters": 12,
+  "ami": 0.607,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "modularity γ=2",
+  "clusters": 18,
+  "ami": 0.59,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "modularity γ=3",
+  "clusters": 27,
+  "ami": 0.576,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "CPM γ=0.5×density",
+  "clusters": 5,
+  "ami": 0.561,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "CPM γ=1×density",
+  "clusters": 8,
+  "ami": 0.588,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "CPM γ=2×density",
+  "clusters": 20,
+  "ami": 0.578,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "CPM γ=4×density",
+  "clusters": 44,
+  "ami": 0.558,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "CPM γ=8×density",
+  "clusters": 82,
+  "ami": 0.482,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN",
+  "setting": "CPM γ=16×density",
+  "clusters": 218,
+  "ami": 0.316,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=0.25",
+  "clusters": 3,
+  "ami": 0.389,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=0.5",
+  "clusters": 6,
+  "ami": 0.559,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=1",
+  "clusters": 9,
+  "ami": 0.627,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=1.5",
+  "clusters": 12,
+  "ami": 0.631,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=2",
+  "clusters": 22,
+  "ami": 0.567,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=3",
+  "clusters": 31,
+  "ami": 0.577,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=0.5×density",
+  "clusters": 6,
+  "ami": 0.552,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=1×density",
+  "clusters": 11,
+  "ami": 0.608,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=2×density",
+  "clusters": 21,
+  "ami": 0.576,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=4×density",
+  "clusters": 37,
+  "ami": 0.582,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=8×density",
+  "clusters": 69,
+  "ami": 0.496,
+  "smallRecovered": ""
+ },
+ {
+  "set": "full",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=16×density",
+  "clusters": 135,
+  "ami": 0.388,
+  "smallRecovered": ""
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "modularity γ=0.25",
+  "clusters": 3,
+  "ami": 0.507,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "modularity γ=0.5",
+  "clusters": 4,
+  "ami": 0.593,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "modularity γ=1",
+  "clusters": 6,
+  "ami": 0.637,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "modularity γ=1.5",
+  "clusters": 10,
+  "ami": 0.676,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "modularity γ=2",
+  "clusters": 14,
+  "ami": 0.657,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "modularity γ=3",
+  "clusters": 22,
+  "ami": 0.576,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "CPM γ=0.5×density",
+  "clusters": 4,
+  "ami": 0.581,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "CPM γ=1×density",
+  "clusters": 6,
+  "ami": 0.632,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "CPM γ=2×density",
+  "clusters": 17,
+  "ami": 0.674,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "CPM γ=4×density",
+  "clusters": 36,
+  "ami": 0.557,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "CPM γ=8×density",
+  "clusters": 77,
+  "ami": 0.427,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN",
+  "setting": "CPM γ=16×density",
+  "clusters": 167,
+  "ami": 0.272,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=0.25",
+  "clusters": 3,
+  "ami": 0.572,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=0.5",
+  "clusters": 4,
+  "ami": 0.62,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=1",
+  "clusters": 7,
+  "ami": 0.696,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=1.5",
+  "clusters": 9,
+  "ami": 0.68,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=2",
+  "clusters": 13,
+  "ami": 0.626,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "modularity γ=3",
+  "clusters": 20,
+  "ami": 0.608,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=0.5×density",
+  "clusters": 4,
+  "ami": 0.62,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=1×density",
+  "clusters": 7,
+  "ami": 0.696,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=2×density",
+  "clusters": 15,
+  "ami": 0.621,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=4×density",
+  "clusters": 30,
+  "ami": 0.604,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=8×density",
+  "clusters": 69,
+  "ami": 0.46,
+  "smallRecovered": "0/3"
+ },
+ {
+  "set": "small",
+  "graph": "kNN + local scaling",
+  "setting": "CPM γ=16×density",
+  "clusters": 124,
+  "ami": 0.343,
+  "smallRecovered": "0/3"
+ }
+]
