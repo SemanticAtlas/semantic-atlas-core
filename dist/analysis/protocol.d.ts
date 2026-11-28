@@ -1,6 +1,7 @@
 /** Messages between the main thread and the analysis worker. */
 import type { AnalysisInput, AnalysisOptions, AnalysisResult, PreviousAnalysis } from './pipeline.js';
 import type { ProjectionInput, ProjectionOptions, ProjectionResult } from './projection.js';
+import type { StructureInput, StructureOptions, StructureReport } from './structure.js';
 export type AnalysisRequest = {
     id: number;
     type: 'init';
@@ -16,6 +17,11 @@ export type AnalysisRequest = {
     type: 'project';
     input: ProjectionInput;
     options: ProjectionOptions;
+} | {
+    id: number;
+    type: 'structure';
+    input: StructureInput;
+    options: StructureOptions;
 };
 export type AnalysisResponse = {
     id: number;
@@ -29,6 +35,11 @@ export type AnalysisResponse = {
     id: number;
     type: 'projection';
     projection: ProjectionResult;
+    ms: number;
+} | {
+    id: number;
+    type: 'structure';
+    report: StructureReport;
     ms: number;
 } | {
     id: number;
