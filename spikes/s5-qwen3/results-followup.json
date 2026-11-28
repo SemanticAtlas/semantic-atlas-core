@@ -1,0 +1,1207 @@
+{
+ "detectorAccuracy": {
+  "docs": 1,
+  "queries": 0.10277777777777777,
+  "queriesUndecided": 0.8972222222222223
+ },
+ "rows": [
+  {
+   "model": "granite",
+   "dims": 384,
+   "post": "none",
+   "purity10": 0.6860416666666673,
+   "otherLanguage": 0.4877083333333337,
+   "translationMRR": 0.975,
+   "sameMRR": 0.9910714285714286,
+   "crossMRR": 0.8488186244337786
+  },
+  {
+   "model": "granite",
+   "dims": 384,
+   "post": "lang-true",
+   "purity10": 0.7047916666666673,
+   "otherLanguage": 0.5139583333333335,
+   "translationMRR": 0.9760416666666668,
+   "sameMRR": 0.9895549242424242,
+   "crossMRR": 0.8535667430011598
+  },
+  {
+   "model": "granite",
+   "dims": 384,
+   "post": "lang-detect",
+   "purity10": 0.7047916666666673,
+   "otherLanguage": 0.5139583333333335,
+   "translationMRR": 0.9760416666666668,
+   "sameMRR": 0.9890210700757575,
+   "crossMRR": 0.8543527840867078
+  },
+  {
+   "model": "granite",
+   "dims": 384,
+   "post": "mean",
+   "purity10": 0.7033333333333343,
+   "otherLanguage": 0.49000000000000016,
+   "translationMRR": 0.9723958333333333,
+   "sameMRR": 0.9896153846153848,
+   "crossMRR": 0.8502597865058803
+  },
+  {
+   "model": "granite",
+   "dims": 384,
+   "post": "abtt-1",
+   "purity10": 0.6591666666666676,
+   "otherLanguage": 0.48791666666666705,
+   "translationMRR": 0.9760416666666668,
+   "sameMRR": 0.9896590909090909,
+   "crossMRR": 0.849964919910229
+  },
+  {
+   "model": "granite",
+   "dims": 384,
+   "post": "abtt-2",
+   "purity10": 0.613541666666667,
+   "otherLanguage": 0.49375000000000036,
+   "translationMRR": 0.9729166666666668,
+   "sameMRR": 0.9910714285714285,
+   "crossMRR": 0.8495426537688889
+  },
+  {
+   "model": "granite",
+   "dims": 384,
+   "post": "abtt-3",
+   "purity10": 0.5554166666666666,
+   "otherLanguage": 0.4862500000000003,
+   "translationMRR": 0.9715624999999999,
+   "sameMRR": 0.9889508928571427,
+   "crossMRR": 0.8490588523736304
+  },
+  {
+   "model": "granite",
+   "dims": 384,
+   "post": "abtt-4",
+   "purity10": 0.5074999999999996,
+   "otherLanguage": 0.4879166666666668,
+   "translationMRR": 0.9705208333333333,
+   "sameMRR": 0.9896447981366461,
+   "crossMRR": 0.8501989971437975
+  },
+  {
+   "model": "granite",
+   "dims": 384,
+   "post": "abtt-5",
+   "purity10": 0.47999999999999965,
+   "otherLanguage": 0.48125,
+   "translationMRR": 0.9671875,
+   "sameMRR": 0.9891369047619047,
+   "crossMRR": 0.8427211914354927
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 1024,
+   "post": "none",
+   "purity10": 0.6618750000000004,
+   "otherLanguage": 0.2887499999999994,
+   "translationMRR": 0.8839760760073261,
+   "sameMRR": 1,
+   "crossMRR": 0.8721690938378595
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 1024,
+   "post": "lang-true",
+   "purity10": 0.7264583333333344,
+   "otherLanguage": 0.4741666666666672,
+   "translationMRR": 0.9890625,
+   "sameMRR": 1,
+   "crossMRR": 0.9119759289338194
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 1024,
+   "post": "lang-detect",
+   "purity10": 0.7264583333333344,
+   "otherLanguage": 0.4741666666666672,
+   "translationMRR": 0.9890625,
+   "sameMRR": 1,
+   "crossMRR": 0.909409859886398
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 1024,
+   "post": "mean",
+   "purity10": 0.6847916666666677,
+   "otherLanguage": 0.18354166666666624,
+   "translationMRR": 0.9169642857142856,
+   "sameMRR": 1,
+   "crossMRR": 0.8924326722487601
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 1024,
+   "post": "abtt-1",
+   "purity10": 0.7202083333333341,
+   "otherLanguage": 0.4577083333333339,
+   "translationMRR": 0.985625,
+   "sameMRR": 1,
+   "crossMRR": 0.9098563427865074
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 1024,
+   "post": "abtt-2",
+   "purity10": 0.6954166666666671,
+   "otherLanguage": 0.47937500000000066,
+   "translationMRR": 0.9887499999999999,
+   "sameMRR": 1,
+   "crossMRR": 0.910716698106501
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 1024,
+   "post": "abtt-3",
+   "purity10": 0.662708333333334,
+   "otherLanguage": 0.4822916666666674,
+   "translationMRR": 0.9887499999999999,
+   "sameMRR": 1,
+   "crossMRR": 0.9063017083274868
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 1024,
+   "post": "abtt-4",
+   "purity10": 0.5906249999999995,
+   "otherLanguage": 0.4806250000000007,
+   "translationMRR": 0.9887499999999999,
+   "sameMRR": 1,
+   "crossMRR": 0.9081185201933778
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 1024,
+   "post": "abtt-5",
+   "purity10": 0.5589583333333332,
+   "otherLanguage": 0.4808333333333342,
+   "translationMRR": 0.985625,
+   "sameMRR": 1,
+   "crossMRR": 0.9102921382348305
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 512,
+   "post": "none",
+   "purity10": 0.6633333333333341,
+   "otherLanguage": 0.2747916666666661,
+   "translationMRR": 0.8540510731373055,
+   "sameMRR": 1,
+   "crossMRR": 0.8612469855582287
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 512,
+   "post": "lang-true",
+   "purity10": 0.731458333333334,
+   "otherLanguage": 0.488541666666667,
+   "translationMRR": 0.9859375,
+   "sameMRR": 1,
+   "crossMRR": 0.9152120699251233
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 512,
+   "post": "lang-detect",
+   "purity10": 0.731458333333334,
+   "otherLanguage": 0.488541666666667,
+   "translationMRR": 0.9859375,
+   "sameMRR": 1,
+   "crossMRR": 0.9116987271759911
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 512,
+   "post": "mean",
+   "purity10": 0.6918750000000004,
+   "otherLanguage": 0.17666666666666656,
+   "translationMRR": 0.9089756944444444,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.890043101701516
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 512,
+   "post": "abtt-1",
+   "purity10": 0.7183333333333337,
+   "otherLanguage": 0.45020833333333365,
+   "translationMRR": 0.9859375,
+   "sameMRR": 1,
+   "crossMRR": 0.9097724286202163
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 512,
+   "post": "abtt-2",
+   "purity10": 0.7022916666666674,
+   "otherLanguage": 0.4858333333333337,
+   "translationMRR": 0.985625,
+   "sameMRR": 1,
+   "crossMRR": 0.9101688256990199
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 512,
+   "post": "abtt-3",
+   "purity10": 0.6677083333333333,
+   "otherLanguage": 0.497291666666667,
+   "translationMRR": 0.985625,
+   "sameMRR": 1,
+   "crossMRR": 0.9089878000600115
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 512,
+   "post": "abtt-4",
+   "purity10": 0.5995833333333336,
+   "otherLanguage": 0.4977083333333335,
+   "translationMRR": 0.9828125,
+   "sameMRR": 1,
+   "crossMRR": 0.9108709448916816
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 512,
+   "post": "abtt-5",
+   "purity10": 0.5475,
+   "otherLanguage": 0.49479166666666713,
+   "translationMRR": 0.9833333333333334,
+   "sameMRR": 1,
+   "crossMRR": 0.9092813791724789
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 256,
+   "post": "none",
+   "purity10": 0.6560416666666676,
+   "otherLanguage": 0.29604166666666615,
+   "translationMRR": 0.8491739219726352,
+   "sameMRR": 1,
+   "crossMRR": 0.8419361372812151
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 256,
+   "post": "lang-true",
+   "purity10": 0.7125000000000015,
+   "otherLanguage": 0.4970833333333335,
+   "translationMRR": 0.9848958333333332,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.9009690761665581
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 256,
+   "post": "lang-detect",
+   "purity10": 0.7125000000000015,
+   "otherLanguage": 0.4970833333333335,
+   "translationMRR": 0.9848958333333332,
+   "sameMRR": 1,
+   "crossMRR": 0.8985911960398655
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 256,
+   "post": "mean",
+   "purity10": 0.675000000000001,
+   "otherLanguage": 0.2033333333333331,
+   "translationMRR": 0.9015476190476189,
+   "sameMRR": 0.996875,
+   "crossMRR": 0.8649465947196406
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 256,
+   "post": "abtt-1",
+   "purity10": 0.6931250000000012,
+   "otherLanguage": 0.3929166666666669,
+   "translationMRR": 0.9680803571428571,
+   "sameMRR": 0.996875,
+   "crossMRR": 0.8966305367274593
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 256,
+   "post": "abtt-2",
+   "purity10": 0.6827083333333345,
+   "otherLanguage": 0.48854166666666665,
+   "translationMRR": 0.9842261904761905,
+   "sameMRR": 1,
+   "crossMRR": 0.9016233787222857
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 256,
+   "post": "abtt-3",
+   "purity10": 0.6352083333333336,
+   "otherLanguage": 0.48895833333333333,
+   "translationMRR": 0.9820833333333333,
+   "sameMRR": 1,
+   "crossMRR": 0.9002348710581567
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 256,
+   "post": "abtt-4",
+   "purity10": 0.5666666666666668,
+   "otherLanguage": 0.494375,
+   "translationMRR": 0.97265625,
+   "sameMRR": 1,
+   "crossMRR": 0.9065404734173208
+  },
+  {
+   "model": "qwen3 (no instruction)",
+   "dims": 256,
+   "post": "abtt-5",
+   "purity10": 0.5122916666666668,
+   "otherLanguage": 0.49083333333333357,
+   "translationMRR": 0.9765625,
+   "sameMRR": 1,
+   "crossMRR": 0.9022194842107861
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 1024,
+   "post": "none",
+   "purity10": 0.7879166666666652,
+   "otherLanguage": 0.09458333333333353,
+   "translationMRR": 0.2299912725287224,
+   "sameMRR": 0.9062055408212508,
+   "crossMRR": 0.6745374742496464
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 1024,
+   "post": "lang-true",
+   "purity10": 0.8293749999999995,
+   "otherLanguage": 0.39270833333333394,
+   "translationMRR": 0.7738492063492061,
+   "sameMRR": 0.8732901107982378,
+   "crossMRR": 0.7726652269924851
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 1024,
+   "post": "lang-detect",
+   "purity10": 0.8293749999999995,
+   "otherLanguage": 0.39270833333333394,
+   "translationMRR": 0.7738492063492061,
+   "sameMRR": 0.8850664940861801,
+   "crossMRR": 0.7704169468408633
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 1024,
+   "post": "mean",
+   "purity10": 0.7956249999999987,
+   "otherLanguage": 0.07812500000000015,
+   "translationMRR": 0.23740406237317524,
+   "sameMRR": 0.8319172150191413,
+   "crossMRR": 0.5728154505412907
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 1024,
+   "post": "abtt-1",
+   "purity10": 0.8304166666666661,
+   "otherLanguage": 0.3918750000000007,
+   "translationMRR": 0.7810044642857141,
+   "sameMRR": 0.8806758297367615,
+   "crossMRR": 0.7681361283406014
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 1024,
+   "post": "abtt-2",
+   "purity10": 0.832083333333333,
+   "otherLanguage": 0.397708333333334,
+   "translationMRR": 0.775657242063492,
+   "sameMRR": 0.880934920192666,
+   "crossMRR": 0.7693156766517594
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 1024,
+   "post": "abtt-3",
+   "purity10": 0.832291666666666,
+   "otherLanguage": 0.4029166666666672,
+   "translationMRR": 0.7824673763736263,
+   "sameMRR": 0.8745147828031989,
+   "crossMRR": 0.7736248635307343
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 1024,
+   "post": "abtt-4",
+   "purity10": 0.811458333333333,
+   "otherLanguage": 0.398958333333334,
+   "translationMRR": 0.7785071699134196,
+   "sameMRR": 0.8756897589553804,
+   "crossMRR": 0.7648075438995667
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 1024,
+   "post": "abtt-5",
+   "purity10": 0.7833333333333329,
+   "otherLanguage": 0.39645833333333363,
+   "translationMRR": 0.7756770833333333,
+   "sameMRR": 0.8684481958451178,
+   "crossMRR": 0.7554897600360938
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 512,
+   "post": "none",
+   "purity10": 0.7874999999999983,
+   "otherLanguage": 0.09645833333333353,
+   "translationMRR": 0.25144113420437797,
+   "sameMRR": 0.8977433505083983,
+   "crossMRR": 0.6462868694007815
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 512,
+   "post": "lang-true",
+   "purity10": 0.830833333333333,
+   "otherLanguage": 0.4037500000000008,
+   "translationMRR": 0.7848269724556489,
+   "sameMRR": 0.8751039951275207,
+   "crossMRR": 0.7650036480715092
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 512,
+   "post": "lang-detect",
+   "purity10": 0.830833333333333,
+   "otherLanguage": 0.4037500000000008,
+   "translationMRR": 0.7848269724556489,
+   "sameMRR": 0.8888995030246436,
+   "crossMRR": 0.7763941459103458
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 512,
+   "post": "mean",
+   "purity10": 0.7939583333333319,
+   "otherLanguage": 0.08000000000000014,
+   "translationMRR": 0.2398587043453606,
+   "sameMRR": 0.8406636660368834,
+   "crossMRR": 0.5691818703827705
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 512,
+   "post": "abtt-1",
+   "purity10": 0.8299999999999994,
+   "otherLanguage": 0.3981250000000006,
+   "translationMRR": 0.7872813644688643,
+   "sameMRR": 0.8844531566472806,
+   "crossMRR": 0.7746289696650048
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 512,
+   "post": "abtt-2",
+   "purity10": 0.8302083333333333,
+   "otherLanguage": 0.403333333333334,
+   "translationMRR": 0.7912797619047617,
+   "sameMRR": 0.8852508608571108,
+   "crossMRR": 0.7662951454282013
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 512,
+   "post": "abtt-3",
+   "purity10": 0.8245833333333332,
+   "otherLanguage": 0.40708333333333413,
+   "translationMRR": 0.7855245535714284,
+   "sameMRR": 0.879012253205506,
+   "crossMRR": 0.7687144706512703
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 512,
+   "post": "abtt-4",
+   "purity10": 0.8027083333333328,
+   "otherLanguage": 0.40354166666666735,
+   "translationMRR": 0.7897023809523808,
+   "sameMRR": 0.8760220900933456,
+   "crossMRR": 0.7716586760565441
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 512,
+   "post": "abtt-5",
+   "purity10": 0.7808333333333325,
+   "otherLanguage": 0.40416666666666706,
+   "translationMRR": 0.7833875152625153,
+   "sameMRR": 0.8713450663329327,
+   "crossMRR": 0.769901191117747
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 256,
+   "post": "none",
+   "purity10": 0.7762499999999984,
+   "otherLanguage": 0.07583333333333345,
+   "translationMRR": 0.19830645084169324,
+   "sameMRR": 0.848282616440051,
+   "crossMRR": 0.5793158954657776
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 256,
+   "post": "lang-true",
+   "purity10": 0.8304166666666661,
+   "otherLanguage": 0.40312500000000046,
+   "translationMRR": 0.7776072303921568,
+   "sameMRR": 0.8279122231258988,
+   "crossMRR": 0.7214718170945499
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 256,
+   "post": "lang-detect",
+   "purity10": 0.8304166666666661,
+   "otherLanguage": 0.40312500000000046,
+   "translationMRR": 0.7776072303921568,
+   "sameMRR": 0.8358170372355855,
+   "crossMRR": 0.7200643968171663
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 256,
+   "post": "mean",
+   "purity10": 0.7879166666666653,
+   "otherLanguage": 0.06916666666666679,
+   "translationMRR": 0.19948358723262655,
+   "sameMRR": 0.7925124639771434,
+   "crossMRR": 0.5231240649845428
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 256,
+   "post": "abtt-1",
+   "purity10": 0.8281249999999996,
+   "otherLanguage": 0.4072916666666672,
+   "translationMRR": 0.7811073908730156,
+   "sameMRR": 0.8319952882226836,
+   "crossMRR": 0.7225507251560713
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 256,
+   "post": "abtt-2",
+   "purity10": 0.8266666666666664,
+   "otherLanguage": 0.4022916666666671,
+   "translationMRR": 0.7814992559523808,
+   "sameMRR": 0.8313262017154399,
+   "crossMRR": 0.7161091317921165
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 256,
+   "post": "abtt-3",
+   "purity10": 0.8191666666666664,
+   "otherLanguage": 0.40125000000000044,
+   "translationMRR": 0.7775105042016806,
+   "sameMRR": 0.8237272991963526,
+   "crossMRR": 0.7076913282804015
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 256,
+   "post": "abtt-4",
+   "purity10": 0.7945833333333331,
+   "otherLanguage": 0.4025000000000006,
+   "translationMRR": 0.7813740079365079,
+   "sameMRR": 0.8223561797611125,
+   "crossMRR": 0.7050749139612622
+  },
+  {
+   "model": "qwen3 + \"Identify the topic or theme of the given text\"",
+   "dims": 256,
+   "post": "abtt-5",
+   "purity10": 0.7727083333333334,
+   "otherLanguage": 0.40000000000000097,
+   "translationMRR": 0.7739257097069596,
+   "sameMRR": 0.8200143309406617,
+   "crossMRR": 0.7043648326904475
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 1024,
+   "post": "none",
+   "purity10": 0.7893749999999995,
+   "otherLanguage": 0.11520833333333365,
+   "translationMRR": 0.31331967480282485,
+   "sameMRR": 0.9131640943826506,
+   "crossMRR": 0.6969878789342185
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 1024,
+   "post": "lang-true",
+   "purity10": 0.827291666666667,
+   "otherLanguage": 0.4127083333333339,
+   "translationMRR": 0.8219345238095237,
+   "sameMRR": 0.8803605919753721,
+   "crossMRR": 0.7802149236038145
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 1024,
+   "post": "lang-detect",
+   "purity10": 0.827291666666667,
+   "otherLanguage": 0.4127083333333339,
+   "translationMRR": 0.8219345238095237,
+   "sameMRR": 0.8911765313671423,
+   "crossMRR": 0.788435228616479
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 1024,
+   "post": "mean",
+   "purity10": 0.7927083333333328,
+   "otherLanguage": 0.09291666666666698,
+   "translationMRR": 0.30442841603278337,
+   "sameMRR": 0.8338525898446159,
+   "crossMRR": 0.5923717263808634
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 1024,
+   "post": "abtt-1",
+   "purity10": 0.8279166666666663,
+   "otherLanguage": 0.41187500000000055,
+   "translationMRR": 0.8162648809523809,
+   "sameMRR": 0.8901032136253892,
+   "crossMRR": 0.794657513326653
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 1024,
+   "post": "abtt-2",
+   "purity10": 0.8262499999999997,
+   "otherLanguage": 0.40895833333333403,
+   "translationMRR": 0.8183482142857141,
+   "sameMRR": 0.8953362128228435,
+   "crossMRR": 0.7865187751327734
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 1024,
+   "post": "abtt-3",
+   "purity10": 0.822708333333333,
+   "otherLanguage": 0.4170833333333338,
+   "translationMRR": 0.829861111111111,
+   "sameMRR": 0.8938135418137266,
+   "crossMRR": 0.786700045280164
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 1024,
+   "post": "abtt-4",
+   "purity10": 0.8016666666666662,
+   "otherLanguage": 0.4129166666666672,
+   "translationMRR": 0.8278645833333332,
+   "sameMRR": 0.887431432065906,
+   "crossMRR": 0.7859550642949128
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 1024,
+   "post": "abtt-5",
+   "purity10": 0.7568749999999995,
+   "otherLanguage": 0.4100000000000002,
+   "translationMRR": 0.836535218253968,
+   "sameMRR": 0.8904546123793364,
+   "crossMRR": 0.7767481633780309
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 512,
+   "post": "none",
+   "purity10": 0.788749999999999,
+   "otherLanguage": 0.11458333333333355,
+   "translationMRR": 0.3316313533227202,
+   "sameMRR": 0.9050617278372213,
+   "crossMRR": 0.677788944061281
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 512,
+   "post": "lang-true",
+   "purity10": 0.8291666666666667,
+   "otherLanguage": 0.41770833333333424,
+   "translationMRR": 0.8217187499999998,
+   "sameMRR": 0.8810974789118264,
+   "crossMRR": 0.7915798671004313
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 512,
+   "post": "lang-detect",
+   "purity10": 0.8291666666666667,
+   "otherLanguage": 0.41770833333333424,
+   "translationMRR": 0.8217187499999998,
+   "sameMRR": 0.8934556585024526,
+   "crossMRR": 0.7884907063907373
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 512,
+   "post": "mean",
+   "purity10": 0.7941666666666656,
+   "otherLanguage": 0.096041666666667,
+   "translationMRR": 0.31986044806531466,
+   "sameMRR": 0.8337517772940378,
+   "crossMRR": 0.5838241873759135
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 512,
+   "post": "abtt-1",
+   "purity10": 0.8275,
+   "otherLanguage": 0.4135416666666673,
+   "translationMRR": 0.8330282738095238,
+   "sameMRR": 0.8947446369137102,
+   "crossMRR": 0.7922738416760562
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 512,
+   "post": "abtt-2",
+   "purity10": 0.8264583333333341,
+   "otherLanguage": 0.416458333333334,
+   "translationMRR": 0.8323511904761904,
+   "sameMRR": 0.8922449084518966,
+   "crossMRR": 0.7775028199911949
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 512,
+   "post": "abtt-3",
+   "purity10": 0.8220833333333342,
+   "otherLanguage": 0.42104166666666726,
+   "translationMRR": 0.8302556818181817,
+   "sameMRR": 0.8857119230292607,
+   "crossMRR": 0.7743265580956875
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 512,
+   "post": "abtt-4",
+   "purity10": 0.7947916666666663,
+   "otherLanguage": 0.41520833333333396,
+   "translationMRR": 0.8301636904761903,
+   "sameMRR": 0.882309475105569,
+   "crossMRR": 0.7744091892772634
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 512,
+   "post": "abtt-5",
+   "purity10": 0.7624999999999998,
+   "otherLanguage": 0.414791666666667,
+   "translationMRR": 0.8374131944444443,
+   "sameMRR": 0.8759980529373262,
+   "crossMRR": 0.7696171125818088
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 256,
+   "post": "none",
+   "purity10": 0.7760416666666657,
+   "otherLanguage": 0.09312500000000015,
+   "translationMRR": 0.2546624944499383,
+   "sameMRR": 0.8678357859966912,
+   "crossMRR": 0.6070123819230208
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 256,
+   "post": "lang-true",
+   "purity10": 0.8297916666666662,
+   "otherLanguage": 0.41854166666666737,
+   "translationMRR": 0.8142708333333332,
+   "sameMRR": 0.8348122599584696,
+   "crossMRR": 0.7253326524440689
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 256,
+   "post": "lang-detect",
+   "purity10": 0.8297916666666662,
+   "otherLanguage": 0.41854166666666737,
+   "translationMRR": 0.8142708333333332,
+   "sameMRR": 0.8303206686832295,
+   "crossMRR": 0.7379673681449027
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 256,
+   "post": "mean",
+   "purity10": 0.7839583333333325,
+   "otherLanguage": 0.07791666666666688,
+   "translationMRR": 0.25793740482524574,
+   "sameMRR": 0.7926688440531346,
+   "crossMRR": 0.544466147399336
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 256,
+   "post": "abtt-1",
+   "purity10": 0.8287499999999995,
+   "otherLanguage": 0.41812500000000036,
+   "translationMRR": 0.8167140151515151,
+   "sameMRR": 0.8357218445310945,
+   "crossMRR": 0.732529007290682
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 256,
+   "post": "abtt-2",
+   "purity10": 0.8220833333333324,
+   "otherLanguage": 0.4137500000000003,
+   "translationMRR": 0.8190224358974358,
+   "sameMRR": 0.8362001070564533,
+   "crossMRR": 0.7226571544027158
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 256,
+   "post": "abtt-3",
+   "purity10": 0.8181249999999992,
+   "otherLanguage": 0.41437500000000005,
+   "translationMRR": 0.8175818452380952,
+   "sameMRR": 0.83207789264694,
+   "crossMRR": 0.723766048602411
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 256,
+   "post": "abtt-4",
+   "purity10": 0.7856249999999998,
+   "otherLanguage": 0.4143750000000003,
+   "translationMRR": 0.8149131944444441,
+   "sameMRR": 0.8273214609708981,
+   "crossMRR": 0.7212258354953336
+  },
+  {
+   "model": "qwen3 + \"Identify the main topic of the note, whatever its language\"",
+   "dims": 256,
+   "post": "abtt-5",
+   "purity10": 0.7631250000000003,
+   "otherLanguage": 0.4187500000000005,
+   "translationMRR": 0.8079166666666666,
+   "sameMRR": 0.8284986058097387,
+   "crossMRR": 0.7171339246723737
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 1024,
+   "post": "none",
+   "purity10": 0.6764583333333342,
+   "otherLanguage": 0.260833333333333,
+   "translationMRR": 0.946834935897436,
+   "sameMRR": 1,
+   "crossMRR": 0.8862027936514234
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 1024,
+   "post": "lang-true",
+   "purity10": 0.7270833333333342,
+   "otherLanguage": 0.4854166666666671,
+   "translationMRR": 0.9859375,
+   "sameMRR": 1,
+   "crossMRR": 0.9185133560328808
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 1024,
+   "post": "lang-detect",
+   "purity10": 0.7270833333333342,
+   "otherLanguage": 0.4854166666666671,
+   "translationMRR": 0.9859375,
+   "sameMRR": 1,
+   "crossMRR": 0.9186881602224426
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 1024,
+   "post": "mean",
+   "purity10": 0.6991666666666674,
+   "otherLanguage": 0.2331249999999999,
+   "translationMRR": 0.9543750000000001,
+   "sameMRR": 1,
+   "crossMRR": 0.8922007266648773
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 1024,
+   "post": "abtt-1",
+   "purity10": 0.7070833333333344,
+   "otherLanguage": 0.4125,
+   "translationMRR": 0.9796875,
+   "sameMRR": 1,
+   "crossMRR": 0.9104513957974112
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 1024,
+   "post": "abtt-2",
+   "purity10": 0.6925000000000008,
+   "otherLanguage": 0.48062500000000064,
+   "translationMRR": 0.9859375,
+   "sameMRR": 1,
+   "crossMRR": 0.9162200733268524
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 1024,
+   "post": "abtt-3",
+   "purity10": 0.658958333333334,
+   "otherLanguage": 0.490416666666667,
+   "translationMRR": 0.9887499999999999,
+   "sameMRR": 1,
+   "crossMRR": 0.91533856315108
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 1024,
+   "post": "abtt-4",
+   "purity10": 0.5952083333333339,
+   "otherLanguage": 0.48750000000000054,
+   "translationMRR": 0.9828125,
+   "sameMRR": 1,
+   "crossMRR": 0.9130646500769988
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 1024,
+   "post": "abtt-5",
+   "purity10": 0.5522916666666663,
+   "otherLanguage": 0.4895833333333338,
+   "translationMRR": 0.984375,
+   "sameMRR": 1,
+   "crossMRR": 0.9137034625389795
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 512,
+   "post": "none",
+   "purity10": 0.6779166666666677,
+   "otherLanguage": 0.25770833333333293,
+   "translationMRR": 0.9292261904761906,
+   "sameMRR": 1,
+   "crossMRR": 0.8738882830222856
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 512,
+   "post": "lang-true",
+   "purity10": 0.7275000000000003,
+   "otherLanguage": 0.4937499999999998,
+   "translationMRR": 0.9875,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.9187269951782204
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 512,
+   "post": "lang-detect",
+   "purity10": 0.7275000000000003,
+   "otherLanguage": 0.4937499999999998,
+   "translationMRR": 0.9875,
+   "sameMRR": 1,
+   "crossMRR": 0.916138232692856
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 512,
+   "post": "mean",
+   "purity10": 0.7020833333333338,
+   "otherLanguage": 0.22499999999999967,
+   "translationMRR": 0.9395833333333334,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.8862579170911646
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 512,
+   "post": "abtt-1",
+   "purity10": 0.7172916666666675,
+   "otherLanguage": 0.4137499999999999,
+   "translationMRR": 0.984375,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.90606027696253
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 512,
+   "post": "abtt-2",
+   "purity10": 0.701666666666667,
+   "otherLanguage": 0.48562500000000014,
+   "translationMRR": 0.9833333333333334,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.916751843460258
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 512,
+   "post": "abtt-3",
+   "purity10": 0.6672916666666671,
+   "otherLanguage": 0.49833333333333335,
+   "translationMRR": 0.9833333333333334,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.9145419282769925
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 512,
+   "post": "abtt-4",
+   "purity10": 0.6064583333333337,
+   "otherLanguage": 0.4939583333333336,
+   "translationMRR": 0.9875,
+   "sameMRR": 1,
+   "crossMRR": 0.9152795774557028
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 512,
+   "post": "abtt-5",
+   "purity10": 0.552916666666666,
+   "otherLanguage": 0.49812500000000026,
+   "translationMRR": 0.9864583333333334,
+   "sameMRR": 1,
+   "crossMRR": 0.9135600213934879
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 256,
+   "post": "none",
+   "purity10": 0.6647916666666668,
+   "otherLanguage": 0.2937499999999996,
+   "translationMRR": 0.9364583333333334,
+   "sameMRR": 1,
+   "crossMRR": 0.8585597623486365
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 256,
+   "post": "lang-true",
+   "purity10": 0.7104166666666675,
+   "otherLanguage": 0.4960416666666667,
+   "translationMRR": 0.9875,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.9007838455961273
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 256,
+   "post": "lang-detect",
+   "purity10": 0.7104166666666675,
+   "otherLanguage": 0.4960416666666667,
+   "translationMRR": 0.9875,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.8981840650797752
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 256,
+   "post": "mean",
+   "purity10": 0.6918750000000012,
+   "otherLanguage": 0.2710416666666664,
+   "translationMRR": 0.9453125,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.8666664196415969
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 256,
+   "post": "abtt-1",
+   "purity10": 0.6745833333333341,
+   "otherLanguage": 0.345208333333333,
+   "translationMRR": 0.9635416666666666,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.8868711929738238
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 256,
+   "post": "abtt-2",
+   "purity10": 0.667083333333334,
+   "otherLanguage": 0.459791666666667,
+   "translationMRR": 0.978125,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.8945136032195038
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 256,
+   "post": "abtt-3",
+   "purity10": 0.6283333333333339,
+   "otherLanguage": 0.48833333333333384,
+   "translationMRR": 0.9859375,
+   "sameMRR": 0.9984375,
+   "crossMRR": 0.9002349265903596
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 256,
+   "post": "abtt-4",
+   "purity10": 0.5641666666666665,
+   "otherLanguage": 0.4956249999999998,
+   "translationMRR": 0.9723958333333332,
+   "sameMRR": 1,
+   "crossMRR": 0.9013627186760347
+  },
+  {
+   "model": "qwen3 + \"Given a note, retrieve notes about the same topic\"",
+   "dims": 256,
+   "post": "abtt-5",
+   "purity10": 0.5041666666666661,
+   "otherLanguage": 0.4914583333333335,
+   "translationMRR": 0.9755208333333332,
+   "sameMRR": 1,
+   "crossMRR": 0.8966883835066273
+  }
+ ],
+ "graniteBest": "lang-detect",
+ "qwenBest": {
+  "model": "qwen3 (no instruction)",
+  "dims": 512,
+  "post": "lang-detect"
+ },
+ "comparison": {
+  "purity": {
+   "mean": 0.02666666666666666,
+   "lo": 0.01854166666666668,
+   "hi": 0.04124999999999997
+  },
+  "translation": {
+   "mean": 0.009895833333333335,
+   "lo": -0.003645833333333333,
+   "hi": 0.024479166666666666
+  },
+  "same": {
+   "mean": 0.010978929924242426,
+   "lo": 0.0015625,
+   "hi": 0.021022727272727273
+  },
+  "cross": {
+   "mean": 0.05734594308928309,
+   "lo": 0.02788432981424624,
+   "hi": 0.08407965621429024
+  }
+ }
+}
