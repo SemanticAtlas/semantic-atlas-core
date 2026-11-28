@@ -1,3 +1,4 @@
+export declare const STOP_WORDS: Set<string>;
 /** Words of a text, folded, without stop words. */
 export declare function tokenize(text: string): string[];
 export declare class TextIndex {
