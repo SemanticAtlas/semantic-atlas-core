@@ -15,7 +15,7 @@ const fakeWorker = (): WorkerLike & { terminated: boolean; crash: (m: string) =>
 		postMessage(req: WorkerRequest) {
 			switch (req.type) {
 				case 'init':
-					reply({ id: req.id, type: 'ready', dims: 2, maxTokens: 512 });
+					reply({ id: req.id, type: 'ready', dims: 2, maxTokens: 512, threads: 0 });
 					break;
 				case 'embedNotes':
 					for (const n of req.notes) {
@@ -51,7 +51,7 @@ describe('EmbeddingClient', () => {
 	it('initialises, streams the notes back one by one, and answers queries', async () => {
 		const client = new EmbeddingClient(fakeWorker());
 		const config = { embedWasm: new ArrayBuffer(0), weights: new Uint8Array(0), tokenizerJson: '{}', prefix: { query: '', passage: '' }, chunk: { maxTokens: 256, overlapTokens: 0, minTokens: 0 }, titleWeight: 0.2 };
-		expect(await client.init(config)).toEqual({ dims: 2, maxTokens: 512 });
+		expect(await client.init(config)).toEqual({ dims: 2, maxTokens: 512, threads: 0 });
 		const got: string[] = [];
 		const failed: string[] = [];
 		await client.embedNotes(notes('a.md', 'bad.md', 'b.md'), (n) => got.push(n.id), (id) => failed.push(id));

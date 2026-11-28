@@ -25,6 +25,8 @@ export interface GraphScene {
 	focus: number;
 	/** Nodes highlighted with the selection (its neighbours). */
 	highlighted: ReadonlySet<number>;
+	/** Fill of each note (e.g. its group's colour); null or absent for the theme's. */
+	colours?: readonly (string | null)[];
 	theme: Theme;
 	pixelRatio: number;
 }
@@ -84,7 +86,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void {
 		const strong = i === s.selected || s.highlighted.has(i) || i === s.hovered;
 		const ghost = s.ghosts.has(i);
 		ctx.globalAlpha = (dimmed && !strong ? 0.35 : 1) * (ghost ? 0.7 : 1);
-		const colour = i === s.selected || i === s.hovered ? theme.accent : theme.node;
+		const colour = i === s.selected || i === s.hovered ? theme.accent : (s.colours?.[i] ?? theme.node);
 		ctx.beginPath();
 		ctx.arc(p.x, p.y, r, 0, 2 * Math.PI);
 		if (ghost) {

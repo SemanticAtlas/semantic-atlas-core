@@ -9,6 +9,17 @@
  * zoom, 0 shows everything, N and P select the next and previous note, Enter opens it.
  */
 import { cameraAxes, fitOrbit, project, viewProjection, type Orbit } from './camera3d.js';
+import {
+	CAMERA_MOVE_MS,
+	VIEW_CHANGE_DELAY_MS,
+	checkViewState,
+	debounced,
+	prefersReducedMotion,
+	type Camera3DState,
+	type CenterOptions,
+	type RestoreOptions,
+	type ViewState,
+} from '../render/view-state.js';
 import { readTheme, type Theme } from '../render/theme.js';
 
 export interface SpaceNode {
@@ -46,6 +57,10 @@ export interface SpaceOptions {
 	labels: Partial<SpaceLabels>;
 	onSelect: (id: string | null) => void;
 	onOpen: (id: string) => void;
+	/** Called after a change of camera or selection made by the user or `centerOn` (debounced). */
+	onViewChange: (state: ViewState) => void;
+	/** Moves the camera at once instead of smoothly. Defaults to the user's preference. */
+	reducedMotion: boolean;
 }
 
 export const SPACE_CSS = `
@@ -123,12 +138,17 @@ export class SpaceView {
 	private drag: { x: number; y: number; pan: boolean; moved: boolean } | null = null;
 	private frame: number | null = null;
 	private disposed = false;
+	private readonly viewChange: { schedule(): void; cancel(): void };
+	private moveFrame: number | null = null;
 
 	constructor(
 		container: HTMLElement,
 		private readonly options: Partial<SpaceOptions> = {},
 	) {
 		this.doc = container.ownerDocument;
+		this.viewChange = debounced(this.doc.defaultView, VIEW_CHANGE_DELAY_MS, () => {
+			if (!this.disposed) this.options.onViewChange?.(this.getViewState());
+		});
 		this.labels = { ...DEFAULT_SPACE_LABELS, ...options.labels };
 		this.root = this.el('div', 'sa-space');
 		const stage = this.el('div', 'sa-space-stage');
@@ -263,6 +283,68 @@ export class SpaceView {
 		}
 	}
 
+	/** Orbit camera and selection, as they are now. */
+	getViewState(): ViewState {
+		const o = this.orbit;
+		return {
+			version: 1,
+			kind: 'space',
+			camera: { target: [o.target[0], o.target[1], o.target[2]], distance: o.distance, yaw: o.yaw, pitch: o.pitch },
+			selected: this.data.nodes[this.selected]?.id ?? null,
+		};
+	}
+
+	/**
+	 * Restores a state from `getViewState`: the selection (an unknown note selects nothing), then
+	 * the camera as given. Throws `ViewStateError` for a state of another kind or version.
+	 */
+	setViewState(state: ViewState, options: RestoreOptions = {}): void {
+		const s = checkViewState(state, 'space', 3);
+		this.selectIndex(s.selected === null ? -1 : this.data.nodes.findIndex((n) => n.id === s.selected), false);
+		const c = s.camera as Camera3DState;
+		this.fitted = true;
+		this.moveOrbit({ ...this.orbit, target: [c.target[0], c.target[1], c.target[2]], distance: c.distance, yaw: c.yaw, pitch: c.pitch }, options.animate ?? false);
+	}
+
+	/** Selects a note and turns the orbit around it; false, changing nothing, for an unknown note. */
+	centerOn(id: string, options: CenterOptions = {}): boolean {
+		const i = this.data.nodes.findIndex((n) => n.id === id);
+		if (i < 0) return false;
+		this.selectIndex(i);
+		const distance = options.zoom !== undefined ? fitOrbit(this.xs, this.ys, this.zs, this.orbit).distance / options.zoom : this.orbit.distance;
+		this.moveOrbit({ ...this.orbit, target: [this.xs[i]!, this.ys[i]!, this.zs[i]!], distance }, options.animate ?? true);
+		this.viewChange.schedule();
+		return true;
+	}
+
+	/** Sets the orbit, smoothly unless motion is reduced. */
+	private moveOrbit(to: Orbit, animate: boolean): void {
+		const win = this.doc.defaultView;
+		if (this.moveFrame !== null) win?.cancelAnimationFrame(this.moveFrame);
+		this.moveFrame = null;
+		if (!win || !animate || (this.options.reducedMotion ?? prefersReducedMotion(win))) {
+			this.orbit = to;
+			this.requestDraw();
+			return;
+		}
+		const from = this.orbit;
+		const start = win.performance.now();
+		const step = (): void => {
+			const t = Math.min(1, (win.performance.now() - start) / CAMERA_MOVE_MS);
+			const e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+			this.orbit = {
+				...to,
+				target: [0, 1, 2].map((k) => from.target[k]! + (to.target[k]! - from.target[k]!) * e) as [number, number, number],
+				distance: from.distance * (to.distance / from.distance) ** e,
+				yaw: from.yaw + (to.yaw - from.yaw) * e,
+				pitch: from.pitch + (to.pitch - from.pitch) * e,
+			};
+			this.requestDraw();
+			this.moveFrame = t < 1 ? win.requestAnimationFrame(step) : null;
+		};
+		this.moveFrame = win.requestAnimationFrame(step);
+	}
+
 	refreshTheme(): void {
 		this.theme = readTheme(this.canvas);
 		this.requestDraw();
@@ -275,6 +357,8 @@ export class SpaceView {
 	dispose(): void {
 		if (this.disposed) return;
 		this.disposed = true;
+		this.viewChange.cancel();
+		if (this.moveFrame !== null) this.doc.defaultView?.cancelAnimationFrame(this.moveFrame);
 		if (this.frame !== null) this.doc.defaultView?.cancelAnimationFrame(this.frame);
 		for (const c of this.cleanups.splice(0)) c();
 		if (this.gl) {
@@ -510,11 +594,13 @@ export class SpaceView {
 	private rotate(dYaw: number, dPitch: number): void {
 		this.orbit = { ...this.orbit, yaw: this.orbit.yaw + dYaw, pitch: Math.max(-1.5, Math.min(1.5, this.orbit.pitch + dPitch)) };
 		this.requestDraw();
+		this.viewChange.schedule();
 	}
 
 	private zoom(factor: number): void {
 		this.orbit = { ...this.orbit, distance: Math.max(1e-3, this.orbit.distance * factor) };
 		this.requestDraw();
+		this.viewChange.schedule();
 	}
 
 	/** Moves the target in the screen plane (pixels). */
@@ -524,6 +610,7 @@ export class SpaceView {
 		const t = this.orbit.target;
 		this.orbit = { ...this.orbit, target: [t[0] + (right[0] * dx + up[0] * dy) * k, t[1] + (right[1] * dx + up[1] * dy) * k, t[2] + (right[2] * dx + up[2] * dy) * k] };
 		this.requestDraw();
+		this.viewChange.schedule();
 	}
 
 	/** Flies forward (towards the target direction) by a share of the distance. */
@@ -536,6 +623,7 @@ export class SpaceView {
 			target: [0, 1, 2].map((k) => t[k]! + (forward[k]! * forwardShare + right[k]! * rightShare + up[k]! * upShare) * d) as [number, number, number],
 		};
 		this.requestDraw();
+		this.viewChange.schedule();
 	}
 
 	private pick(e: MouseEvent): number {
@@ -570,7 +658,10 @@ export class SpaceView {
 		this.selected = i;
 		this.announce();
 		this.requestDraw();
-		if (changed && notify) this.options.onSelect?.(this.data.nodes[i]?.id ?? null);
+		if (changed && notify) {
+			this.options.onSelect?.(this.data.nodes[i]?.id ?? null);
+			this.viewChange.schedule();
+		}
 	}
 
 	private onKey(e: KeyboardEvent): void {
@@ -624,6 +715,7 @@ export class SpaceView {
 				const next = e.key === 'n' ? (this.selected + 1) % n : (this.selected <= 0 ? n : this.selected) - 1;
 				this.select(this.data.nodes[next]!.id);
 				this.options.onSelect?.(this.data.nodes[next]!.id);
+				this.viewChange.schedule();
 				break;
 			}
 			case 'Enter': {

@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MapView, PALETTE, colourOf, type MapData } from '../src/map/view';
+import { ViewStateError, type Camera2DState } from '../src/render/view-state';
 
 const data: MapData = {
 	groups: [
@@ -71,5 +72,61 @@ describe('MapView', () => {
 		const { view } = mount();
 		view.dispose();
 		expect(host.children.length).toBe(0);
+	});
+});
+
+describe('MapView state', () => {
+	const make = (options: ConstructorParameters<typeof MapView>[1] = {}) => {
+		host = document.createElement('div');
+		document.body.append(host);
+		const view = new MapView(host, { reducedMotion: true, ...options });
+		view.setData(data);
+		return view;
+	};
+
+	it('centres on a shown note, selects it, and gives the state', () => {
+		const view = make();
+		expect(view.centerOn('c.md')).toBe(true);
+		const s = view.getViewState();
+		expect(s).toMatchObject({ version: 1, kind: 'map', selected: 'c.md', group: null });
+		expect((s.camera as Camera2DState).x).toBe(10);
+		expect((s.camera as Camera2DState).y).toBe(10);
+		view.dispose();
+	});
+
+	it('returns false for a note filtered out or in another isolated cluster, changing nothing', () => {
+		const view = make();
+		view.isolate(1);
+		const before = view.getViewState();
+		expect(before.group).toBe(1);
+		expect(view.centerOn('c.md')).toBe(false);
+		expect(view.centerOn('nowhere.md')).toBe(false);
+		expect(view.getViewState()).toEqual(before);
+		view.dispose();
+	});
+
+	it('restores camera, selection and isolated cluster exactly', () => {
+		const view = make();
+		view.isolate(2);
+		view.centerOn('c.md', { zoom: 3 });
+		const saved = view.getViewState();
+		const other = make();
+		other.setViewState(saved);
+		expect(other.getViewState()).toEqual(saved);
+		expect(() => { other.setViewState({ ...saved, kind: 'relations' }); }).toThrow(ViewStateError);
+		view.dispose();
+		other.dispose();
+	});
+
+	it('announces the end of a gesture with the new state', () => {
+		vi.useFakeTimers();
+		const onViewChange = vi.fn();
+		const view = make({ onViewChange });
+		host.querySelector('canvas')!.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
+		vi.advanceTimersByTime(400);
+		expect(onViewChange).toHaveBeenCalledTimes(1);
+		expect(onViewChange.mock.calls[0]![0]).toEqual(view.getViewState());
+		vi.useRealTimers();
+		view.dispose();
 	});
 });

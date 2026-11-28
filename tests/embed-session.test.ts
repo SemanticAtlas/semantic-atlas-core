@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { Worker } from 'node:worker_threads';
 import { createEmbeddingSession, titleText } from '../src/embed/session';
 import type { NoteInput } from '../src/model/contract';
 
@@ -68,4 +69,26 @@ describe.skipIf(!dir)('embedding session (granite-r2, real model)', () => {
 		for (const c of r.chunks) expect(c.tokens).toBeLessThanOrEqual(256);
 		session.dispose();
 	}, 60_000);
+
+	it('gives the same vectors with kernel threads (embed-mt.wasm)', async () => {
+		const workers: Worker[] = [];
+		const spawn = (start: unknown): void => {
+			const w = new Worker(new URL('./fixtures/embed-thread.mjs', import.meta.url));
+			workers.push(w);
+			w.postMessage(start);
+		};
+		const mt = await createEmbeddingSession(
+			{ ...config(), embedWasm: readFileSync(createRequire(import.meta.url).resolve('@semanticatlas/engine/embed-mt.wasm')), threads: { helpers: 2 } },
+			{ spawn },
+		);
+		expect(mt.threads).toBe(2);
+		const one = await createEmbeddingSession(config());
+		expect(one.threads).toBe(0);
+		const n = note('j.md', 'Jazz', 'Le bebop est un style de jazz né au milieu des années 1940. '.repeat(12));
+		expect(mt.embedNote(n).vector).toEqual(one.embedNote(n).vector);
+		expect(mt.embedQuery('jazz')).toEqual(one.embedQuery('jazz'));
+		mt.dispose();
+		one.dispose();
+		await Promise.all(workers.map((w) => w.terminate()));
+	}, 120_000);
 });

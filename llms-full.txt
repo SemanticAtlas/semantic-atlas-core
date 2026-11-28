@@ -58,6 +58,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-28
+
+### Added
+
+- View state for `RelationsView`, `MapView`, `ExplorerView` and `SpaceView` (see `docs/VIEW-STATE.md`): `getViewState`, `setViewState` (filters, then selection, then the camera as given; `ViewStateError` for another kind or version), `centerOn(id, { animate, zoom })` (false for a note not shown), `onViewChange` about 300 ms after a gesture; `<sa-relations>` gets the same methods and the `sa-viewchange` event. Cameras are in data coordinates and keep the same area visible in a view of another size. Moves are animated except with reduced motion; `MapView`, `ExplorerView` and `SpaceView` get a `reducedMotion` option.
+- Groups in `<sa-relations>`: `nodes[i].group` and `groups` colour the notes with `colourOf(group)`, as `<sa-map>` does, add a Group column to the table and the group to the tooltip; `groupColour(group)` for a legend.
+- `SemanticIndex.scoreAxes(axes, { ids })` (axes from a text, example notes or both; scores, centiles among all the indexed notes, nearest axis, missing notes and examples; `AxisError`) and `SemanticIndex.scoreText(text, { ids })`.
+- Kernel threads: `SessionConfig.threads` (`helpers`, `workerType`) with engine's `embed-mt.wasm`; the embedding worker starts its threads in copies of itself and stops them with the session. `init` resolves with `threads`. Same vectors, bit for bit.
+
+### Changed
+
+- `@semanticatlas/engine` 0.8.0.
+
 ## [0.16.0] - 2026-11-28
 
 ### Added
@@ -250,7 +263,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.13.1...v0.14.0
@@ -475,6 +489,10 @@ Everything is a cache, local to the device: mobile systems may evict it, and it 
 - **Worker** (`embed-worker`): build it as its own bundle. It imports the engine's `embed.wasm` loader and the tokenizer, and runs `createEmbeddingSession`.
 - **Client** (`EmbeddingClient`, main thread): sends `init` (the bytes of `embed.wasm`, the weights, the tokenizer JSON, prefixes, chunk options, title weight), then `embedNotes`, which streams results back note by note (errors are per note), and `embedQuery`.
 - **Crash**: if the worker crashes (for example a WebAssembly trap or lack of memory), pending and later requests are rejected. Create a new worker.
+
+### Kernel threads
+
+With `@semanticatlas/engine`'s `embed-mt.wasm` as `embedWasm` and `threads: { helpers, workerType? }` in the configuration, the embedding worker starts `helpers` kernel threads, each in a copy of itself (`new Worker(location.href, { type: workerType })`, 'classic' by default), which receives `{ type: 'thread' }` and runs until the session is disposed or replaced. The vectors are the same bits as with one thread; Qwen3-Embedding-0.6B runs about 3.3 times faster with 4 threads. It needs `SharedArrayBuffer` and workers that can start workers; the worker's script URL must stay valid (do not revoke a blob URL). `init` resolves with `threads`, the number started.
 
 ## Search (`VectorIndex`, `TextIndex`, `reciprocalRankFusion`)
 
@@ -875,6 +893,10 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 
 A demo is in `docs/demo/` (`node scripts/build-demo.mjs`, then serve `demo-dist/`).
 
+## Groups and view state
+
+`data.nodes[i].group` (and `data.groups`, `{ id, name }[]`) colours the notes like `<sa-map>` and adds a **Group** column to the table. `getViewState`, `setViewState`, `centerOn` and `sa-viewchange` are described in [VIEW-STATE.md](VIEW-STATE.md); `centerOn` keeps the focus and depth and returns `false` for a note outside them.
+
 ## Disconnected groups
 
 A force layout pushes disconnected groups and isolated notes away from the rest, which leaves empty space once the view fits everything. The view packs the connected components (each keeps its shape; rows, largest first, 40 units apart, the row width chosen for the view's aspect ratio) and uses the packed arrangement only when it shows the notes at least 8 % larger (with hysteresis); the move is smoothed. Measured: eight small groups and twenty isolated notes are shown 10 % larger; four rings of fifteen notes are left as they are. `pack: false` turns it off. Dragging a note works the same.
@@ -905,6 +927,11 @@ index.noteVectors();                    // for analyzeVault and projectVault
 ## How related is "related"?
 
 A raw cosine says little on its own: its scale depends on the model and on the notes. Each related note carries its **centile** among random pairs of notes of the same index (4,000 pairs drawn once, again when the index grows or shrinks by 10 %): 95 means the pair is more similar than 95 % of random pairs. Below about 90, a "related" note is hardly related; this is frequent with very short notes (a title and a sentence give the model little to go on) or a small index, where the closest note may still be off topic. `related(id, k, { minCentile })` leaves those out; `centileOf(similarity)` gives the centile of any similarity. With fewer than two notes, the centile is NaN and nothing is left out.
+
+## Interest axes and free text
+
+- `scoreAxes(axes, { ids? })`: each axis is `{ id, text?, examples? }`, a free text (embedded like a query), example notes (the mean of their vectors), or both (the normalised sum). Returns, for every note, the cosine with each axis (in the order of `axes`), the centile of each score, the nearest axis and its score (`relevance`, `relevanceCentile`), and `countByAxis`. Vectors are centred by language, as for related notes and search. **Centiles are among all the indexed notes**, even when `ids` asks for some of them, so that filtering a table does not change its colours; `countByAxis` counts the notes returned. `missing` lists the `ids` without a vector, `axes[k].missingExamples` the example notes without one. An axis with no text and no indexed example, or an `id` given twice, throws `AxisError` (`name: 'AxisError'`, `axis`).
+- `scoreText(text, { ids? })`: the notes ranked by their cosine with a text, with the centile of each score among all the indexed notes, and `missing`.
 
 ## Models
 
@@ -970,3 +997,41 @@ const { report } = await client.structure({
   - notes whose folder holds under 20 % of their semantic neighbours while another folder holds at least 60 % (a note perhaps filed in the wrong place).
 
 Definitions and limits: [METRICS.md](METRICS.md).
+
+
+<!-- docs/VIEW-STATE.md -->
+
+# View state
+
+`RelationsView`, `MapView`, `ExplorerView` and `SpaceView` (and the elements built on them) share one way to save and restore what the user sees, and to move to a note from code (a guided tour, a link from elsewhere).
+
+| Method | What it does |
+|---|---|
+| `getViewState(): ViewState` | The state now, synchronously (also right after a click, before `sa-viewchange`). Elements return `null` before their first render. |
+| `setViewState(state, { animate? })` | Restores a state. No animation by default. Throws `ViewStateError` for a state of another `kind` or `version`: catch it and call `fitAll`. |
+| `centerOn(id, { animate?, zoom? })` | Selects a note that is shown and centres the view on it. Returns `false`, and changes nothing, when the note is not shown (filtered out, outside the focus of `<sa-relations>`, in another isolated cluster, unknown). `zoom` is relative to the view of every note shown (1); without it the zoom is kept. Animated by default. |
+| `onViewChange(state)` / event `sa-viewchange` | Sent about 300 ms after the user stops moving the camera or selecting, and after `centerOn`; not after `setViewState`. |
+
+With reduced motion (the view's `reducedMotion` option, by default the user's `prefers-reduced-motion`), nothing is animated.
+
+```ts
+interface ViewState {
+	version: 1;
+	kind: 'relations' | 'map' | 'explorer' | 'space';
+	camera: { x: number; y: number; scale: number; width: number; height: number } // 2D
+		| { target: [number, number, number]; distance: number; yaw: number; pitch: number }; // space
+	selected: string | null;
+	focus?: string | null; // relations
+	depth?: number; // relations
+	group?: number | null; // map: cluster shown alone
+	path?: string[]; // explorer: drift path
+}
+```
+
+- **Camera**: in the coordinates of the data. A 2D camera is the world point at the centre, pixels per unit, and the size of the view it was taken in; restored in a view of another size, the scale changes so that the same area stays visible (the smaller of the two ratios). Scales are kept between 1/64 and 64.
+- **Restore order**: filters first (`<sa-relations>`: focus and depth, an unknown focus shows every note; `<sa-map>`: the isolated cluster), then the selection (an unknown or hidden note selects nothing), then the camera **as given**: restoring a selection never moves the camera.
+- **What is not in the state**: data, the text filter and the encodings (the host sets them), and positions of a live layout.
+
+## Colours of groups
+
+`<sa-relations>` draws a note with a `group` in `colourOf(group)`, the colour `<sa-map>` uses for the same cluster (Paul Tol's muted then light palettes, 18 colours, colour-blind safe; they repeat beyond 18). A legend gets the exact colour from `colourOf(group)` or the element's `groupColour(group)`; the colour does not depend on the theme. The group name is in the table of links (column **Group**) and in the tooltip of a note.

@@ -42,6 +42,10 @@ Everything is a cache, local to the device: mobile systems may evict it, and it 
 - **Client** (`EmbeddingClient`, main thread): sends `init` (the bytes of `embed.wasm`, the weights, the tokenizer JSON, prefixes, chunk options, title weight), then `embedNotes`, which streams results back note by note (errors are per note), and `embedQuery`.
 - **Crash**: if the worker crashes (for example a WebAssembly trap or lack of memory), pending and later requests are rejected. Create a new worker.
 
+### Kernel threads
+
+With `@semanticatlas/engine`'s `embed-mt.wasm` as `embedWasm` and `threads: { helpers, workerType? }` in the configuration, the embedding worker starts `helpers` kernel threads, each in a copy of itself (`new Worker(location.href, { type: workerType })`, 'classic' by default), which receives `{ type: 'thread' }` and runs until the session is disposed or replaced. The vectors are the same bits as with one thread; Qwen3-Embedding-0.6B runs about 3.3 times faster with 4 threads. It needs `SharedArrayBuffer` and workers that can start workers; the worker's script URL must stay valid (do not revoke a blob URL). `init` resolves with `threads`, the number started.
+
 ## Search (`VectorIndex`, `TextIndex`, `reciprocalRankFusion`)
 
 - **`VectorIndex`**: exact cosine search over normalised vectors in a flat `Float32Array`. It costs n × 384 multiply-adds per query, about 15 ms for 40,000 passages.

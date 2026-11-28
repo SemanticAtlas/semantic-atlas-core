@@ -4,14 +4,14 @@
  * CPU-heavy: run it in a Worker (see `workers/embed-worker.ts`).
  */
 import { Tokenizer } from '@huggingface/tokenizers';
-import { loadEmbedder, type EmbeddingModel } from '@semanticatlas/engine/embed';
+import { loadEmbedder, type EmbedThreadStart, type EmbeddingModel } from '@semanticatlas/engine/embed';
 import { chunkNote, type ChunkOptions } from '../index/chunk.js';
 import type { NoteInput } from '../model/contract.js';
 import { combineNoteVector } from '../search/vectors.js';
 import type { ChunkRecord } from '../store/idb.js';
 
 export interface SessionConfig {
-	/** Bytes of @semanticatlas/engine's embed.wasm. */
+	/** Bytes of @semanticatlas/engine's embed.wasm, or embed-mt.wasm with `threads`. */
 	embedWasm: BufferSource;
 	/** Model weights (our GGUF). */
 	weights: Uint8Array;
@@ -23,6 +23,18 @@ export interface SessionConfig {
 	titleWeight: number;
 	/** Matryoshka models: keep this many first dimensions, normalised again. */
 	outputDims?: number;
+	/**
+	 * embed-mt.wasm only: kernel threads beside the session's own. The embedding worker starts
+	 * each in a new worker made from its own script (`workerType` 'classic' by default, 'module'
+	 * for a module worker). Needs SharedArrayBuffer; the vectors are the same bits as without.
+	 */
+	threads?: { helpers: number; workerType?: 'classic' | 'module' };
+}
+
+/** What a session needs from where it runs. */
+export interface SessionHost {
+	/** Starts a kernel thread (embed-mt.wasm): posts `start` to a new worker that calls `runEmbedThread`. */
+	spawn?: (start: EmbedThreadStart) => void;
 }
 
 export interface EmbeddedNote {
@@ -36,6 +48,8 @@ export interface EmbeddedNote {
 export interface EmbeddingSession {
 	readonly dims: number;
 	readonly maxTokens: number;
+	/** Kernel threads started beside the session's own (0 without embed-mt.wasm). */
+	readonly threads: number;
 	embedNote(note: NoteInput): EmbeddedNote;
 	embedQuery(text: string): Float32Array;
 	dispose(): void;
@@ -56,8 +70,9 @@ export function truncateVector(v: Float32Array, dims: number | undefined): Float
 export const titleText = (note: Pick<NoteInput, 'title' | 'aliases'>): string =>
 	note.aliases.length > 0 ? `${note.title} (${note.aliases.join(', ')})` : note.title;
 
-export async function createEmbeddingSession(config: SessionConfig): Promise<EmbeddingSession> {
-	const embedder = await loadEmbedder(config.embedWasm);
+export async function createEmbeddingSession(config: SessionConfig, host: SessionHost = {}): Promise<EmbeddingSession> {
+	const helpers = config.threads?.helpers ?? 0;
+	const embedder = await loadEmbedder(config.embedWasm, helpers > 0 && host.spawn ? { threads: { helpers, spawn: host.spawn } } : {});
 	const tokenizer = new Tokenizer(JSON.parse(config.tokenizerJson) as object, {});
 	let model: EmbeddingModel | null = embedder.createModel(config.weights);
 	const live = (): EmbeddingModel => {
@@ -72,6 +87,7 @@ export async function createEmbeddingSession(config: SessionConfig): Promise<Emb
 	const cut = (v: Float32Array): Float32Array => truncateVector(v, config.outputDims);
 
 	return {
+		threads: embedder.threads,
 		dims: config.outputDims !== undefined ? Math.min(config.outputDims, live().dims) : live().dims,
 		maxTokens: live().maxTokens,
 		embedNote(note) {

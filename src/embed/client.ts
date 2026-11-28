@@ -14,7 +14,7 @@ export interface WorkerLike {
 }
 
 /** A request without its id (distributes over the union). */
-type Body = WorkerRequest extends infer R ? (R extends WorkerRequest ? Omit<R, 'id'> : never) : never;
+type Body = Exclude<WorkerRequest, { type: 'thread' }> extends infer R ? (R extends { id: number } ? Omit<R, 'id'> : never) : never;
 
 interface Pending {
 	onNote?: (note: EmbeddedNote) => void;
@@ -37,8 +37,8 @@ export class EmbeddingClient {
 		});
 	}
 
-	init(config: SessionConfig, transfer: Transferable[] = []): Promise<{ dims: number; maxTokens: number }> {
-		return this.send({ type: 'init', config }, {}, transfer) as Promise<{ dims: number; maxTokens: number }>;
+	init(config: SessionConfig, transfer: Transferable[] = []): Promise<{ dims: number; maxTokens: number; threads: number }> {
+		return this.send({ type: 'init', config }, {}, transfer) as Promise<{ dims: number; maxTokens: number; threads: number }>;
 	}
 
 	/** Embeds the notes in order; `onNote` receives each result as soon as it is ready. */
@@ -79,7 +79,7 @@ export class EmbeddingClient {
 				return;
 			case 'ready':
 				this.pending.delete(msg.id);
-				p.resolve({ dims: msg.dims, maxTokens: msg.maxTokens });
+				p.resolve({ dims: msg.dims, maxTokens: msg.maxTokens, threads: msg.threads });
 				return;
 			case 'query':
 				this.pending.delete(msg.id);

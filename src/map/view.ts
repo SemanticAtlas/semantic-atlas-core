@@ -6,7 +6,20 @@
  * Application-neutral, like RelationsView: the host gives the data, the labels in its language
  * and receives `onOpen(id)`.
  */
-import { fitCamera, screenToWorld, worldToScreen, zoomAt, type Camera } from '../render/camera.js';
+import { clampScale, fitCamera, screenToWorld, worldToScreen, zoomAt, type Camera } from '../render/camera.js';
+import {
+	CameraMotion,
+	VIEW_CHANGE_DELAY_MS,
+	cameraFromState,
+	cameraState,
+	checkViewState,
+	debounced,
+	prefersReducedMotion,
+	type Camera2DState,
+	type CenterOptions,
+	type RestoreOptions,
+	type ViewState,
+} from '../render/view-state.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme, type Theme } from '../render/theme.js';
 
@@ -65,6 +78,10 @@ export const colourOf = (group: number): string => PALETTE[((group % PALETTE.len
 export interface MapViewOptions {
 	labels: Partial<MapLabels>;
 	onOpen: (id: string) => void;
+	/** Called after a change of camera, selection or isolated cluster made by the user or `centerOn` (debounced). */
+	onViewChange: (state: ViewState) => void;
+	/** Moves the camera at once instead of smoothly. Defaults to the user's preference. */
+	reducedMotion: boolean;
 }
 
 export const MAP_CSS = `
@@ -107,12 +124,27 @@ export class MapView {
 	private theme: Theme;
 	private drag: { x: number; y: number; moved: boolean } | null = null;
 	private disposed = false;
+	private readonly viewChange: { schedule(): void; cancel(): void };
+	private readonly motion: CameraMotion;
 
 	constructor(
 		container: HTMLElement,
 		private readonly options: Partial<MapViewOptions> = {},
 	) {
 		this.doc = container.ownerDocument;
+		const view = this.doc.defaultView;
+		this.viewChange = debounced(view, VIEW_CHANGE_DELAY_MS, () => {
+			if (!this.disposed) this.options.onViewChange?.(this.getViewState());
+		});
+		this.motion = new CameraMotion(
+			view,
+			() => this.options.reducedMotion ?? prefersReducedMotion(view),
+			() => this.cam,
+			(cam) => {
+				this.cam = cam;
+				this.draw();
+			},
+		);
 		this.labels = { ...DEFAULT_MAP_LABELS, ...options.labels };
 		this.root = this.el('div', 'sa-map');
 		this.canvas = this.el('canvas', 'sa-map-canvas');
@@ -141,9 +173,11 @@ export class MapView {
 				const dy = e.clientY - this.drag.y;
 				if (!this.drag.moved && Math.hypot(dx, dy) < 4) return;
 				this.drag = { x: e.clientX, y: e.clientY, moved: true };
+				this.motion.cancel();
 				this.cam = { ...this.cam, x: this.cam.x - dx / this.cam.scale, y: this.cam.y - dy / this.cam.scale };
 				this.userMovedCamera = true;
 				this.draw();
+				this.viewChange.schedule();
 				return;
 			}
 			const i = this.pick(e);
@@ -159,6 +193,7 @@ export class MapView {
 			if (!wasClick) return;
 			const i = this.pick(e);
 			this.select(i);
+			this.viewChange.schedule();
 		});
 		this.listen(this.canvas, 'dblclick', (e) => {
 			const i = this.pick(e);
@@ -168,9 +203,11 @@ export class MapView {
 		this.listen(this.canvas, 'wheel', (e) => {
 			e.preventDefault();
 			const r = this.canvas.getBoundingClientRect();
+			this.motion.cancel();
 			this.cam = zoomAt(this.cam, e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
 			this.userMovedCamera = true;
 			this.draw();
+			this.viewChange.schedule();
 		}, { passive: false });
 		this.listen(this.canvas, 'keydown', (e) => { this.onKey(e); });
 		const win = this.doc.defaultView;
@@ -229,9 +266,43 @@ export class MapView {
 		this.resize();
 	}
 
+	/** Camera, selection and isolated cluster, as they are now. */
+	getViewState(): ViewState {
+		const p = this.data.points[this.selected];
+		return { version: 1, kind: 'map', camera: cameraState(this.cam), selected: p?.id ?? null, group: this.isolated };
+	}
+
+	/**
+	 * Restores a state from `getViewState`: the isolated cluster (an unknown one shows them all),
+	 * the selection (an unknown note selects nothing), then the camera as given. Throws
+	 * `ViewStateError` for a state of another kind or version.
+	 */
+	setViewState(state: ViewState, options: RestoreOptions = {}): void {
+		const s = checkViewState(state, 'map', 2);
+		const group = s.group ?? null;
+		this.isolate(group !== null && this.data.groups.some((g) => g.id === group) ? group : null);
+		this.select(s.selected === null ? -1 : this.data.points.findIndex((p) => p.id === s.selected));
+		this.userMovedCamera = true;
+		this.motion.move(cameraFromState(s.camera as Camera2DState, this.cam.width, this.cam.height), options.animate ?? false);
+	}
+
+	/** Selects a shown note and centres the view on it; false, changing nothing, if it is not shown. */
+	centerOn(id: string, options: CenterOptions = {}): boolean {
+		const i = this.data.points.findIndex((p) => p.id === id);
+		if (i < 0 || !this.visible[i]) return false;
+		this.select(i);
+		const scale = options.zoom !== undefined ? clampScale(this.fittedCamera().scale * options.zoom) : this.cam.scale;
+		this.userMovedCamera = true;
+		this.motion.move({ ...this.cam, x: this.xs[i]!, y: this.ys[i]!, scale }, options.animate ?? true);
+		this.viewChange.schedule();
+		return true;
+	}
+
 	dispose(): void {
 		if (this.disposed) return;
 		this.disposed = true;
+		this.viewChange.cancel();
+		this.motion.cancel();
 		for (const c of this.cleanups.splice(0)) c();
 		this.root.remove();
 	}
@@ -269,6 +340,7 @@ export class MapView {
 			b.append(swatch, this.doc.createTextNode(g.name));
 			b.addEventListener('click', () => {
 				this.isolate(this.isolated === g.id ? null : g.id);
+				this.viewChange.schedule();
 			});
 			b.addEventListener('mouseenter', () => {
 				this.highlightedGroup = g.id;
@@ -329,10 +401,15 @@ export class MapView {
 	}
 
 	private fit(): void {
+		this.cam = this.fittedCamera();
+	}
+
+	/** Camera showing every note shown. */
+	private fittedCamera(): Camera {
 		const keep = this.visible.some(Boolean) ? this.visible : this.data.points.map(() => true);
 		const xs = Float32Array.from(this.data.points.filter((_, i) => keep[i]).map((p) => p.x));
 		const ys = Float32Array.from(this.data.points.filter((_, i) => keep[i]).map((p) => p.y));
-		this.cam = fitCamera(xs, ys, this.cam.width, this.cam.height, { top: 28, right: 28, bottom: 28, left: 28 });
+		return fitCamera(xs, ys, this.cam.width, this.cam.height, { top: 28, right: 28, bottom: 28, left: 28 });
 	}
 
 	private radius(i: number): number {
@@ -476,6 +553,7 @@ export class MapView {
 				const at = visible.indexOf(this.selected);
 				const next = e.key === 'n' ? (at + 1) % visible.length : (at <= 0 ? visible.length : at) - 1;
 				this.select(visible[next]!);
+				this.viewChange.schedule();
 				e.preventDefault(); return;
 			}
 			case 'Enter': {
@@ -492,6 +570,7 @@ export class MapView {
 		if (handled) {
 			e.preventDefault();
 			this.draw();
+			this.viewChange.schedule();
 		}
 	}
 

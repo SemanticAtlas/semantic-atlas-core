@@ -22,6 +22,11 @@ index.noteVectors();                    // for analyzeVault and projectVault
 
 A raw cosine says little on its own: its scale depends on the model and on the notes. Each related note carries its **centile** among random pairs of notes of the same index (4,000 pairs drawn once, again when the index grows or shrinks by 10 %): 95 means the pair is more similar than 95 % of random pairs. Below about 90, a "related" note is hardly related; this is frequent with very short notes (a title and a sentence give the model little to go on) or a small index, where the closest note may still be off topic. `related(id, k, { minCentile })` leaves those out; `centileOf(similarity)` gives the centile of any similarity. With fewer than two notes, the centile is NaN and nothing is left out.
 
+## Interest axes and free text
+
+- `scoreAxes(axes, { ids? })`: each axis is `{ id, text?, examples? }`, a free text (embedded like a query), example notes (the mean of their vectors), or both (the normalised sum). Returns, for every note, the cosine with each axis (in the order of `axes`), the centile of each score, the nearest axis and its score (`relevance`, `relevanceCentile`), and `countByAxis`. Vectors are centred by language, as for related notes and search. **Centiles are among all the indexed notes**, even when `ids` asks for some of them, so that filtering a table does not change its colours; `countByAxis` counts the notes returned. `missing` lists the `ids` without a vector, `axes[k].missingExamples` the example notes without one. An axis with no text and no indexed example, or an `id` given twice, throws `AxisError` (`name: 'AxisError'`, `axis`).
+- `scoreText(text, { ids? })`: the notes ranked by their cosine with a text, with the centile of each score among all the indexed notes, and `missing`.
+
 ## Models
 
 `MODELS` lists the models, each pinned by URL, size and SHA-256:

@@ -5,7 +5,7 @@ import globals from 'globals';
 import { builtinModules } from 'node:module';
 
 export default tseslint.config(
-	{ ignores: ['node_modules', 'dist', 'spikes', 'scripts', 'docs', '*.config.*'] },
+	{ ignores: ['node_modules', 'dist', 'spikes', 'scripts', 'docs', '*.config.*', 'tests/fixtures/*.mjs'] },
 	js.configs.recommended,
 	...tseslint.configs.strictTypeChecked,
 	{

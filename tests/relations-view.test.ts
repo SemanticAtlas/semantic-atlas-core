@@ -2,6 +2,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Atlas } from '../src/index';
 import { RelationsView, defineRelationsElement, type RelationsData } from '../src/relations/view';
+import { colourOf } from '../src/map/view';
+import { ViewStateError, type Camera2DState, type ViewState } from '../src/render/view-state';
 import { loadAtlas } from './helpers';
 
 let atlas: Atlas;
@@ -193,6 +195,132 @@ describe('RelationsView', () => {
 	});
 });
 
+describe('RelationsView state', () => {
+	const at = (view: RelationsView, id: string): { x: number; y: number } => {
+		const i = [...host.querySelectorAll('tbody th')].findIndex((t) => t.textContent === ({ 'a.md': 'Alpha', 'b.md': 'Beta', 'c.md': 'Gamma', 'd.md': 'Delta' } as Record<string, string>)[id]);
+		const p = view.positions();
+		return { x: p.x[i]!, y: p.y[i]! };
+	};
+
+	it('gives its camera, selection, focus and depth', () => {
+		const view = mount();
+		view.setData(data);
+		view.setFocus('a.md', 1);
+		const s = view.getViewState();
+		expect(s).toMatchObject({ version: 1, kind: 'relations', selected: 'a.md', focus: 'a.md', depth: 1 });
+		const c = s.camera as Camera2DState;
+		expect(c.scale).toBeGreaterThan(0);
+		expect(c.width).toBeGreaterThan(0);
+		view.dispose();
+	});
+
+	it('centres on a visible note and selects it, keeping the focus and depth', () => {
+		const view = mount();
+		view.setData(data);
+		view.setFocus('a.md', 1);
+		expect(view.centerOn('b.md')).toBe(true);
+		const s = view.getViewState();
+		expect(s.selected).toBe('b.md');
+		expect(s.focus).toBe('a.md');
+		expect(s.depth).toBe(1);
+		const p = at(view, 'b.md');
+		expect((s.camera as Camera2DState).x).toBeCloseTo(p.x, 5);
+		expect((s.camera as Camera2DState).y).toBeCloseTo(p.y, 5);
+		expect(host.querySelectorAll('tbody tr').length).toBe(3);
+		view.dispose();
+	});
+
+	it('returns false for a hidden or unknown note and leaves the view as it was', () => {
+		const view = mount();
+		view.setData(data);
+		view.setFocus('b.md', 1);
+		const before = view.getViewState();
+		expect(view.centerOn('d.md')).toBe(false);
+		expect(view.centerOn('nowhere.md')).toBe(false);
+		expect(view.getViewState()).toEqual(before);
+		view.dispose();
+	});
+
+	it('zooms relative to the view of every note', () => {
+		const view = mount();
+		view.setData(data);
+		const fitted = (view.getViewState().camera as Camera2DState).scale;
+		view.centerOn('c.md', { zoom: 2 });
+		expect((view.getViewState().camera as Camera2DState).scale).toBeCloseTo(fitted * 2, 5);
+		view.dispose();
+	});
+
+	it('restores a state exactly, the selection without moving the camera', () => {
+		const view = mount();
+		view.setData(data);
+		view.setFocus('a.md', 1);
+		view.centerOn('c.md', { zoom: 1.5 });
+		const saved = view.getViewState();
+		const other = mount();
+		other.setData(data);
+		other.setViewState(saved);
+		expect(other.getViewState()).toEqual(saved);
+		// The camera given wins over the selection.
+		const moved: ViewState = { ...saved, camera: { ...(saved.camera as Camera2DState), x: 123, y: -45 }, selected: 'b.md' };
+		other.setViewState(moved);
+		expect(other.getViewState()).toEqual(moved);
+		view.dispose();
+		other.dispose();
+	});
+
+	it('shows the same area in a view of another size, and ignores unknown notes', () => {
+		const view = mount();
+		view.setData(data);
+		const s = view.getViewState();
+		const c = s.camera as Camera2DState;
+		view.setViewState({ ...s, camera: { ...c, width: c.width * 2, height: c.height * 3 }, selected: 'nowhere.md' });
+		const r = view.getViewState();
+		// The whole saved area stays visible: the smaller of the two ratios.
+		expect((r.camera as Camera2DState).scale).toBeCloseTo(c.scale / 3, 5);
+		expect(r.selected).toBeNull();
+		view.setViewState({ ...s, focus: 'nowhere.md' });
+		expect(view.getViewState().focus).toBeNull();
+		expect(host.querySelectorAll('tbody tr').length).toBe(4);
+		view.dispose();
+	});
+
+	it('refuses a state of another kind or version', () => {
+		const view = mount();
+		view.setData(data);
+		const s = view.getViewState();
+		expect(() => { view.setViewState({ ...s, kind: 'map' }); }).toThrow(ViewStateError);
+		expect(() => { view.setViewState({ ...s, version: 2 } as unknown as ViewState); }).toThrow(ViewStateError);
+		view.dispose();
+	});
+
+	it('announces the end of a gesture with the new state', () => {
+		vi.useFakeTimers();
+		const onViewChange = vi.fn();
+		const view = mount({ onViewChange });
+		view.setData(data);
+		const canvas = host.querySelector('canvas')!;
+		canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: 10, clientY: 10, cancelable: true }));
+		canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: 10, clientY: 10, cancelable: true }));
+		expect(onViewChange).not.toHaveBeenCalled();
+		vi.advanceTimersByTime(400);
+		expect(onViewChange).toHaveBeenCalledTimes(1);
+		expect(onViewChange.mock.calls[0]![0]).toEqual(view.getViewState());
+		vi.useRealTimers();
+		view.dispose();
+	});
+
+	it('names the group of each note in the table and colours it as the map does', () => {
+		const view = mount();
+		view.setData({ ...data, nodes: data.nodes.map((n, i) => ({ ...n, group: i % 2 })), groups: [{ id: 0, name: 'Music' }, { id: 1, name: 'Bread' }] });
+		const header = [...host.querySelectorAll('thead th')].map((t) => t.textContent);
+		expect(header).toContain('Group');
+		const first = host.querySelector('tbody tr')!;
+		expect(first.textContent).toContain('Music');
+		expect(view.groupColour(1)).toBe(colourOf(1));
+		view.dispose();
+	});
+});
+
 describe('<sa-relations>', () => {
 	it('is defined on demand, takes its data as properties and emits sa-open', () => {
 		defineRelationsElement(customElements);
@@ -232,6 +360,36 @@ describe('<sa-relations>', () => {
 		const rows = [...(el.shadowRoot?.querySelectorAll('tbody tr') ?? [])];
 		rows.find((r) => r.querySelector('th')?.textContent.startsWith('missing'))?.querySelector<HTMLButtonElement>('th button')?.click();
 		expect(opened).toHaveBeenCalledWith({ id: 'missing', unresolved: true });
+	});
+
+	it('gives and restores its state, centres on a note and emits sa-viewchange', () => {
+		vi.useFakeTimers();
+		host = document.createElement('div');
+		document.body.append(host);
+		const el = document.createElement('sa-relations') as HTMLElement & {
+			atlas: Atlas;
+			data: RelationsData;
+			reducedMotion: boolean;
+			getViewState(): ViewState;
+			setViewState(s: ViewState): void;
+			centerOn(id: string): boolean;
+			groupColour(id: number): string;
+		};
+		el.reducedMotion = true;
+		el.atlas = atlas;
+		el.data = data;
+		host.append(el);
+		const changes: ViewState[] = [];
+		el.addEventListener('sa-viewchange', (e) => changes.push((e as CustomEvent<ViewState>).detail));
+		expect(el.centerOn('b.md')).toBe(true);
+		const s = el.getViewState();
+		expect(s.selected).toBe('b.md');
+		vi.advanceTimersByTime(400);
+		expect(changes.at(-1)).toEqual(s);
+		el.setViewState({ ...s, selected: null });
+		expect(el.getViewState().selected).toBeNull();
+		expect(el.groupColour(3)).toBe(colourOf(3));
+		vi.useRealTimers();
 	});
 
 	it('can be defined twice without throwing', () => {

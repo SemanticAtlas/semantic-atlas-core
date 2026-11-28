@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExplorerView, type ExplorerData } from '../src/explorer/view';
 import { categoricalColours } from '../src/explorer/encode';
+import { ViewStateError, type Camera2DState, type ViewState } from '../src/render/view-state';
 
 const enc = categoricalColours(['Astronomy', 'Astronomy', 'Cooking']);
 const data = (): ExplorerData => ({
@@ -100,5 +101,43 @@ describe('ExplorerView', () => {
 		const view = mount();
 		view.dispose();
 		expect(host.querySelector('.sa-explorer')).toBeNull();
+	});
+});
+
+describe('ExplorerView state', () => {
+	it('centres on a shown note, gives and restores camera, selection and path exactly', () => {
+		const view = mount({ reducedMotion: true });
+		view.setPath(['a.md', 'b.md', 'nowhere.md']);
+		expect(view.centerOn('c.md', { zoom: 2 })).toBe(true);
+		const s = view.getViewState();
+		expect(s).toMatchObject({ version: 1, kind: 'explorer', selected: 'c.md', path: ['a.md', 'b.md'] });
+		expect((s.camera as Camera2DState).x).toBe(10);
+		const other = mount({ reducedMotion: true });
+		other.setViewState(s);
+		expect(other.getViewState()).toEqual(s);
+		expect(() => { other.setViewState({ ...s, version: 3 } as unknown as ViewState); }).toThrow(ViewStateError);
+		view.dispose();
+		other.dispose();
+	});
+
+	it('returns false for a note filtered out, changing nothing', () => {
+		const view = mount({ reducedMotion: true });
+		view.setFilter('bread');
+		const before = view.getViewState();
+		expect(view.centerOn('a.md')).toBe(false);
+		expect(view.getViewState()).toEqual(before);
+		view.dispose();
+	});
+
+	it('announces the end of a gesture with the new state', () => {
+		vi.useFakeTimers();
+		const onViewChange = vi.fn();
+		const view = mount({ reducedMotion: true, onViewChange });
+		host.querySelector('canvas')!.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
+		vi.advanceTimersByTime(400);
+		expect(onViewChange).toHaveBeenCalledTimes(1);
+		expect(onViewChange.mock.calls[0]![0]).toEqual(view.getViewState());
+		vi.useRealTimers();
+		view.dispose();
 	});
 });

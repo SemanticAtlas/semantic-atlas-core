@@ -129,3 +129,60 @@ describe('SemanticIndex', () => {
 		centred.close();
 	});
 });
+
+describe('SemanticIndex axes', () => {
+	const open = async (key: string) => {
+		const index = await SemanticIndex.open({ embedder: fakeEmbedder(), store: await openIndexStore(key, new IDBFactory()), spec });
+		await index.update(notes);
+		return index;
+	};
+
+	it('scores every note against axes from a text, example notes or both, the nearest axis included', async () => {
+		const index = await open('ax1');
+		const r = await index.scoreAxes([
+			{ id: 'music', text: 'bebop saxophone' },
+			{ id: 'food', examples: ['c.md', 'gone.md'] },
+			{ id: 'both', text: 'jazz', examples: ['a.md'] },
+		]);
+		expect([...r.notes.keys()].sort()).toEqual(['a.md', 'b.md', 'c.md']);
+		expect(r.notes.get('c.md')!.nearest).toBe('food');
+		expect(r.notes.get('a.md')!.scores).toHaveLength(3);
+		expect(r.axes).toEqual([
+			{ id: 'music', missingExamples: [] },
+			{ id: 'food', missingExamples: ['gone.md'] },
+			{ id: 'both', missingExamples: [] },
+		]);
+		expect([...r.countByAxis.values()].reduce((a, b) => a + b, 0)).toBe(3);
+		expect(r.missing).toEqual([]);
+		index.close();
+	});
+
+	it('keeps the centiles of the whole index when only some notes are asked, and lists the missing ones', async () => {
+		const index = await open('ax2');
+		const axes = [{ id: 'music', text: 'bebop saxophone' }, { id: 'food', text: 'flour oven' }];
+		const all = await index.scoreAxes(axes);
+		const some = await index.scoreAxes(axes, { ids: ['c.md', 'nowhere.md'] });
+		expect([...some.notes.keys()]).toEqual(['c.md']);
+		expect(some.notes.get('c.md')).toEqual(all.notes.get('c.md'));
+		expect(some.missing).toEqual(['nowhere.md']);
+		expect([...some.countByAxis.values()].reduce((a, b) => a + b, 0)).toBe(1);
+		index.close();
+	});
+
+	it('names the axis that has no vector, and refuses two axes with the same id', async () => {
+		const index = await open('ax3');
+		await expect(index.scoreAxes([{ id: 'empty', examples: ['gone.md'] }])).rejects.toMatchObject({ name: 'AxisError', axis: 'empty' });
+		await expect(index.scoreAxes([{ id: 'x', text: 'a' }, { id: 'x', text: 'b' }])).rejects.toMatchObject({ name: 'AxisError', axis: 'x' });
+		index.close();
+	});
+
+	it('ranks the notes against a free text', async () => {
+		const index = await open('ax4');
+		const r = await index.scoreText('flour oven bread', { ids: ['a.md', 'c.md', 'nowhere.md'] });
+		expect(r.hits.map((h) => h.id)).toEqual(['c.md', 'a.md']);
+		expect(r.hits[0]!.score).toBeGreaterThan(r.hits[1]!.score);
+		expect(r.hits[0]!.centile).toBeGreaterThanOrEqual(r.hits[1]!.centile);
+		expect(r.missing).toEqual(['nowhere.md']);
+		index.close();
+	});
+});

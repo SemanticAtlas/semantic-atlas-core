@@ -7,7 +7,20 @@
  * previous note (announced in the status line), Enter opens the selected note, Escape clears
  * the selection.
  */
-import { fitCamera, screenToWorld, worldToScreen, zoomAt, type Camera } from '../render/camera.js';
+import { clampScale, fitCamera, screenToWorld, worldToScreen, zoomAt, type Camera } from '../render/camera.js';
+import {
+	CameraMotion,
+	VIEW_CHANGE_DELAY_MS,
+	cameraFromState,
+	cameraState,
+	checkViewState,
+	debounced,
+	prefersReducedMotion,
+	type Camera2DState,
+	type CenterOptions,
+	type RestoreOptions,
+	type ViewState,
+} from '../render/view-state.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme, type Theme } from '../render/theme.js';
 import type { LegendEntry } from './encode.js';
@@ -72,6 +85,10 @@ export interface ExplorerOptions {
 	onAreaOpen: (index: number) => void;
 	/** A selected note highlights its direct neighbours (the edges drawn). */
 	neighbourHighlight: boolean;
+	/** Called after a change of camera or selection made by the user or `centerOn` (debounced). */
+	onViewChange: (state: ViewState) => void;
+	/** Moves the camera at once instead of smoothly. Defaults to the user's preference. */
+	reducedMotion: boolean;
 }
 
 export const EXPLORER_CSS = `
@@ -125,9 +142,25 @@ export class ExplorerView {
 	private animation: number | null = null;
 	private disposed = false;
 
+	private readonly viewChange: { schedule(): void; cancel(): void };
+	private readonly motion: CameraMotion;
+
 	constructor(container: HTMLElement, options: Partial<ExplorerOptions> = {}) {
 		this.options = options;
 		this.doc = container.ownerDocument;
+		const view = this.doc.defaultView;
+		this.viewChange = debounced(view, VIEW_CHANGE_DELAY_MS, () => {
+			if (!this.disposed) this.options.onViewChange?.(this.getViewState());
+		});
+		this.motion = new CameraMotion(
+			view,
+			() => this.options.reducedMotion ?? prefersReducedMotion(view),
+			() => this.cam,
+			(cam) => {
+				this.cam = cam;
+				this.draw();
+			},
+		);
 		this.labels = { ...DEFAULT_EXPLORER_LABELS, ...options.labels };
 		this.root = this.el('div', 'sa-explorer');
 		this.canvas = this.el('canvas', 'sa-explorer-canvas');
@@ -179,9 +212,11 @@ export class ExplorerView {
 				const dy = e.clientY - this.drag.y;
 				if (!this.drag.moved && Math.hypot(dx, dy) < 4) return;
 				this.drag = { x: e.clientX, y: e.clientY, moved: true };
+				this.motion.cancel();
 				this.cam = { ...this.cam, x: this.cam.x - dx / this.cam.scale, y: this.cam.y - dy / this.cam.scale };
 				this.userMovedCamera = true;
 				this.draw();
+				this.viewChange.schedule();
 				return;
 			}
 			const i = this.pick(e);
@@ -203,6 +238,7 @@ export class ExplorerView {
 				if (d.timer !== null) this.doc.defaultView?.clearTimeout(d.timer);
 				if (d.moved) this.options.onNodeDrag?.(d.i, this.xs[d.i]!, this.ys[d.i]!, 'end', d.pin);
 				else this.selectIndex(d.i);
+				this.viewChange.schedule();
 				return;
 			}
 			const click = this.drag && !this.drag.moved;
@@ -212,6 +248,7 @@ export class ExplorerView {
 			const area = i < 0 ? this.pickArea(e) : -1;
 			if (area >= 0) this.centreOnArea(area);
 			else this.selectIndex(i);
+			this.viewChange.schedule();
 		});
 		this.listen(this.canvas, 'dblclick', (e) => {
 			const n = this.data.nodes[this.pick(e)];
@@ -228,9 +265,11 @@ export class ExplorerView {
 			(e) => {
 				e.preventDefault();
 				const r = this.canvas.getBoundingClientRect();
+				this.motion.cancel();
 				this.cam = zoomAt(this.cam, e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015));
 				this.userMovedCamera = true;
 				this.draw();
+				this.viewChange.schedule();
 			},
 			{ passive: false },
 		);
@@ -374,6 +413,41 @@ export class ExplorerView {
 		return this.data.nodes[this.selected]?.id ?? null;
 	}
 
+	/** Camera, selection and drift path, as they are now. */
+	getViewState(): ViewState {
+		return {
+			version: 1,
+			kind: 'explorer',
+			camera: cameraState(this.cam),
+			selected: this.selectedId(),
+			path: this.path.map((i) => this.data.nodes[i]!.id),
+		};
+	}
+
+	/**
+	 * Restores a state from `getViewState`: the path and the selection (unknown notes are left
+	 * out), then the camera as given. Throws `ViewStateError` for a state of another kind or version.
+	 */
+	setViewState(state: ViewState, options: RestoreOptions = {}): void {
+		const s = checkViewState(state, 'explorer', 2);
+		this.setPath(s.path ?? []);
+		this.selectIndex(s.selected === null ? -1 : this.data.nodes.findIndex((n) => n.id === s.selected), false);
+		this.userMovedCamera = true;
+		this.motion.move(cameraFromState(s.camera as Camera2DState, this.cam.width, this.cam.height), options.animate ?? false);
+	}
+
+	/** Selects a shown note and centres the view on it; false, changing nothing, if it is not shown. */
+	centerOn(id: string, options: CenterOptions = {}): boolean {
+		const i = this.data.nodes.findIndex((n) => n.id === id);
+		if (i < 0 || !this.visible[i]) return false;
+		this.selectIndex(i);
+		const scale = options.zoom !== undefined ? clampScale(this.fittedCamera().scale * options.zoom) : this.cam.scale;
+		this.userMovedCamera = true;
+		this.motion.move({ ...this.cam, x: this.xs[i]!, y: this.ys[i]!, scale }, options.animate ?? true);
+		this.viewChange.schedule();
+		return true;
+	}
+
 	/** Ids of the notes shown (filter and legend isolation applied). */
 	visibleIds(): string[] {
 		return this.data.nodes.filter((_, i) => this.visible[i]).map((n) => n.id);
@@ -398,6 +472,8 @@ export class ExplorerView {
 	dispose(): void {
 		if (this.disposed) return;
 		this.disposed = true;
+		this.viewChange.cancel();
+		this.motion.cancel();
 		this.stopAnimation();
 		if (this.frame !== null) this.doc.defaultView?.cancelAnimationFrame(this.frame);
 		if (this.nodeDrag?.timer != null) this.doc.defaultView?.clearTimeout(this.nodeDrag.timer);
@@ -505,10 +581,15 @@ export class ExplorerView {
 	}
 
 	private fit(): void {
+		this.cam = this.fittedCamera();
+	}
+
+	/** Camera showing every note shown. */
+	private fittedCamera(): Camera {
 		const keep = this.visible.some(Boolean) ? this.visible : this.data.nodes.map(() => true);
 		const xs = Float32Array.from(this.xs.filter((_, i) => keep[i]));
 		const ys = Float32Array.from(this.ys.filter((_, i) => keep[i]));
-		this.cam = fitCamera(xs, ys, this.cam.width, this.cam.height, 28);
+		return fitCamera(xs, ys, this.cam.width, this.cam.height, 28);
 	}
 
 	/** Moves the camera to a note, smoothly unless reduced motion is asked. */
@@ -517,8 +598,7 @@ export class ExplorerView {
 		const y = this.ys[i];
 		if (x === undefined || y === undefined) return;
 		this.userMovedCamera = true;
-		this.cam = { ...this.cam, x, y };
-		this.draw();
+		this.motion.move({ ...this.cam, x, y }, true);
 	}
 
 	/** Follows a note (drift): centres the camera on it and selects it. */
@@ -763,6 +843,7 @@ export class ExplorerView {
 		if (handled) {
 			e.preventDefault();
 			this.draw();
+			this.viewChange.schedule();
 		}
 	}
 
