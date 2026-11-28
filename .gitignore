@@ -43,3 +43,4 @@
 /spikes/**/.venv/
 /spikes/**/pkg/
 /spikes/**/dist/
+/spikes/**/vectors/
