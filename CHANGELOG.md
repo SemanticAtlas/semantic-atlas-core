@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-11-28
+
+### Added
+
+- Free physics (see `docs/PHYSICS.md`): physics worker (`@semanticatlas/core/physics-worker`) and `PhysicsClient`, running the engine's force simulation off the main thread, sending positions in transferred buffers while it moves and stopping at rest; only the stable state with reduced motion. `physicsEdges` and `similarityAtCentile`: explicit links and semantic edges, each kind with its stiffness.
+- `ExplorerView`: dragging notes (`onNodeDrag`; Shift or a long press pins), `setLivePositions` (drawn at the next animation frame, cluster names following with smoothing), halos (`setHalo`, `areas[i].colour`), neighbour highlight on selection, cluster names that highlight on hover, centre on click and open on double-click (`onAreaOpen`).
+
+### Changed
+
+- `@semanticatlas/engine` 0.5.0 (cohesion, anchoring, collision, weighted links).
+
 ## [0.7.0] - 2026-11-28
 
 ### Added
@@ -113,7 +124,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.5.0...v0.5.1
