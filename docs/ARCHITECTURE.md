@@ -6,7 +6,7 @@
 |---|---|
 | `src/model/contract.ts` | Input contract between application adapters and the core |
 | `src/model/graph.ts` | Explicit-link layers in compressed sparse row (CSR) form |
-| `src/rng/xoshiro.ts` | Seeded pseudo-random numbers |
+| `src/atlas.ts` | `createAtlas`: loads the Rust engine (WebAssembly) and exposes the operations of the atlas |
 
 The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md#42-modules).
 
@@ -21,7 +21,7 @@ Resolving link targets (aliases, ambiguous names, nearest folder) is the adapter
 
 ## Link graph
 
-`buildLinkGraph(nodeIds, edges)` returns:
+`atlas.buildLinkGraph(nodeIds, edges)` returns:
 
 - `nodeIds` and `indexOf(id)`: node indices follow the given order;
 - `layers.link`, `layers.embed`, `layers.property`: directed CSR matrices. In row `i`, targets are sorted increasingly with no duplicates, and weights are summed occurrence counts;
@@ -32,6 +32,6 @@ It throws on duplicate node ids and on counts that are not positive integers.
 
 A `CsrMatrix` is `{ n, offsets: Uint32Array(n + 1), targets: Uint32Array, weights: Float32Array }`. `symmetrize` gives the undirected matrix w(i, j) = w_ij + w_ji without self-loops. Building costs O(m log m) for m edges.
 
-## Random numbers
+## Engine
 
-`createRng(seed)` seeds xoshiro128** 1.1 (Blackman and Vigna) with splitmix32. `int(n)` uses rejection sampling, so it has no modulo bias. `state()` and `rngFromState()` resume a sequence exactly. The output matches the reference C implementation (tested).
+All numerical work is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine), loaded by `createAtlas(engineWasm)` from bytes the host provides. The core maps note ids to indices and passes typed arrays to the engine. The engine's seeded generator (xoshiro128**) is reachable through `atlas.randomSequence(seed, length)`.

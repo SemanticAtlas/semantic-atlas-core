@@ -9,7 +9,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas](https://github.com/SemanticAtlas/semantic-atlas), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development, not published on npm yet.** Available today: the input contract, the explicit-link layers of the note graph in CSR form, and a seeded random generator. Planned modules (search, embeddings, clustering, projections, physics, rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
+> **Status: early development, not published on npm yet.** Available today: the input contract and the explicit-link layers of the note graph in CSR form, computed by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Planned modules (search, embeddings, clustering, projections, physics, rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
 
 ## Principles
 
@@ -20,16 +20,19 @@ It has no dependency on any notes application or UI framework. Each application 
 
 ## Usage
 
-```ts
-import { buildLinkGraph, createRng } from '@semanticatlas/core';
+The host application gives the bytes of `engine.wasm` (shipped in `@semanticatlas/engine`); nothing is fetched.
 
-const graph = buildLinkGraph(['a.md', 'b.md'], [{ from: 'a.md', to: 'b.md', kind: 'link', count: 2 }]);
+```ts
+import { createAtlas } from '@semanticatlas/core';
+
+const atlas = await createAtlas(engineWasmBytes);
+const graph = atlas.buildLinkGraph(['a.md', 'b.md'], [{ from: 'a.md', to: 'b.md', kind: 'link', count: 2 }]);
 graph.layers.link; // CSR matrix: offsets, targets, weights
 ```
 
 ## Development
 
-Requires Node.js 22.12 or later and [just](https://github.com/casey/just).
+Requires Node.js 22.12 or later and [just](https://github.com/casey/just). Until `@semanticatlas/engine` is published, the engine is linked from a sibling checkout (`../semantic-atlas-engine`, built with `just test-js` there).
 
 ```sh
 just install
@@ -57,9 +60,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Neutral input contract (`NoteInput`, `EdgeInput`) between application adapters and the core.
-- Explicit-link layers of the note graph (`buildLinkGraph`): one directed CSR layer per edge kind (link, embed, property), duplicates merged by summing counts, unresolved targets kept apart; `transpose`, `symmetrize`, `totalWeight`, `csrFromTriplets`.
-- Seeded random generator `createRng` (xoshiro128** seeded with splitmix32): integers without modulo bias, floats in [0, 1), shuffle, saved state.
-- Spike S1 inputs: pinned model manifest, test sentences and a reference embedding script.
+- `createAtlas(engineWasm)`: loads the Rust engine `@semanticatlas/engine` (WebAssembly) from bytes given by the host, without network access.
+- Explicit-link layers of the note graph (`atlas.buildLinkGraph`): one directed CSR layer per edge kind (link, embed, property), duplicates merged by summing counts, unresolved targets kept apart; `atlas.transpose`, `atlas.symmetrize`, `totalWeight`. The matrices are built by the engine.
+- `atlas.randomSequence`: outputs of the engine's seeded generator (xoshiro128**).
+- Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
+- `upstream-bugs.md`: bugs found in third-party projects.
 
 
 <!-- docs/ARCHITECTURE.md -->
@@ -72,7 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 |---|---|
 | `src/model/contract.ts` | Input contract between application adapters and the core |
 | `src/model/graph.ts` | Explicit-link layers in compressed sparse row (CSR) form |
-| `src/rng/xoshiro.ts` | Seeded pseudo-random numbers |
+| `src/atlas.ts` | `createAtlas`: loads the Rust engine (WebAssembly) and exposes the operations of the atlas |
 
 The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md#42-modules).
 
@@ -87,7 +92,7 @@ Resolving link targets (aliases, ambiguous names, nearest folder) is the adapter
 
 ## Link graph
 
-`buildLinkGraph(nodeIds, edges)` returns:
+`atlas.buildLinkGraph(nodeIds, edges)` returns:
 
 - `nodeIds` and `indexOf(id)`: node indices follow the given order;
 - `layers.link`, `layers.embed`, `layers.property`: directed CSR matrices. In row `i`, targets are sorted increasingly with no duplicates, and weights are summed occurrence counts;
@@ -98,9 +103,9 @@ It throws on duplicate node ids and on counts that are not positive integers.
 
 A `CsrMatrix` is `{ n, offsets: Uint32Array(n + 1), targets: Uint32Array, weights: Float32Array }`. `symmetrize` gives the undirected matrix w(i, j) = w_ij + w_ji without self-loops. Building costs O(m log m) for m edges.
 
-## Random numbers
+## Engine
 
-`createRng(seed)` seeds xoshiro128** 1.1 (Blackman and Vigna) with splitmix32. `int(n)` uses rejection sampling, so it has no modulo bias. `state()` and `rngFromState()` resume a sequence exactly. The output matches the reference C implementation (tested).
+All numerical work is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine), loaded by `createAtlas(engineWasm)` from bytes the host provides. The core maps note ids to indices and passes typed arrays to the engine. The engine's seeded generator (xoshiro128**) is reachable through `atlas.randomSequence(seed, length)`.
 
 
 <!-- docs/METRICS.md -->

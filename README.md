@@ -7,7 +7,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas](https://github.com/SemanticAtlas/semantic-atlas), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development, not published on npm yet.** Available today: the input contract, the explicit-link layers of the note graph in CSR form, and a seeded random generator. Planned modules (search, embeddings, clustering, projections, physics, rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
+> **Status: early development, not published on npm yet.** Available today: the input contract and the explicit-link layers of the note graph in CSR form, computed by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Planned modules (search, embeddings, clustering, projections, physics, rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
 
 ## Principles
 
@@ -18,16 +18,19 @@ It has no dependency on any notes application or UI framework. Each application 
 
 ## Usage
 
-```ts
-import { buildLinkGraph, createRng } from '@semanticatlas/core';
+The host application gives the bytes of `engine.wasm` (shipped in `@semanticatlas/engine`); nothing is fetched.
 
-const graph = buildLinkGraph(['a.md', 'b.md'], [{ from: 'a.md', to: 'b.md', kind: 'link', count: 2 }]);
+```ts
+import { createAtlas } from '@semanticatlas/core';
+
+const atlas = await createAtlas(engineWasmBytes);
+const graph = atlas.buildLinkGraph(['a.md', 'b.md'], [{ from: 'a.md', to: 'b.md', kind: 'link', count: 2 }]);
 graph.layers.link; // CSR matrix: offsets, targets, weights
 ```
 
 ## Development
 
-Requires Node.js 22.12 or later and [just](https://github.com/casey/just).
+Requires Node.js 22.12 or later and [just](https://github.com/casey/just). Until `@semanticatlas/engine` is published, the engine is linked from a sibling checkout (`../semantic-atlas-engine`, built with `just test-js` there).
 
 ```sh
 just install

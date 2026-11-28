@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Neutral input contract (`NoteInput`, `EdgeInput`) between application adapters and the core.
-- Explicit-link layers of the note graph (`buildLinkGraph`): one directed CSR layer per edge kind (link, embed, property), duplicates merged by summing counts, unresolved targets kept apart; `transpose`, `symmetrize`, `totalWeight`, `csrFromTriplets`.
-- Seeded random generator `createRng` (xoshiro128** seeded with splitmix32): integers without modulo bias, floats in [0, 1), shuffle, saved state.
-- Spike S1 inputs: pinned model manifest, test sentences and a reference embedding script.
+- `createAtlas(engineWasm)`: loads the Rust engine `@semanticatlas/engine` (WebAssembly) from bytes given by the host, without network access.
+- Explicit-link layers of the note graph (`atlas.buildLinkGraph`): one directed CSR layer per edge kind (link, embed, property), duplicates merged by summing counts, unresolved targets kept apart; `atlas.transpose`, `atlas.symmetrize`, `totalWeight`. The matrices are built by the engine.
+- `atlas.randomSequence`: outputs of the engine's seeded generator (xoshiro128**).
+- Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
+- `upstream-bugs.md`: bugs found in third-party projects.

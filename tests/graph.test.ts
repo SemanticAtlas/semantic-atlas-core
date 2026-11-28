@@ -1,7 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { buildLinkGraph, symmetrize, transpose, totalWeight, type CsrMatrix } from '../src/model/graph';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createAtlas, totalWeight, type Atlas, type CsrMatrix } from '../src/index';
 import type { EdgeInput } from '../src/model/contract';
+
+let atlas: Atlas;
+beforeAll(async () => {
+	const wasm = readFileSync(createRequire(import.meta.url).resolve('@semanticatlas/engine/engine.wasm'));
+	atlas = await createAtlas(wasm);
+});
+const buildLinkGraph = (ids: readonly string[], edges: readonly EdgeInput[]) => atlas.buildLinkGraph(ids, edges);
+const symmetrize = (m: CsrMatrix) => atlas.symmetrize(m);
+const transpose = (m: CsrMatrix) => atlas.transpose(m);
 
 const row = (m: CsrMatrix, i: number) => {
 	const out: [number, number][] = [];
@@ -11,6 +22,7 @@ const row = (m: CsrMatrix, i: number) => {
 
 describe('buildLinkGraph', () => {
 	const ids = ['a.md', 'b.md', 'c.md'];
+	const g = () => buildLinkGraph(ids, edges);
 	const edges: EdgeInput[] = [
 		{ from: 'a.md', to: 'b.md', kind: 'link', count: 2 },
 		{ from: 'a.md', to: 'b.md', kind: 'link', count: 1 },
@@ -19,23 +31,22 @@ describe('buildLinkGraph', () => {
 		{ from: 'b.md', to: 'missing', kind: 'unresolved', count: 3 },
 		{ from: 'b.md', to: 'gone.md', kind: 'link', count: 1 },
 	];
-	const g = buildLinkGraph(ids, edges);
 
 	it('indexes nodes in the given order', () => {
-		expect(g.nodeIds).toEqual(ids);
-		expect(g.indexOf('c.md')).toBe(2);
-		expect(g.indexOf('nope')).toBeUndefined();
+		expect(g().nodeIds).toEqual(ids);
+		expect(g().indexOf('c.md')).toBe(2);
+		expect(g().indexOf('nope')).toBeUndefined();
 	});
 
 	it('keeps one directed layer per edge kind and merges duplicates by summing counts', () => {
-		expect(row(g.layers.link, 0)).toEqual([[1, 3]]);
-		expect(row(g.layers.embed, 0)).toEqual([[2, 1]]);
-		expect(row(g.layers.link, 2)).toEqual([[0, 1]]);
-		expect(g.layers.property.targets.length).toBe(0);
+		expect(row(g().layers.link, 0)).toEqual([[1, 3]]);
+		expect(row(g().layers.embed, 0)).toEqual([[2, 1]]);
+		expect(row(g().layers.link, 2)).toEqual([[0, 1]]);
+		expect(g().layers.property.targets.length).toBe(0);
 	});
 
 	it('keeps targets outside the node set as unresolved, never as edges', () => {
-		expect(g.unresolved).toEqual([
+		expect(g().unresolved).toEqual([
 			{ from: 1, target: 'gone.md', count: 1 },
 			{ from: 1, target: 'missing', count: 3 },
 		]);

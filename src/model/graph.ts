@@ -4,6 +4,7 @@
  * Each edge kind (link, embed, property) is its own directed, weighted layer.
  * Weights are occurrence counts; duplicate edges are merged by summing them.
  * Edges to targets outside the node set are kept apart as unresolved targets.
+ * The CSR matrices themselves are built by the Rust engine (`@semanticatlas/engine`).
  */
 import type { EdgeInput } from './contract.js';
 
@@ -38,66 +39,7 @@ export interface LinkGraph {
 const LAYERS: readonly LinkLayer[] = ['link', 'embed', 'property'];
 
 /** Builds a CSR matrix from (row, column, weight) triplets; duplicates are summed. */
-export function csrFromTriplets(n: number, rows: ArrayLike<number>, cols: ArrayLike<number>, vals: ArrayLike<number>): CsrMatrix {
-	const m = rows.length;
-	const order = Array.from({ length: m }, (_, k) => k).sort((a, b) => rows[a]! - rows[b]! || cols[a]! - cols[b]!);
-	const offsets = new Uint32Array(n + 1);
-	const targets: number[] = [];
-	const weights: number[] = [];
-	let lastRow = -1;
-	let lastCol = -1;
-	for (const k of order) {
-		const r = rows[k]!;
-		const c = cols[k]!;
-		if (r === lastRow && c === lastCol) {
-			weights[weights.length - 1]! += vals[k]!;
-			continue;
-		}
-		targets.push(c);
-		weights.push(vals[k]!);
-		offsets[r + 1]!++;
-		lastRow = r;
-		lastCol = c;
-	}
-	for (let i = 0; i < n; i++) offsets[i + 1]! += offsets[i]!;
-	return { n, offsets, targets: Uint32Array.from(targets), weights: Float32Array.from(weights) };
-}
-
-const triplets = (m: CsrMatrix, swap: boolean) => {
-	const rows: number[] = [];
-	const cols: number[] = [];
-	const vals: number[] = [];
-	for (let i = 0; i < m.n; i++) {
-		for (let k = m.offsets[i]!; k < m.offsets[i + 1]!; k++) {
-			rows.push(swap ? m.targets[k]! : i);
-			cols.push(swap ? i : m.targets[k]!);
-			vals.push(m.weights[k]!);
-		}
-	}
-	return { rows, cols, vals };
-};
-
-export function transpose(m: CsrMatrix): CsrMatrix {
-	const { rows, cols, vals } = triplets(m, true);
-	return csrFromTriplets(m.n, rows, cols, vals);
-}
-
-/** Undirected version: w(i, j) = w_ij + w_ji, self-loops removed. */
-export function symmetrize(m: CsrMatrix): CsrMatrix {
-	const a = triplets(m, false);
-	const rows: number[] = [];
-	const cols: number[] = [];
-	const vals: number[] = [];
-	for (let k = 0; k < a.rows.length; k++) {
-		const i = a.rows[k]!;
-		const j = a.cols[k]!;
-		if (i === j) continue;
-		rows.push(i, j);
-		cols.push(j, i);
-		vals.push(a.vals[k]!, a.vals[k]!);
-	}
-	return csrFromTriplets(m.n, rows, cols, vals);
-}
+export type CsrBuilder = (n: number, rows: Uint32Array, cols: Uint32Array, vals: Float32Array) => CsrMatrix;
 
 export function totalWeight(m: CsrMatrix): number {
 	let s = 0;
@@ -105,7 +47,11 @@ export function totalWeight(m: CsrMatrix): number {
 	return s;
 }
 
-export function buildLinkGraph(nodeIds: readonly string[], edges: readonly EdgeInput[]): LinkGraph {
+/**
+ * Maps note ids to indices and builds one CSR layer per edge kind with `csr`
+ * (the engine's builder). Edges to unknown targets become unresolved targets.
+ */
+export function buildLinkGraph(csr: CsrBuilder, nodeIds: readonly string[], edges: readonly EdgeInput[]): LinkGraph {
 	const index = new Map<string, number>();
 	nodeIds.forEach((id, i) => {
 		if (index.has(id)) throw new Error(`Duplicate node id: ${id}`);
@@ -142,7 +88,10 @@ export function buildLinkGraph(nodeIds: readonly string[], edges: readonly EdgeI
 	}
 
 	const layers = Object.fromEntries(
-		LAYERS.map((k) => [k, csrFromTriplets(nodeIds.length, acc[k].rows, acc[k].cols, acc[k].vals)]),
+		LAYERS.map((k) => [
+			k,
+			csr(nodeIds.length, Uint32Array.from(acc[k].rows), Uint32Array.from(acc[k].cols), Float32Array.from(acc[k].vals)),
+		]),
 	) as Record<LinkLayer, CsrMatrix>;
 
 	return {
