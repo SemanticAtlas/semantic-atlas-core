@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-28
+
+### Added
+
+- `analyzeVault` (see `docs/ANALYSIS.md`): semantic kNN graph with hub correction, near duplicates, isolation, Leiden clusters (consensus, stability, small clusters merged), stable identifiers and names, modularity, silhouette, conductance, roles, and PageRank, betweenness, k-core and articulation points on the explicit links. Runs in the analysis worker (`@semanticatlas/core/analysis-worker`, `AnalysisClient`).
+- Cluster names by c-TF-IDF (`keywordLabels`), stable identifiers (`matchClusters`) and names (`carryNames`).
+- Interest axes (`scoreAxes`, `axisFromExamples`) and time signals (`recentActivity`, `precursor`, `clusterGrowth`).
+- Spike S3: modularity rather than CPM (decision D9), with local-scaling hub correction.
+
+### Changed
+
+- Depends on `@semanticatlas/engine` 0.3.0.
+- Larger French and English stop lists (BM25 and names).
+
 ### Added
 
 - Weekly Dependabot updates for npm dependencies and GitHub Actions.
@@ -63,7 +77,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.2.0...v0.2.1

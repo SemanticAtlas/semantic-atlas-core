@@ -1,0 +1,38 @@
+# Analysis of a vault
+
+`analyzeVault(engine, input, options, previous)` turns note vectors and explicit links into clusters, names, roles and measures. Every step is computed by the engine (`@semanticatlas/engine` 0.3.0, WebAssembly) and is deterministic for a given seed. It is CPU-heavy: run it in the analysis worker (`@semanticatlas/core/analysis-worker`, driven by `AnalysisClient`). Each measure is defined in [METRICS.md](METRICS.md) here and in the engine's.
+
+## Steps
+
+1. **Semantic graph**:
+   - exact k nearest neighbours of the note vectors, with k = round(√n) clamped to [5, 15];
+   - hubness (skewness of the k-occurrence);
+   - correction by **local scaling** on 3k candidates (default, spike S3: +0.03 AMI);
+   - union symmetrisation.
+2. **Similarities**: centiles of 20,000 random pairs, and **near duplicates** (kNN pairs above the 99.9th centile and a cosine of 0.95). Translations of the same text count as near duplicates, since the default model is close to blind to language.
+3. **Isolation** of each note: 1 − similarity to its nearest neighbour, also as a centile of the vault.
+4. **Clusters**:
+   - Leiden with modularity, γ = 1 by default (decision D9, spike S3);
+   - consensus of 10 runs, with stability per cluster and per note;
+   - clusters smaller than max(3, n / 200) merged into their most connected neighbour, unless they form an isolated component;
+   - a cluster whose stability is below 0.6 is unstable: show it as such.
+5. **Stable identifiers and names**:
+   - identifiers carried over from the previous run by maximal overlap;
+   - names by c-TF-IDF on titles, headings, tags and text;
+   - a previous name kept when the cluster keeps at least 60 % of its members (Jaccard);
+   - manual names first.
+6. **Quality**: modularity, cosine silhouette (overall and per cluster; sampled above 2,000 notes) and conductance per cluster.
+7. **Roles on the semantic graph**: participation coefficient and within-module z-score (Guimerà and Amaral). Simplified role: core, connector or peripheral; members are ordered by **centrality**, the cosine to the cluster centroid.
+8. **Explicit links**: PageRank (directed), betweenness (undirected, 512 sampled sources above that size), k-core numbers and articulation points.
+
+Below 10 notes nothing is computed, and `skipped` says why.
+
+## Measured on the S2 documents
+
+480 Wikipedia introductions (French and English, 8 topics), granite-r2 vectors, Node 24, one core:
+
+- **Time**: the whole analysis takes 0.4 s.
+- **Clusters**: 10, with AMI 0.632 against the topics.
+- **Names**: readable, for example "Mathématiques, variable", "Empire, war", "Jeu, rugby", "Water, ice", "Circuit, electrical".
+- **Stability**: one cluster of 4 notes is unstable (0.45).
+- **Silhouette**: 0.078. It is typical of high-dimensional cosine geometry, and must be shown as it is, not as a grade.
