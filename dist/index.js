@@ -29,4 +29,5 @@ export * from './analysis/projection.js';
 export * from './analysis/structure.js';
 export * from './physics/graph.js';
 export * from './physics/client.js';
+export * from './analysis/llm-naming.js';
 //# sourceMappingURL=index.js.map

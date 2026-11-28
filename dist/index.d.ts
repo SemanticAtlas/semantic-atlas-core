@@ -33,4 +33,5 @@ export * from './analysis/structure.js';
 export * from './physics/graph.js';
 export * from './physics/client.js';
 export type * from './physics/protocol.js';
+export * from './analysis/llm-naming.js';
 //# sourceMappingURL=index.d.ts.map
