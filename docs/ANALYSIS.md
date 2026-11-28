@@ -43,3 +43,7 @@ The result also carries:
 
 - `knn`: the nearest neighbours of each note (n × k indices and similarities, most similar first), for walks such as the explorer's drift;
 - `suggestions`: links worth a look, from `suggestLinks` (see [LINKS.md](LINKS.md)). The score is first evaluated on the vault's own links (`evaluation`); the combination with shared neighbours and tags is used only if it wins (`weights`), otherwise the cosine alone. Near duplicates and the pairs in `options.suggestions.exclude` (judged by the user) are left out. Pass `input.tags` to let shared tags count.
+
+## Names from a language model (optional)
+
+`namingPrompt(clusters, { axes, taken, language })` builds one request for all the clusters: the titles of the 25 most central notes of each (never their content), the interest axes and the names already taken. `parseNaming(answer, ids)` reads the JSON answer and keeps only valid entries (known id, given once, a name of 2 to 5 words, a one-sentence summary); anything else is rejected and the keyword names stay. The core sends nothing: the host sends the request with the user's consent, to the endpoint the user configured, and shows the proposals before applying any.
