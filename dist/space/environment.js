@@ -1,4 +1,23 @@
 import { cameraAxes, orbitEye } from './camera3d.js';
+/** Bounds used to keep the light's shadow camera fixed while the user moves the view. */
+export function shadowBounds(xs, ys, zs) {
+    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < Math.min(xs.length, ys.length, zs.length); i++) {
+        const point = [xs[i], ys[i], zs[i]];
+        if (!point.every(Number.isFinite))
+            continue;
+        for (let axis = 0; axis < 3; axis++) {
+            min[axis] = Math.min(min[axis], point[axis]);
+            max[axis] = Math.max(max[axis], point[axis]);
+        }
+    }
+    if (!Number.isFinite(min[0]))
+        return null;
+    return {
+        center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2],
+        span: Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2], 0.001),
+    };
+}
 /** Height and grid spacing for an infinite plane below the current 3D positions. */
 export function groundPlane(xs, ys, zs) {
     let minX = Infinity, minY = Infinity, minZ = Infinity;

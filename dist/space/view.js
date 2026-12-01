@@ -8,10 +8,10 @@
  * double-click opens. Keyboard: arrows orbit, W A S D move, Q and E go down and up, + and −
  * zoom, 0 shows everything, N and P select the next and previous note, Enter opens it.
  */
-import { cameraAxes, fitOrbit, orbitEye, project, viewProjection } from './camera3d.js';
+import { cameraAxes, fitOrbit, MAX_PITCH, orbitEye, project, viewProjection } from './camera3d.js';
 import { CAMERA_MOVE_MS, VIEW_CHANGE_DELAY_MS, checkViewState, debounced, prefersReducedMotion, } from '../render/view-state.js';
 import { readTheme } from '../render/theme.js';
-import { groundOccluder, groundPlane, starField } from './environment.js';
+import { groundOccluder, groundPlane, shadowBounds, starField } from './environment.js';
 export const DEFAULT_SPACE_LABELS = {
     canvas: 'Space of the notes by meaning, in three dimensions',
     noWebgl: 'This device cannot draw in 3D (WebGL 2 is not available).',
@@ -25,6 +25,7 @@ function checkDisplay(display) {
     if (!['perspective', 'orthographic'].includes(display.projection)
         || !['interior', 'exterior', 'zenith'].includes(display.lighting)
         || !['auto', 'dark', 'light'].includes(display.appearance)
+        || (display.shadows !== undefined && typeof display.shadows !== 'boolean')
         || !Number.isFinite(display.exposure) || display.exposure < 0.25 || display.exposure > 2) {
         throw new RangeError('Invalid 3D display settings');
     }
@@ -46,19 +47,50 @@ uniform mat4 viewProjection;
 uniform float pointScale;
 uniform float alpha;
 out vec4 vColour;
+out vec3 vPosition;
+out float vSize;
 void main() {
 	gl_Position = viewProjection * vec4(position, 1.0);
 	gl_PointSize = max(2.0, pointScale * size / gl_Position.w);
 	vColour = vec4(colour, alpha);
+	vPosition = position;
+	vSize = size;
 }`;
+const SHADOW_LOOKUP = `
+uniform sampler2D shadowMap;
+uniform mat4 lightProjection;
+uniform float shadowBias;
+uniform bool shadowsEnabled;
+float shadowAt(vec3 position) {
+	if (!shadowsEnabled) return 0.0;
+	vec4 clip = lightProjection * vec4(position, 1.0);
+	vec3 p = clip.xyz / clip.w * 0.5 + 0.5;
+	if (any(lessThan(p, vec3(0.0))) || any(greaterThan(p, vec3(1.0)))) return 0.0;
+	vec2 texel = 1.0 / vec2(textureSize(shadowMap, 0));
+	float shadow = 0.0;
+	for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) {
+		vec2 uv = p.xy + vec2(float(x), float(y)) * texel;
+		if (all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))))
+			shadow += p.z - shadowBias > texture(shadowMap, uv).r ? 1.0 : 0.0;
+	}
+	return shadow / 9.0;
+}
+`;
 const FRAGMENT_POINT = `#version 300 es
-precision mediump float;
+precision highp float;
 in vec4 vColour;
+in vec3 vPosition;
+in float vSize;
 uniform vec3 lightDirection;
 uniform vec3 lightTint;
+uniform vec3 cameraRight;
+uniform vec3 cameraUp;
+uniform vec3 cameraForward;
 uniform float ambient;
 uniform float exposure;
+uniform float radiusScale;
 uniform bool shaded;
+${SHADOW_LOOKUP}
 out vec4 outColour;
 void main() {
 	vec2 d = gl_PointCoord - vec2(0.5);
@@ -67,10 +99,36 @@ void main() {
 	if (shaded) {
 		vec2 xy = vec2(d.x, -d.y) * 2.0;
 		vec3 normal = vec3(xy, sqrt(max(0.0, 1.0 - dot(xy, xy))));
-		float light = ambient + (1.0 - ambient) * max(dot(normal, lightDirection), 0.0);
+		vec3 worldNormal = cameraRight * normal.x + cameraUp * normal.y - cameraForward * normal.z;
+		vec3 worldLight = cameraRight * lightDirection.x + cameraUp * lightDirection.y - cameraForward * lightDirection.z;
+		// Bias toward the light by one radius so a sprite does not shadow itself.
+		float light = ambient + (1.0 - ambient) * max(dot(normal, lightDirection), 0.0)
+			* (1.0 - shadowAt(vPosition + (worldNormal + worldLight) * vSize * radiusScale));
 		colour *= lightTint * light;
 	}
 	outColour = vec4(clamp(colour * exposure, 0.0, 1.0), vColour.a);
+}`;
+const SHADOW_VERTEX = `#version 300 es
+in vec3 position;
+in float size;
+uniform mat4 lightProjection;
+uniform float radiusScale;
+uniform float mapScale;
+out float radius;
+void main() {
+	radius = size * radiusScale;
+	gl_Position = lightProjection * vec4(position, 1.0);
+	gl_PointSize = max(1.0, 2.0 * radius * mapScale);
+}`;
+const SHADOW_FRAGMENT = `#version 300 es
+precision highp float;
+in float radius;
+uniform float depthRange;
+void main() {
+	vec2 d = (gl_PointCoord - vec2(0.5)) * 2.0;
+	float r2 = dot(d, d);
+	if (r2 > 1.0) discard;
+	gl_FragDepth = gl_FragCoord.z - radius * sqrt(1.0 - r2) / depthRange;
 }`;
 const FRAGMENT_LINE = `#version 300 es
 precision mediump float;
@@ -100,6 +158,7 @@ uniform float planeY;
 uniform float spacing;
 uniform float exposure;
 uniform bool orthographic;
+${SHADOW_LOOKUP}
 out vec4 outColour;
 void main() {
 	vec3 offset = right * ndc.x * viewportScale.x + up * ndc.y * viewportScale.y;
@@ -120,7 +179,8 @@ void main() {
 	float line = 1.0 - min(min(distanceToLine.x, distanceToLine.y), 1.0);
 	line *= 1.0 - smoothstep(0.25, 1.0, max(width.x, width.y));
 	vec3 floorColour = mix(background, foreground, 0.10);
-	outColour = vec4(clamp(mix(floorColour, foreground, 0.22 * line) * exposure, 0.0, 1.0), 1.0);
+	float shadow = origin.y > planeY ? shadowAt(position) : 0.0;
+	outColour = vec4(clamp(mix(floorColour, foreground, 0.22 * line) * exposure * (1.0 - 0.55 * shadow), 0.0, 1.0), 1.0);
 }`;
 const rgb = (css) => {
     const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(css.trim());
@@ -146,6 +206,7 @@ export class SpaceView {
     fitted = false;
     gl = null;
     ground = null;
+    shadowScene = null;
     environment;
     display;
     theme;
@@ -271,6 +332,7 @@ export class SpaceView {
         this.ys = Float32Array.from(data.nodes, (n) => n.y);
         this.zs = Float32Array.from(data.nodes, (n) => n.z);
         this.ground = groundPlane(this.xs, this.ys, this.zs);
+        this.shadowScene = shadowBounds(this.xs, this.ys, this.zs);
         this.selected = selectedId === undefined ? -1 : data.nodes.findIndex((n) => n.id === selectedId);
         this.hovered = -1;
         if (!this.fitted)
@@ -294,6 +356,7 @@ export class SpaceView {
         this.zs.set(zs);
         this.uploadPositions();
         this.ground = groundPlane(this.xs, this.ys, this.zs);
+        this.shadowScene = shadowBounds(this.xs, this.ys, this.zs);
         this.requestDraw();
     }
     setEnvironment(environment) {
@@ -437,6 +500,9 @@ export class SpaceView {
             gl.deleteProgram(this.gl.points);
             gl.deleteProgram(this.gl.lines);
             gl.deleteProgram(this.gl.ground);
+            gl.deleteProgram(this.gl.shadow);
+            gl.deleteFramebuffer(this.gl.shadowFramebuffer);
+            gl.deleteTexture(this.gl.shadowTexture);
             gl.getExtension('WEBGL_lose_context')?.loseContext();
             this.gl = null;
         }
@@ -469,11 +535,29 @@ export class SpaceView {
                 throw new Error(gl.getProgramInfoLog(p) ?? 'program');
             return p;
         };
+        const shadowFramebuffer = gl.createFramebuffer();
+        const shadowTexture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, shadowTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1024, 1024, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFramebuffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTexture, 0);
+        gl.drawBuffers([gl.NONE]);
+        gl.readBuffer(gl.NONE);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+            throw new Error('Cannot create the 3D shadow framebuffer');
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         this.gl = {
             gl,
             points: program(FRAGMENT_POINT),
             lines: program(FRAGMENT_LINE),
             ground: program(GROUND_FRAGMENT, GROUND_VERTEX),
+            shadow: program(SHADOW_FRAGMENT, SHADOW_VERTEX),
+            shadowFramebuffer,
+            shadowTexture,
             pointVao: gl.createVertexArray(),
             lineVao: gl.createVertexArray(),
             gridVao: gl.createVertexArray(),
@@ -591,6 +675,34 @@ export class SpaceView {
         const ratio = this.doc.defaultView?.devicePixelRatio ?? 1;
         if (this.gl) {
             const { gl } = this.gl;
+            const light = this.display.lighting === 'interior' ? [0.5, 0.7, 0.5] : this.display.lighting === 'zenith' ? [0, Math.sin(MAX_PITCH), Math.cos(MAX_PITCH)] : [0.7, 1, 0.4];
+            const length = Math.hypot(...light);
+            const radiusScale = 7 * this.orbit.distance * Math.tan(this.orbit.fov / 2) / Math.max(1, this.orbit.height);
+            const lightDistance = Math.max((this.shadowScene?.span ?? 0.001) * 2.5, radiusScale * 5);
+            const lightOrbit = {
+                target: this.shadowScene?.center ?? [0, 0, 0], distance: lightDistance,
+                yaw: Math.atan2(light[0], light[2]), pitch: Math.asin(light[1] / length),
+                fov: Math.PI / 2, width: 1024, height: 1024,
+            };
+            const lightMatrix = viewProjection(lightOrbit, 'orthographic');
+            const depthRange = lightDistance * 100 + 1 - Math.max(lightDistance / 1000, 1e-4);
+            const shadows = this.display.shadows !== false && this.shadowScene !== null && this.data.nodes.length > 0;
+            if (shadows) {
+                gl.bindFramebuffer(gl.FRAMEBUFFER, this.gl.shadowFramebuffer);
+                gl.viewport(0, 0, 1024, 1024);
+                gl.enable(gl.DEPTH_TEST);
+                gl.disable(gl.BLEND);
+                gl.depthMask(true);
+                gl.clear(gl.DEPTH_BUFFER_BIT);
+                gl.useProgram(this.gl.shadow);
+                gl.uniformMatrix4fv(gl.getUniformLocation(this.gl.shadow, 'lightProjection'), false, lightMatrix);
+                gl.uniform1f(gl.getUniformLocation(this.gl.shadow, 'radiusScale'), radiusScale);
+                gl.uniform1f(gl.getUniformLocation(this.gl.shadow, 'mapScale'), 1024 / (2 * lightDistance));
+                gl.uniform1f(gl.getUniformLocation(this.gl.shadow, 'depthRange'), depthRange);
+                gl.bindVertexArray(this.gl.pointVao);
+                gl.drawArrays(gl.POINTS, 0, this.data.nodes.length);
+                gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            }
             gl.viewport(0, 0, this.canvas.width, this.canvas.height);
             const bg = this.themeColour(this.displayTheme().background);
             gl.clearColor(bg[0], bg[1], bg[2], 1);
@@ -598,6 +710,14 @@ export class SpaceView {
             gl.enable(gl.DEPTH_TEST);
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, this.gl.shadowTexture);
+            const shadowUniforms = (p) => {
+                gl.uniform1i(gl.getUniformLocation(p, 'shadowsEnabled'), shadows ? 1 : 0);
+                gl.uniform1i(gl.getUniformLocation(p, 'shadowMap'), 0);
+                gl.uniformMatrix4fv(gl.getUniformLocation(p, 'lightProjection'), false, lightMatrix);
+                gl.uniform1f(gl.getUniformLocation(p, 'shadowBias'), 2 * lightDistance / 1024 * 0.85 / depthRange);
+            };
             const uniforms = (p, alpha, matrix = m, pointScale = 7 * ratio * (this.display.projection === 'perspective' ? this.orbit.distance : 1)) => {
                 gl.useProgram(p);
                 gl.uniformMatrix4fv(gl.getUniformLocation(p, 'viewProjection'), false, matrix);
@@ -623,6 +743,7 @@ export class SpaceView {
                 const foreground = this.themeColour(this.displayTheme().text);
                 const scale = Math.tan(this.orbit.fov / 2) * (this.display.projection === 'orthographic' ? this.orbit.distance : 1);
                 gl.useProgram(p);
+                shadowUniforms(p);
                 gl.uniformMatrix4fv(gl.getUniformLocation(p, 'viewProjection'), false, m);
                 for (const [name, value] of [['eye', eye], ['right', right], ['up', up], ['forward', forward], ['background', bg], ['foreground', foreground]]) {
                     gl.uniform3f(gl.getUniformLocation(p, name), ...value);
@@ -641,11 +762,14 @@ export class SpaceView {
                 gl.drawArrays(gl.LINES, 0, this.gl.lineCount);
             }
             uniforms(this.gl.points, 0.95);
-            const light = this.display.lighting === 'interior' ? [0.5, 0.7, 0.5] : this.display.lighting === 'zenith' ? [0, 1, 0] : [0.7, 1, 0.4];
-            const length = Math.hypot(...light);
+            shadowUniforms(this.gl.points);
             const { right, up, forward } = cameraAxes(this.orbit);
             const dot = (v) => (v[0] * light[0] + v[1] * light[1] + v[2] * light[2]) / length;
             gl.uniform3f(gl.getUniformLocation(this.gl.points, 'lightDirection'), dot(right), dot(up), -dot(forward));
+            gl.uniform3f(gl.getUniformLocation(this.gl.points, 'cameraRight'), ...right);
+            gl.uniform3f(gl.getUniformLocation(this.gl.points, 'cameraUp'), ...up);
+            gl.uniform3f(gl.getUniformLocation(this.gl.points, 'cameraForward'), ...forward);
+            gl.uniform1f(gl.getUniformLocation(this.gl.points, 'radiusScale'), radiusScale);
             const tint = this.display.lighting === 'interior' ? [1, 0.92, 0.82] : [1, 1, 1];
             gl.uniform3f(gl.getUniformLocation(this.gl.points, 'lightTint'), tint[0], tint[1], tint[2]);
             gl.uniform1f(gl.getUniformLocation(this.gl.points, 'ambient'), this.display.lighting === 'interior' ? 0.75 : this.display.lighting === 'zenith' ? 0.28 : 0.48);

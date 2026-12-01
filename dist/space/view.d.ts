@@ -61,6 +61,8 @@ export interface SpaceDisplay {
     lighting: 'interior' | 'exterior' | 'zenith';
     appearance: 'auto' | 'dark' | 'light';
     exposure: number;
+    /** Cast shadows from notes onto notes and the ground. Defaults to true. */
+    shadows?: boolean;
 }
 export declare const DEFAULT_SPACE_DISPLAY: Readonly<SpaceDisplay>;
 export declare const SPACE_CSS = "\n.sa-space { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; }\n.sa-space-stage { position: relative; flex: 1 1 auto; min-height: 260px; }\n.sa-space-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }\n.sa-space-gl:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); outline-offset: 2px; }\n.sa-space-overlay { pointer-events: none; }\n.sa-space-status { margin: 0; font-size: 0.85em; }\n";
@@ -81,6 +83,7 @@ export declare class SpaceView {
     private fitted;
     private gl;
     private ground;
+    private shadowScene;
     private environment;
     private display;
     private theme;

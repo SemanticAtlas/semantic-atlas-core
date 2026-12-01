@@ -3,6 +3,11 @@ export interface GroundPlane {
     y: number;
     spacing: number;
 }
+/** Bounds used to keep the light's shadow camera fixed while the user moves the view. */
+export declare function shadowBounds(xs: Float32Array, ys: Float32Array, zs: Float32Array): {
+    center: Vec3;
+    span: number;
+} | null;
 /** Height and grid spacing for an infinite plane below the current 3D positions. */
 export declare function groundPlane(xs: Float32Array, ys: Float32Array, zs: Float32Array): GroundPlane | null;
 /** Tests whether the plane lies between the near clipping plane and a projected point. */
