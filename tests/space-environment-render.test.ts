@@ -13,6 +13,12 @@ it('draws and restores the optional environment, and stops drawing it when disab
 		VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4, ARRAY_BUFFER: 5,
 		DYNAMIC_DRAW: 6, FLOAT: 7, COLOR_BUFFER_BIT: 8, DEPTH_BUFFER_BIT: 16, DEPTH_TEST: 9,
 		BLEND: 10, SRC_ALPHA: 11, ONE_MINUS_SRC_ALPHA: 12, POINTS: 13, LINES: 14, TRIANGLES: 15,
+		TEXTURE_2D: 20, DEPTH_COMPONENT24: 21, DEPTH_COMPONENT: 22, UNSIGNED_INT: 23, TEXTURE_MIN_FILTER: 24,
+		TEXTURE_MAG_FILTER: 25, NEAREST: 26, TEXTURE_WRAP_S: 27, TEXTURE_WRAP_T: 28, CLAMP_TO_EDGE: 29,
+		FRAMEBUFFER: 30, DEPTH_ATTACHMENT: 31, NONE: 0, FRAMEBUFFER_COMPLETE: 32, TEXTURE0: 33,
+		createFramebuffer: vi.fn(() => ({})), createTexture: vi.fn(() => ({})), bindTexture: vi.fn(), texImage2D: vi.fn(),
+		texParameteri: vi.fn(), bindFramebuffer: vi.fn(), framebufferTexture2D: vi.fn(), drawBuffers: vi.fn(), readBuffer: vi.fn(),
+		checkFramebufferStatus: vi.fn(() => 32), activeTexture: vi.fn(), deleteFramebuffer: vi.fn(), deleteTexture: vi.fn(),
 		createShader: vi.fn(() => ({})), shaderSource: vi.fn(), compileShader: vi.fn(), getShaderParameter: vi.fn(() => true),
 		createProgram: vi.fn(() => ({})), attachShader: vi.fn(), bindAttribLocation: vi.fn(), linkProgram: vi.fn(), getProgramParameter: vi.fn(() => true),
 		createVertexArray: vi.fn(() => ({})), createBuffer: vi.fn(() => ({})), bindVertexArray: vi.fn(),
@@ -30,7 +36,7 @@ it('draws and restores the optional environment, and stops drawing it when disab
 	const view = new SpaceView(host, { environment: { grid: true, stars: true } });
 	view.setData({ nodes: [{ id: 'a', label: 'A', x: 0, y: 1, z: 0, colour: '#ffffff', size: 1 }], edges: [] });
 	vi.advanceTimersByTime(40);
-	expect(gl.drawArrays.mock.calls).toEqual([[gl.POINTS, 0, 400], [gl.TRIANGLES, 0, 3], [gl.POINTS, 0, 1]]);
+	expect(gl.drawArrays.mock.calls).toEqual([[gl.POINTS, 0, 1], [gl.POINTS, 0, 400], [gl.TRIANGLES, 0, 3], [gl.POINTS, 0, 1]]);
 
 	view.setDisplay({ projection: 'orthographic', lighting: 'zenith', appearance: 'dark', exposure: 1.5 });
 	vi.advanceTimersByTime(40);
@@ -52,12 +58,15 @@ it('draws and restores the optional environment, and stops drawing it when disab
 	canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
 	canvas.dispatchEvent(new Event('webglcontextrestored'));
 	vi.advanceTimersByTime(40);
-	expect(gl.drawArrays.mock.calls).toEqual([[gl.POINTS, 0, 400], [gl.TRIANGLES, 0, 3], [gl.POINTS, 0, 1]]);
+	expect(gl.drawArrays.mock.calls).toEqual([[gl.POINTS, 0, 1], [gl.POINTS, 0, 400], [gl.TRIANGLES, 0, 3], [gl.POINTS, 0, 1]]);
 
 	gl.drawArrays.mockClear();
 	view.setEnvironment({ grid: false, stars: false });
+	view.setDisplay({ ...view.getDisplay(), shadows: false });
 	vi.advanceTimersByTime(40);
 	expect(gl.drawArrays.mock.calls).toEqual([[gl.POINTS, 0, 1]]);
 	view.dispose();
+	expect(gl.deleteFramebuffer).toHaveBeenCalled();
+	expect(gl.deleteTexture).toHaveBeenCalled();
 	host.remove();
 });

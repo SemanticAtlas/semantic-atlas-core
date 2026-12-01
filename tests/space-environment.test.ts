@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { groundOccluder, groundPlane, starField } from '../src/space/environment';
+import { groundOccluder, groundPlane, shadowBounds, starField } from '../src/space/environment';
 import type { Orbit } from '../src/space/camera3d';
 
 describe('3D environment geometry', () => {
+	it('bounds the light camera using finite positions, including singleton and empty data', () => {
+		expect(shadowBounds(new Float32Array([0, 4, NaN]), new Float32Array([-2, 3, 0]), new Float32Array([2, -1, 0])))
+			.toEqual({ center: [2, 0.5, 0.5], span: 5 });
+		expect(shadowBounds(new Float32Array([1]), new Float32Array([2]), new Float32Array([3])))
+			.toEqual({ center: [1, 2, 3], span: 0.001 });
+		expect(shadowBounds(new Float32Array([]), new Float32Array([]), new Float32Array([]))).toBeNull();
+	});
+
 	it('places the infinite plane below the data and handles empty or invalid points', () => {
 		const plane = groundPlane(new Float32Array([0, 4, NaN]), new Float32Array([-2, 3, 0]), new Float32Array([2, -1, 0]));
 		expect(plane!.y).toBeLessThan(-2);
