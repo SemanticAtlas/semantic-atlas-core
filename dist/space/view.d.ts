@@ -1,3 +1,14 @@
+/**
+ * The 3D space: every note as a point in three dimensions (a 3D projection or the 3D physics),
+ * drawn with WebGL2 (points and segments), with an orbit camera, free flight with the keyboard,
+ * cluster names facing the camera and fading with distance, and selection. A 2D canvas on top
+ * draws the names and labels. Handles the loss of the WebGL context.
+ *
+ * Mouse: drag to orbit, Shift-drag or right-drag to pan, wheel to zoom; click selects,
+ * double-click opens. Keyboard: arrows orbit, W A S D move, Q and E go down and up, + and −
+ * zoom, 0 shows everything, N and P select the next and previous note, Enter opens it.
+ */
+import { type SpaceProjection } from './camera3d.js';
 import { type CenterOptions, type RestoreOptions, type ViewState } from '../render/view-state.js';
 export interface SpaceNode {
     id: string;
@@ -30,12 +41,28 @@ export declare const DEFAULT_SPACE_LABELS: SpaceLabels;
 export interface SpaceOptions {
     labels: Partial<SpaceLabels>;
     onSelect: (id: string | null) => void;
+    /** The note under a mouse or pen changed (null: none). Does not change the selection. */
+    onHover: (id: string | null) => void;
     onOpen: (id: string) => void;
     /** Called after a change of camera or selection made by the user or `centerOn` (debounced). */
     onViewChange: (state: ViewState) => void;
     /** Moves the camera at once instead of smoothly. Defaults to the user's preference. */
     reducedMotion: boolean;
+    /** Optional spatial reference cues, off by default. */
+    environment: SpaceEnvironment;
+    display: SpaceDisplay;
 }
+export interface SpaceEnvironment {
+    grid: boolean;
+    stars: boolean;
+}
+export interface SpaceDisplay {
+    projection: SpaceProjection;
+    lighting: 'interior' | 'exterior' | 'zenith';
+    appearance: 'auto' | 'dark' | 'light';
+    exposure: number;
+}
+export declare const DEFAULT_SPACE_DISPLAY: Readonly<SpaceDisplay>;
 export declare const SPACE_CSS = "\n.sa-space { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; }\n.sa-space-stage { position: relative; flex: 1 1 auto; min-height: 260px; }\n.sa-space-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }\n.sa-space-gl:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); outline-offset: 2px; }\n.sa-space-overlay { pointer-events: none; }\n.sa-space-status { margin: 0; font-size: 0.85em; }\n";
 export declare class SpaceView {
     private readonly options;
@@ -53,7 +80,10 @@ export declare class SpaceView {
     private orbit;
     private fitted;
     private gl;
+    private environment;
+    private display;
     private theme;
+    private readonly colourCache;
     private selected;
     private hovered;
     private drag;
@@ -65,8 +95,13 @@ export declare class SpaceView {
     /** False when WebGL 2 is not available (a message is shown instead). */
     supported(): boolean;
     setData(data: SpaceData): void;
+    private setHovered;
     /** Positions computed elsewhere, frame after frame (3D physics). */
     setLivePositions(xs: Float32Array, ys: Float32Array, zs: Float32Array): void;
+    setEnvironment(environment: SpaceEnvironment): void;
+    getEnvironment(): SpaceEnvironment;
+    setDisplay(display: SpaceDisplay): void;
+    getDisplay(): SpaceDisplay;
     fitAll(): void;
     select(id: string | null): void;
     /** Orbit camera and selection, as they are now. */
@@ -81,6 +116,8 @@ export declare class SpaceView {
     /** Sets the orbit, smoothly unless motion is reduced. */
     private moveOrbit;
     refreshTheme(): void;
+    private displayTheme;
+    private themeColour;
     notifyResize(): void;
     dispose(): void;
     private initGl;
@@ -89,6 +126,8 @@ export declare class SpaceView {
     private lineArrays;
     /** Sends everything to the GPU (after setData or a restored context). */
     private upload;
+    private uploadGrid;
+    private uploadEnvironment;
     private uploadPositions;
     private requestDraw;
     private resize;

@@ -26,7 +26,7 @@ export async function createEmbeddingSession(config, host = {}) {
     const helpers = config.threads?.helpers ?? 0;
     const embedder = await loadEmbedder(config.embedWasm, helpers > 0 && host.spawn ? { threads: { helpers, spawn: host.spawn } } : {});
     const tokenizer = new Tokenizer(JSON.parse(config.tokenizerJson), {});
-    let model = embedder.createModel(config.weights);
+    let model = embedder.createModel(config.weights, config.modelConfigJson, config.pooling ? { pooling: config.pooling } : undefined);
     const live = () => {
         if (!model)
             throw new Error('Embedding session disposed');

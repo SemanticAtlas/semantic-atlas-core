@@ -25,7 +25,7 @@ See [ANALYSIS.md](ANALYSIS.md).
 
 See [INDEXING.md](INDEXING.md).
 
-The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md#42-modules).
+The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas-obsidian/blob/main/docs/SPEC.md#42-modules).
 
 ## Input contract
 

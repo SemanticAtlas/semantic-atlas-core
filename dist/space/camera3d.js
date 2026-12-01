@@ -19,7 +19,7 @@ export function cameraAxes(o) {
     return { right, up, forward };
 }
 /** Projection × view matrix (column-major Float32Array of 16). */
-export function viewProjection(o) {
+export function viewProjection(o, projection = 'perspective') {
     const eye = orbitEye(o);
     const { right, up, forward } = cameraAxes(o);
     const near = Math.max(o.distance / 1000, 1e-4);
@@ -28,7 +28,9 @@ export function viewProjection(o) {
     const aspect = o.width / Math.max(1, o.height);
     // View: rows right, up, -forward; translation -eye.
     const v = [right[0], up[0], -forward[0], 0, right[1], up[1], -forward[1], 0, right[2], up[2], -forward[2], 0, -dot(right, eye), -dot(up, eye), dot(forward, eye), 1];
-    const p = [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
+    const p = projection === 'orthographic'
+        ? [f / (aspect * o.distance), 0, 0, 0, 0, f / o.distance, 0, 0, 0, 0, -2 / (far - near), 0, 0, 0, -(far + near) / (far - near), 1]
+        : [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0];
     const out = new Float32Array(16);
     for (let c = 0; c < 4; c++)
         for (let r = 0; r < 4; r++) {

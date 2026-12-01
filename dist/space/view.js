@@ -11,12 +11,25 @@
 import { cameraAxes, fitOrbit, project, viewProjection } from './camera3d.js';
 import { CAMERA_MOVE_MS, VIEW_CHANGE_DELAY_MS, checkViewState, debounced, prefersReducedMotion, } from '../render/view-state.js';
 import { readTheme } from '../render/theme.js';
+import { groundGrid, starField } from './environment.js';
 export const DEFAULT_SPACE_LABELS = {
     canvas: 'Space of the notes by meaning, in three dimensions',
     noWebgl: 'This device cannot draw in 3D (WebGL 2 is not available).',
     shown: (shown, total) => `${shown} notes shown of ${total}`,
     selected: (label) => `Selected: ${label}`,
 };
+export const DEFAULT_SPACE_DISPLAY = Object.freeze({
+    projection: 'perspective', lighting: 'exterior', appearance: 'auto', exposure: 1,
+});
+function checkDisplay(display) {
+    if (!['perspective', 'orthographic'].includes(display.projection)
+        || !['interior', 'exterior', 'zenith'].includes(display.lighting)
+        || !['auto', 'dark', 'light'].includes(display.appearance)
+        || !Number.isFinite(display.exposure) || display.exposure < 0.25 || display.exposure > 2) {
+        throw new RangeError('Invalid 3D display settings');
+    }
+    return { ...display };
+}
 export const SPACE_CSS = `
 .sa-space { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .sa-space-stage { position: relative; flex: 1 1 auto; min-height: 260px; }
@@ -41,20 +54,36 @@ void main() {
 const FRAGMENT_POINT = `#version 300 es
 precision mediump float;
 in vec4 vColour;
+uniform vec3 lightDirection;
+uniform vec3 lightTint;
+uniform float ambient;
+uniform float exposure;
+uniform bool shaded;
 out vec4 outColour;
 void main() {
 	vec2 d = gl_PointCoord - vec2(0.5);
 	if (dot(d, d) > 0.25) discard;
-	outColour = vColour;
+	vec3 colour = vColour.rgb;
+	if (shaded) {
+		vec2 xy = vec2(d.x, -d.y) * 2.0;
+		vec3 normal = vec3(xy, sqrt(max(0.0, 1.0 - dot(xy, xy))));
+		float light = ambient + (1.0 - ambient) * max(dot(normal, lightDirection), 0.0);
+		colour *= lightTint * light;
+	}
+	outColour = vec4(clamp(colour * exposure, 0.0, 1.0), vColour.a);
 }`;
 const FRAGMENT_LINE = `#version 300 es
 precision mediump float;
 in vec4 vColour;
+uniform float exposure;
 out vec4 outColour;
-void main() { outColour = vColour; }`;
+void main() { outColour = vec4(clamp(vColour.rgb * exposure, 0.0, 1.0), vColour.a); }`;
 const rgb = (css) => {
     const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(css.trim());
-    return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [0.5, 0.5, 0.5];
+    if (m)
+        return [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255];
+    const components = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(css.trim());
+    return components ? [Number(components[1]) / 255, Number(components[2]) / 255, Number(components[3]) / 255] : [0.5, 0.5, 0.5];
 };
 export class SpaceView {
     options;
@@ -72,7 +101,10 @@ export class SpaceView {
     orbit = { target: [0, 0, 0], distance: 10, yaw: 0.6, pitch: 0.35, fov: Math.PI / 3, width: 300, height: 260 };
     fitted = false;
     gl = null;
+    environment;
+    display;
     theme;
+    colourCache = new Map();
     selected = -1;
     hovered = -1;
     drag = null;
@@ -83,6 +115,8 @@ export class SpaceView {
     constructor(container, options = {}) {
         this.options = options;
         this.doc = container.ownerDocument;
+        this.environment = { grid: options.environment?.grid ?? false, stars: options.environment?.stars ?? false };
+        this.display = checkDisplay(options.display ?? DEFAULT_SPACE_DISPLAY);
         this.viewChange = debounced(this.doc.defaultView, VIEW_CHANGE_DELAY_MS, () => {
             if (!this.disposed)
                 this.options.onViewChange?.(this.getViewState());
@@ -123,6 +157,7 @@ export class SpaceView {
             e.preventDefault();
         });
         this.listen(this.canvas, 'pointerdown', (e) => {
+            this.setHovered(-1);
             this.canvas.setPointerCapture(e.pointerId);
             this.drag = { x: e.clientX, y: e.clientY, pan: e.shiftKey || e.button === 2, moved: false };
         });
@@ -139,11 +174,15 @@ export class SpaceView {
                     this.rotate(-dx * 0.008, dy * 0.008);
                 return;
             }
-            const i = this.pick(e);
+            const i = e.pointerType === 'touch' ? -1 : this.pick(e);
             if (i !== this.hovered) {
-                this.hovered = i;
+                this.setHovered(i);
                 this.requestDraw();
             }
+        });
+        this.listen(this.canvas, 'pointerleave', () => {
+            this.setHovered(-1);
+            this.requestDraw();
         });
         this.listen(this.canvas, 'pointerup', (e) => {
             const click = this.drag && !this.drag.moved;
@@ -181,6 +220,7 @@ export class SpaceView {
     }
     setData(data) {
         const selectedId = this.data.nodes[this.selected]?.id;
+        this.setHovered(-1);
         this.data = data;
         this.xs = Float32Array.from(data.nodes, (n) => n.x);
         this.ys = Float32Array.from(data.nodes, (n) => n.y);
@@ -193,6 +233,12 @@ export class SpaceView {
         this.announce();
         this.requestDraw();
     }
+    setHovered(index) {
+        if (index === this.hovered)
+            return;
+        this.hovered = index;
+        this.options.onHover?.(this.data.nodes[index]?.id ?? null);
+    }
     /** Positions computed elsewhere, frame after frame (3D physics). */
     setLivePositions(xs, ys, zs) {
         if (xs.length !== this.data.nodes.length)
@@ -201,7 +247,28 @@ export class SpaceView {
         this.ys.set(ys);
         this.zs.set(zs);
         this.uploadPositions();
+        if (this.environment.grid)
+            this.uploadGrid();
         this.requestDraw();
+    }
+    setEnvironment(environment) {
+        this.environment = { ...environment };
+        this.uploadEnvironment();
+        this.requestDraw();
+    }
+    getEnvironment() {
+        return { ...this.environment };
+    }
+    setDisplay(display) {
+        const next = checkDisplay(display);
+        const recolour = next.appearance !== this.display.appearance;
+        this.display = next;
+        if (recolour)
+            this.upload();
+        this.requestDraw();
+    }
+    getDisplay() {
+        return { ...this.display };
     }
     fitAll() {
         this.orbit = fitOrbit(this.xs, this.ys, this.zs, this.orbit);
@@ -278,7 +345,29 @@ export class SpaceView {
     }
     refreshTheme() {
         this.theme = readTheme(this.canvas);
+        this.colourCache.clear();
+        this.upload();
         this.requestDraw();
+    }
+    displayTheme() {
+        if (this.display.appearance === 'auto')
+            return this.theme;
+        const dark = this.display.appearance === 'dark';
+        return { ...this.theme, background: dark ? '#111827' : '#f8fafc', text: dark ? '#e5e7eb' : '#1f2937', edge: dark ? '#9ca3af' : '#6b7280' };
+    }
+    themeColour(colour) {
+        const cached = this.colourCache.get(colour);
+        if (cached)
+            return cached;
+        const probe = this.doc.createElement('span');
+        probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
+        probe.style.color = colour;
+        this.root.append(probe);
+        const resolved = this.doc.defaultView?.getComputedStyle(probe).color || colour;
+        probe.remove();
+        const value = rgb(resolved);
+        this.colourCache.set(colour, value);
+        return value;
     }
     notifyResize() {
         this.resize();
@@ -298,6 +387,8 @@ export class SpaceView {
             const { gl } = this.gl;
             for (const b of this.gl.buffers)
                 gl.deleteBuffer(b);
+            for (const vao of [this.gl.pointVao, this.gl.lineVao, this.gl.gridVao, this.gl.starVao])
+                gl.deleteVertexArray(vao);
             gl.deleteProgram(this.gl.points);
             gl.deleteProgram(this.gl.lines);
             gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -338,8 +429,12 @@ export class SpaceView {
             lines: program(FRAGMENT_LINE),
             pointVao: gl.createVertexArray(),
             lineVao: gl.createVertexArray(),
-            buffers: [gl.createBuffer(), gl.createBuffer(), gl.createBuffer(), gl.createBuffer(), gl.createBuffer()],
+            gridVao: gl.createVertexArray(),
+            starVao: gl.createVertexArray(),
+            buffers: Array.from({ length: 10 }, () => gl.createBuffer()),
             lineCount: 0,
+            gridCount: 0,
+            starCount: 0,
         };
     }
     attribute(vao, buffer, location, components, data) {
@@ -364,7 +459,7 @@ export class SpaceView {
         const edges = this.data.edges;
         const positions = new Float32Array(edges.length * 6);
         const colours = new Float32Array(edges.length * 6);
-        const c = rgb(this.theme.edge);
+        const c = this.themeColour(this.displayTheme().edge);
         edges.forEach((e, k) => {
             for (const [j, i] of [
                 [0, e.a],
@@ -389,6 +484,39 @@ export class SpaceView {
         this.attribute(this.gl.lineVao, linePos, 0, 3, lines.positions);
         this.attribute(this.gl.lineVao, lineCol, 1, 3, lines.colours);
         this.gl.lineCount = this.data.edges.length * 2;
+        this.uploadEnvironment();
+        this.gl.gl.bindVertexArray(null);
+    }
+    uploadGrid(forceColours = false) {
+        if (!this.gl)
+            return;
+        const vertices = groundGrid(this.xs, this.ys, this.zs);
+        const position = this.gl.buffers[5];
+        const colour = this.gl.buffers[6];
+        this.attribute(this.gl.gridVao, position, 0, 3, vertices);
+        if (forceColours || this.gl.gridCount !== vertices.length / 3) {
+            const c = this.themeColour(this.displayTheme().text);
+            this.attribute(this.gl.gridVao, colour, 1, 3, Float32Array.from({ length: vertices.length }, (_, i) => c[i % 3]));
+        }
+        this.gl.gridCount = vertices.length / 3;
+    }
+    uploadEnvironment() {
+        if (!this.gl)
+            return;
+        if (this.environment.grid)
+            this.uploadGrid(true);
+        else
+            this.gl.gridCount = 0;
+        if (this.environment.stars) {
+            const stars = starField();
+            const c = this.themeColour(this.displayTheme().text);
+            this.attribute(this.gl.starVao, this.gl.buffers[7], 0, 3, stars);
+            this.attribute(this.gl.starVao, this.gl.buffers[8], 1, 3, Float32Array.from({ length: stars.length }, (_, i) => c[i % 3]));
+            this.attribute(this.gl.starVao, this.gl.buffers[9], 2, 1, Float32Array.from({ length: stars.length / 3 }, (_, i) => 0.7 + (i % 5) * 0.18));
+            this.gl.starCount = stars.length / 3;
+        }
+        else
+            this.gl.starCount = 0;
         this.gl.gl.bindVertexArray(null);
     }
     uploadPositions() {
@@ -420,38 +548,69 @@ export class SpaceView {
             c.height = Math.round(height * ratio);
         }
         this.orbit = { ...this.orbit, width, height };
-        if (this.canvas.isConnected)
+        if (this.canvas.isConnected) {
             this.theme = readTheme(this.canvas);
+            this.colourCache.clear();
+            this.upload();
+        }
         this.requestDraw();
     }
     draw() {
         if (this.disposed)
             return;
-        const m = viewProjection(this.orbit);
+        const m = viewProjection(this.orbit, this.display.projection);
         const ratio = this.doc.defaultView?.devicePixelRatio ?? 1;
         if (this.gl) {
             const { gl } = this.gl;
             gl.viewport(0, 0, this.canvas.width, this.canvas.height);
-            const bg = rgb(this.theme.background);
+            const bg = this.themeColour(this.displayTheme().background);
             gl.clearColor(bg[0], bg[1], bg[2], 1);
             gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
             gl.enable(gl.DEPTH_TEST);
             gl.enable(gl.BLEND);
             gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-            const uniforms = (p, alpha) => {
+            const uniforms = (p, alpha, matrix = m, pointScale = 7 * ratio * (this.display.projection === 'perspective' ? this.orbit.distance : 1)) => {
                 gl.useProgram(p);
-                gl.uniformMatrix4fv(gl.getUniformLocation(p, 'viewProjection'), false, m);
-                gl.uniform1f(gl.getUniformLocation(p, 'pointScale'), 7 * ratio * this.orbit.distance);
+                gl.uniformMatrix4fv(gl.getUniformLocation(p, 'viewProjection'), false, matrix);
+                gl.uniform1f(gl.getUniformLocation(p, 'pointScale'), pointScale);
                 gl.uniform1f(gl.getUniformLocation(p, 'alpha'), alpha);
+                gl.uniform1f(gl.getUniformLocation(p, 'exposure'), this.display.exposure);
             };
+            if (this.gl.starCount > 0) {
+                gl.disable(gl.DEPTH_TEST);
+                gl.depthMask(false);
+                const sky = viewProjection({ ...this.orbit, target: [0, 0, 0], distance: 1 });
+                uniforms(this.gl.points, 0.4, sky, 120 * ratio);
+                gl.uniform1i(gl.getUniformLocation(this.gl.points, 'shaded'), 0);
+                gl.bindVertexArray(this.gl.starVao);
+                gl.drawArrays(gl.POINTS, 0, this.gl.starCount);
+                gl.depthMask(true);
+                gl.enable(gl.DEPTH_TEST);
+            }
             if (this.gl.lineCount > 0) {
                 uniforms(this.gl.lines, 0.35);
                 gl.bindVertexArray(this.gl.lineVao);
                 gl.drawArrays(gl.LINES, 0, this.gl.lineCount);
             }
             uniforms(this.gl.points, 0.95);
+            const light = this.display.lighting === 'interior' ? [0.5, 0.7, 0.5] : this.display.lighting === 'zenith' ? [0, 1, 0] : [0.7, 1, 0.4];
+            const length = Math.hypot(...light);
+            const { right, up, forward } = cameraAxes(this.orbit);
+            const dot = (v) => (v[0] * light[0] + v[1] * light[1] + v[2] * light[2]) / length;
+            gl.uniform3f(gl.getUniformLocation(this.gl.points, 'lightDirection'), dot(right), dot(up), -dot(forward));
+            const tint = this.display.lighting === 'interior' ? [1, 0.92, 0.82] : [1, 1, 1];
+            gl.uniform3f(gl.getUniformLocation(this.gl.points, 'lightTint'), tint[0], tint[1], tint[2]);
+            gl.uniform1f(gl.getUniformLocation(this.gl.points, 'ambient'), this.display.lighting === 'interior' ? 0.75 : this.display.lighting === 'zenith' ? 0.28 : 0.48);
+            gl.uniform1i(gl.getUniformLocation(this.gl.points, 'shaded'), 1);
             gl.bindVertexArray(this.gl.pointVao);
             gl.drawArrays(gl.POINTS, 0, this.data.nodes.length);
+            if (this.gl.gridCount > 0) {
+                gl.depthMask(false);
+                uniforms(this.gl.lines, 0.25);
+                gl.bindVertexArray(this.gl.gridVao);
+                gl.drawArrays(gl.LINES, 0, this.gl.gridCount);
+                gl.depthMask(true);
+            }
             gl.bindVertexArray(null);
         }
         this.drawOverlay(m, ratio);
@@ -461,13 +620,14 @@ export class SpaceView {
         const ctx = this.overlay.getContext('2d');
         if (!ctx)
             return;
+        const theme = this.displayTheme();
         const { width, height } = this.orbit;
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         ctx.clearRect(0, 0, width, height);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round';
-        const family = this.theme.font.replace(/^[\d.]+px\s*/, '');
+        const family = theme.font.replace(/^[\d.]+px\s*/, '');
         const boxes = [];
         const areas = (this.data.areas ?? []).filter((a) => a.members.length > 0).sort((a, b) => b.members.length - a.members.length);
         const biggest = Math.max(1, ...areas.map((a) => a.members.length));
@@ -495,29 +655,29 @@ export class SpaceView {
             boxes.push(box);
             // Farther names fade.
             ctx.globalAlpha = Math.max(0.25, Math.min(1, 1.6 - s.depth ** 8));
-            ctx.strokeStyle = this.theme.background;
+            ctx.strokeStyle = theme.background;
             ctx.lineWidth = 4;
             ctx.strokeText(a.name, px, py);
-            ctx.fillStyle = this.theme.text;
+            ctx.fillStyle = theme.text;
             ctx.fillText(a.name, px, py);
         }
         ctx.globalAlpha = 1;
-        ctx.font = this.theme.font;
+        ctx.font = theme.font;
         ctx.textAlign = 'left';
         for (const i of new Set([this.hovered, this.selected].filter((k) => k >= 0))) {
             const s = project(m, [this.xs[i], this.ys[i], this.zs[i]], width, height);
             if (!s.visible)
                 continue;
-            ctx.strokeStyle = this.theme.text;
+            ctx.strokeStyle = theme.text;
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(s.x, s.y, 8, 0, 2 * Math.PI);
             ctx.stroke();
             const label = this.data.nodes[i].label;
-            ctx.strokeStyle = this.theme.background;
+            ctx.strokeStyle = theme.background;
             ctx.lineWidth = 3;
             ctx.strokeText(label, s.x + 12, s.y);
-            ctx.fillStyle = this.theme.text;
+            ctx.fillStyle = theme.text;
             ctx.fillText(label, s.x + 12, s.y);
         }
     }
@@ -557,7 +717,7 @@ export class SpaceView {
         const r = this.canvas.getBoundingClientRect();
         const sx = e.clientX - r.left;
         const sy = e.clientY - r.top;
-        const m = viewProjection(this.orbit);
+        const m = viewProjection(this.orbit, this.display.projection);
         let best = -1;
         let bestScore = Infinity;
         for (let i = 0; i < this.data.nodes.length; i++) {

@@ -50,6 +50,8 @@ export interface ExplorerOptions {
     labels: Partial<ExplorerLabels>;
     /** The selection changed (null: cleared). */
     onSelect: (id: string | null) => void;
+    /** The note under a mouse or pen changed (null: none). Does not change the selection. */
+    onHover: (id: string | null) => void;
     onOpen: (id: string) => void;
     /** Above this number of edges, only those of the hovered or selected note are drawn. */
     maxEdges: number;
@@ -145,6 +147,7 @@ export declare class ExplorerView {
     notifyResize(): void;
     dispose(): void;
     private update;
+    private setHovered;
     private announce;
     private renderLegend;
     private requestDraw;

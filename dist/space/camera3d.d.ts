@@ -23,8 +23,9 @@ export declare function cameraAxes(o: Orbit): {
     up: Vec3;
     forward: Vec3;
 };
+export type SpaceProjection = 'perspective' | 'orthographic';
 /** Projection × view matrix (column-major Float32Array of 16). */
-export declare function viewProjection(o: Orbit): Float32Array;
+export declare function viewProjection(o: Orbit, projection?: SpaceProjection): Float32Array;
 /** Screen position (pixels, y down) and depth (0 near to 1 far) of a world point. */
 export declare function project(m: Float32Array, p: readonly [number, number, number], width: number, height: number): {
     x: number;

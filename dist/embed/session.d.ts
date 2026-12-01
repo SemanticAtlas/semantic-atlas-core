@@ -5,8 +5,12 @@ import type { ChunkRecord } from '../store/idb.js';
 export interface SessionConfig {
     /** Bytes of @semanticatlas/engine's embed.wasm, or embed-mt.wasm with `threads`. */
     embedWasm: BufferSource;
-    /** Model weights (our GGUF). */
+    /** Model weights in a supported GGUF or safetensors format. */
     weights: Uint8Array;
+    /** Model config.json; required for safetensors, optional for GGUF with embedded config. */
+    modelConfigJson?: string;
+    /** Override the model's default pooling when its metadata does not specify it. */
+    pooling?: 'cls' | 'mean' | 'last';
     /** The model's tokenizer.json, as text. */
     tokenizerJson: string;
     prefix: {
