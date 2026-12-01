@@ -8,7 +8,7 @@
  * double-click opens. Keyboard: arrows orbit, W A S D move, Q and E go down and up, + and −
  * zoom, 0 shows everything, N and P select the next and previous note, Enter opens it.
  */
-import { cameraAxes, fitOrbit, project, viewProjection, type Orbit, type SpaceProjection } from './camera3d.js';
+import { cameraAxes, fitOrbit, orbitEye, project, viewProjection, type Orbit, type SpaceProjection, type Vec3 } from './camera3d.js';
 import {
 	CAMERA_MOVE_MS,
 	VIEW_CHANGE_DELAY_MS,
@@ -21,7 +21,7 @@ import {
 	type ViewState,
 } from '../render/view-state.js';
 import { readTheme, type Theme } from '../render/theme.js';
-import { groundGrid, starField } from './environment.js';
+import { groundOccluder, groundPlane, starField, type GroundPlane } from './environment.js';
 
 export interface SpaceNode {
 	id: string;
@@ -147,6 +147,52 @@ uniform float exposure;
 out vec4 outColour;
 void main() { outColour = vec4(clamp(vColour.rgb * exposure, 0.0, 1.0), vColour.a); }`;
 
+const GROUND_VERTEX = `#version 300 es
+out vec2 ndc;
+void main() {
+	vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0;
+	ndc = p;
+	gl_Position = vec4(p, 0.0, 1.0);
+}`;
+
+const GROUND_FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 ndc;
+uniform mat4 viewProjection;
+uniform vec3 eye;
+uniform vec3 right;
+uniform vec3 up;
+uniform vec3 forward;
+uniform vec3 background;
+uniform vec3 foreground;
+uniform vec2 viewportScale;
+uniform float planeY;
+uniform float spacing;
+uniform float exposure;
+uniform bool orthographic;
+out vec4 outColour;
+void main() {
+	vec3 offset = right * ndc.x * viewportScale.x + up * ndc.y * viewportScale.y;
+	vec3 origin = orthographic ? eye + offset : eye;
+	vec3 ray = orthographic ? forward : forward + offset;
+	if (abs(ray.y) < 1e-8) discard;
+	float t = (planeY - origin.y) / ray.y;
+	if (t <= 0.0 && !(orthographic && (planeY - eye.y) * forward.y > 0.0)) discard;
+	vec3 position = origin + ray * t;
+	vec4 clip = viewProjection * vec4(position, 1.0);
+	if (clip.w <= 0.0) discard;
+	float depth = clip.z / clip.w * 0.5 + 0.5;
+	if (depth < 0.0 && !orthographic) discard;
+	gl_FragDepth = clamp(depth, 0.0, 0.999999);
+	vec2 cell = position.xz / spacing;
+	vec2 width = max(fwidth(cell), vec2(1e-6));
+	vec2 distanceToLine = abs(fract(cell - 0.5) - 0.5) / width;
+	float line = 1.0 - min(min(distanceToLine.x, distanceToLine.y), 1.0);
+	line *= 1.0 - smoothstep(0.25, 1.0, max(width.x, width.y));
+	vec3 floorColour = mix(background, foreground, 0.10);
+	outColour = vec4(clamp(mix(floorColour, foreground, 0.22 * line) * exposure, 0.0, 1.0), 1.0);
+}`;
+
 const rgb = (css: string): [number, number, number] => {
 	const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(css.trim());
 	if (m) return [parseInt(m[1]!, 16) / 255, parseInt(m[2]!, 16) / 255, parseInt(m[3]!, 16) / 255];
@@ -158,13 +204,13 @@ interface Gl {
 	gl: WebGL2RenderingContext;
 	points: WebGLProgram;
 	lines: WebGLProgram;
+	ground: WebGLProgram;
 	pointVao: WebGLVertexArrayObject;
 	lineVao: WebGLVertexArrayObject;
 	gridVao: WebGLVertexArrayObject;
 	starVao: WebGLVertexArrayObject;
 	buffers: WebGLBuffer[];
 	lineCount: number;
-	gridCount: number;
 	starCount: number;
 }
 
@@ -183,6 +229,7 @@ export class SpaceView {
 	private orbit: Orbit = { target: [0, 0, 0], distance: 10, yaw: 0.6, pitch: 0.35, fov: Math.PI / 3, width: 300, height: 260 };
 	private fitted = false;
 	private gl: Gl | null = null;
+	private ground: GroundPlane | null = null;
 	private environment: SpaceEnvironment;
 	private display: SpaceDisplay;
 	private theme: Theme;
@@ -312,6 +359,7 @@ export class SpaceView {
 		this.xs = Float32Array.from(data.nodes, (n) => n.x);
 		this.ys = Float32Array.from(data.nodes, (n) => n.y);
 		this.zs = Float32Array.from(data.nodes, (n) => n.z);
+		this.ground = groundPlane(this.xs, this.ys, this.zs);
 		this.selected = selectedId === undefined ? -1 : data.nodes.findIndex((n) => n.id === selectedId);
 		this.hovered = -1;
 		if (!this.fitted) this.fitAll();
@@ -333,7 +381,7 @@ export class SpaceView {
 		this.ys.set(ys);
 		this.zs.set(zs);
 		this.uploadPositions();
-		if (this.environment.grid) this.uploadGrid();
+		this.ground = groundPlane(this.xs, this.ys, this.zs);
 		this.requestDraw();
 	}
 
@@ -480,6 +528,7 @@ export class SpaceView {
 			for (const vao of [this.gl.pointVao, this.gl.lineVao, this.gl.gridVao, this.gl.starVao]) gl.deleteVertexArray(vao);
 			gl.deleteProgram(this.gl.points);
 			gl.deleteProgram(this.gl.lines);
+			gl.deleteProgram(this.gl.ground);
 			gl.getExtension('WEBGL_lose_context')?.loseContext();
 			this.gl = null;
 		}
@@ -501,9 +550,9 @@ export class SpaceView {
 			if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
 			return s;
 		};
-		const program = (fragment: string): WebGLProgram => {
+		const program = (fragment: string, vertex = VERTEX): WebGLProgram => {
 			const p = gl.createProgram();
-			gl.attachShader(p, shader(gl.VERTEX_SHADER, VERTEX));
+			gl.attachShader(p, shader(gl.VERTEX_SHADER, vertex));
 			gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fragment));
 			gl.bindAttribLocation(p, 0, 'position');
 			gl.bindAttribLocation(p, 1, 'colour');
@@ -516,13 +565,13 @@ export class SpaceView {
 			gl,
 			points: program(FRAGMENT_POINT),
 			lines: program(FRAGMENT_LINE),
+			ground: program(GROUND_FRAGMENT, GROUND_VERTEX),
 			pointVao: gl.createVertexArray(),
 			lineVao: gl.createVertexArray(),
 			gridVao: gl.createVertexArray(),
 			starVao: gl.createVertexArray(),
 			buffers: Array.from({ length: 10 }, () => gl.createBuffer()),
 			lineCount: 0,
-			gridCount: 0,
 			starCount: 0,
 		};
 	}
@@ -580,23 +629,8 @@ export class SpaceView {
 		this.gl.gl.bindVertexArray(null);
 	}
 
-	private uploadGrid(forceColours = false): void {
-		if (!this.gl) return;
-		const vertices = groundGrid(this.xs, this.ys, this.zs);
-		const position = this.gl.buffers[5]!;
-		const colour = this.gl.buffers[6]!;
-		this.attribute(this.gl.gridVao, position, 0, 3, vertices);
-		if (forceColours || this.gl.gridCount !== vertices.length / 3) {
-			const c = this.themeColour(this.displayTheme().text);
-			this.attribute(this.gl.gridVao, colour, 1, 3, Float32Array.from({ length: vertices.length }, (_, i) => c[i % 3]!));
-		}
-		this.gl.gridCount = vertices.length / 3;
-	}
-
 	private uploadEnvironment(): void {
 		if (!this.gl) return;
-		if (this.environment.grid) this.uploadGrid(true);
-		else this.gl.gridCount = 0;
 		if (this.environment.stars) {
 			const stars = starField();
 			const c = this.themeColour(this.displayTheme().text);
@@ -677,6 +711,25 @@ export class SpaceView {
 				gl.depthMask(true);
 				gl.enable(gl.DEPTH_TEST);
 			}
+			if (this.environment.grid && this.ground) {
+				const p = this.gl.ground;
+				const { right, up, forward } = cameraAxes(this.orbit);
+				const eye = orbitEye(this.orbit);
+				const foreground = this.themeColour(this.displayTheme().text);
+				const scale = Math.tan(this.orbit.fov / 2) * (this.display.projection === 'orthographic' ? this.orbit.distance : 1);
+				gl.useProgram(p);
+				gl.uniformMatrix4fv(gl.getUniformLocation(p, 'viewProjection'), false, m);
+				for (const [name, value] of [['eye', eye], ['right', right], ['up', up], ['forward', forward], ['background', bg], ['foreground', foreground]] as [string, Vec3][]) {
+					gl.uniform3f(gl.getUniformLocation(p, name), ...value);
+				}
+				gl.uniform2f(gl.getUniformLocation(p, 'viewportScale'), scale * this.orbit.width / Math.max(1, this.orbit.height), scale);
+				gl.uniform1f(gl.getUniformLocation(p, 'planeY'), this.ground.y);
+				gl.uniform1f(gl.getUniformLocation(p, 'spacing'), this.ground.spacing);
+				gl.uniform1f(gl.getUniformLocation(p, 'exposure'), this.display.exposure);
+				gl.uniform1i(gl.getUniformLocation(p, 'orthographic'), this.display.projection === 'orthographic' ? 1 : 0);
+				gl.bindVertexArray(this.gl.gridVao);
+				gl.drawArrays(gl.TRIANGLES, 0, 3);
+			}
 			if (this.gl.lineCount > 0) {
 				uniforms(this.gl.lines, 0.35);
 				gl.bindVertexArray(this.gl.lineVao);
@@ -694,13 +747,6 @@ export class SpaceView {
 			gl.uniform1i(gl.getUniformLocation(this.gl.points, 'shaded'), 1);
 			gl.bindVertexArray(this.gl.pointVao);
 			gl.drawArrays(gl.POINTS, 0, this.data.nodes.length);
-			if (this.gl.gridCount > 0) {
-				gl.depthMask(false);
-				uniforms(this.gl.lines, 0.25);
-				gl.bindVertexArray(this.gl.gridVao);
-				gl.drawArrays(gl.LINES, 0, this.gl.gridCount);
-				gl.depthMask(true);
-			}
 			gl.bindVertexArray(null);
 		}
 		this.drawOverlay(m, ratio);
@@ -719,6 +765,7 @@ export class SpaceView {
 		ctx.lineJoin = 'round';
 		const family = theme.font.replace(/^[\d.]+px\s*/, '');
 		const boxes: [number, number, number, number][] = [];
+		const occluded = this.occlusionTest();
 		const areas = (this.data.areas ?? []).filter((a) => a.members.length > 0).sort((a, b) => b.members.length - a.members.length);
 		const biggest = Math.max(1, ...areas.map((a) => a.members.length));
 		for (const a of areas) {
@@ -731,7 +778,9 @@ export class SpaceView {
 				z += this.zs[i]!;
 			}
 			const n = a.members.length;
-			const s = project(m, [x / n, y / n, z / n], width, height);
+			const point: Vec3 = [x / n, y / n, z / n];
+			if (occluded(point)) continue;
+			const s = project(m, point, width, height);
 			if (!s.visible) continue;
 			const size = Math.round(11 + 6 * Math.sqrt(n / biggest));
 			ctx.font = `600 ${size}px ${family}`;
@@ -753,7 +802,9 @@ export class SpaceView {
 		ctx.font = theme.font;
 		ctx.textAlign = 'left';
 		for (const i of new Set([this.hovered, this.selected].filter((k) => k >= 0))) {
-			const s = project(m, [this.xs[i]!, this.ys[i]!, this.zs[i]!], width, height);
+			const point: Vec3 = [this.xs[i]!, this.ys[i]!, this.zs[i]!];
+			if (occluded(point)) continue;
+			const s = project(m, point, width, height);
 			if (!s.visible) continue;
 			ctx.strokeStyle = theme.text;
 			ctx.lineWidth = 2;
@@ -770,6 +821,12 @@ export class SpaceView {
 	}
 
 	// ---- interaction --------------------------------------------------------------------------
+
+	private occlusionTest(): (point: Vec3) => boolean {
+		return this.environment.grid && this.ground
+			? groundOccluder(this.ground, this.orbit, this.display.projection)
+			: () => false;
+	}
 
 	private rotate(dYaw: number, dPitch: number): void {
 		this.orbit = { ...this.orbit, yaw: this.orbit.yaw + dYaw, pitch: Math.max(-1.5, Math.min(1.5, this.orbit.pitch + dPitch)) };
@@ -811,10 +868,13 @@ export class SpaceView {
 		const sx = e.clientX - r.left;
 		const sy = e.clientY - r.top;
 		const m = viewProjection(this.orbit, this.display.projection);
+		const occluded = this.occlusionTest();
 		let best = -1;
 		let bestScore = Infinity;
 		for (let i = 0; i < this.data.nodes.length; i++) {
-			const s = project(m, [this.xs[i]!, this.ys[i]!, this.zs[i]!], this.orbit.width, this.orbit.height);
+			const point: Vec3 = [this.xs[i]!, this.ys[i]!, this.zs[i]!];
+			if (occluded(point)) continue;
+			const s = project(m, point, this.orbit.width, this.orbit.height);
 			if (!s.visible) continue;
 			const d = Math.hypot(s.x - sx, s.y - sy);
 			// Nearest on screen, the nearer to the camera on a tie.

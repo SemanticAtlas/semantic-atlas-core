@@ -12,13 +12,13 @@ it('draws and restores the optional environment, and stops drawing it when disab
 	const gl = {
 		VERTEX_SHADER: 1, FRAGMENT_SHADER: 2, COMPILE_STATUS: 3, LINK_STATUS: 4, ARRAY_BUFFER: 5,
 		DYNAMIC_DRAW: 6, FLOAT: 7, COLOR_BUFFER_BIT: 8, DEPTH_BUFFER_BIT: 16, DEPTH_TEST: 9,
-		BLEND: 10, SRC_ALPHA: 11, ONE_MINUS_SRC_ALPHA: 12, POINTS: 13, LINES: 14,
+		BLEND: 10, SRC_ALPHA: 11, ONE_MINUS_SRC_ALPHA: 12, POINTS: 13, LINES: 14, TRIANGLES: 15,
 		createShader: vi.fn(() => ({})), shaderSource: vi.fn(), compileShader: vi.fn(), getShaderParameter: vi.fn(() => true),
 		createProgram: vi.fn(() => ({})), attachShader: vi.fn(), bindAttribLocation: vi.fn(), linkProgram: vi.fn(), getProgramParameter: vi.fn(() => true),
 		createVertexArray: vi.fn(() => ({})), createBuffer: vi.fn(() => ({})), bindVertexArray: vi.fn(),
 		bindBuffer: vi.fn(), bufferData: vi.fn(), enableVertexAttribArray: vi.fn(), vertexAttribPointer: vi.fn(),
 		viewport: vi.fn(), clearColor: vi.fn(), clear: vi.fn(), enable: vi.fn(), disable: vi.fn(), blendFunc: vi.fn(),
-		useProgram: vi.fn(), getUniformLocation: vi.fn((_program: unknown, name: string) => name), uniformMatrix4fv: vi.fn(), uniform1f: vi.fn(), uniform1i: vi.fn(), uniform3f: vi.fn(),
+		useProgram: vi.fn(), getUniformLocation: vi.fn((_program: unknown, name: string) => name), uniformMatrix4fv: vi.fn(), uniform1f: vi.fn(), uniform1i: vi.fn(), uniform2f: vi.fn(), uniform3f: vi.fn(),
 		depthMask: vi.fn(), drawArrays: vi.fn(), deleteBuffer: vi.fn(), deleteVertexArray: vi.fn(), deleteProgram: vi.fn(),
 		getExtension: vi.fn(() => null),
 	};
@@ -30,7 +30,7 @@ it('draws and restores the optional environment, and stops drawing it when disab
 	const view = new SpaceView(host, { environment: { grid: true, stars: true } });
 	view.setData({ nodes: [{ id: 'a', label: 'A', x: 0, y: 1, z: 0, colour: '#ffffff', size: 1 }], edges: [] });
 	vi.advanceTimersByTime(40);
-	expect(gl.drawArrays.mock.calls).toEqual([[gl.POINTS, 0, 400], [gl.POINTS, 0, 1], [gl.LINES, 0, 84]]);
+	expect(gl.drawArrays.mock.calls).toEqual([[gl.POINTS, 0, 400], [gl.TRIANGLES, 0, 3], [gl.POINTS, 0, 1]]);
 
 	view.setDisplay({ projection: 'orthographic', lighting: 'zenith', appearance: 'dark', exposure: 1.5 });
 	vi.advanceTimersByTime(40);
@@ -52,7 +52,7 @@ it('draws and restores the optional environment, and stops drawing it when disab
 	canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
 	canvas.dispatchEvent(new Event('webglcontextrestored'));
 	vi.advanceTimersByTime(40);
-	expect(gl.drawArrays.mock.calls).toEqual([[gl.POINTS, 0, 400], [gl.POINTS, 0, 1], [gl.LINES, 0, 84]]);
+	expect(gl.drawArrays.mock.calls).toEqual([[gl.POINTS, 0, 400], [gl.TRIANGLES, 0, 3], [gl.POINTS, 0, 1]]);
 
 	gl.drawArrays.mockClear();
 	view.setEnvironment({ grid: false, stars: false });

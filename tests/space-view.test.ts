@@ -76,6 +76,27 @@ describe('SpaceView state', () => {
 		view.dispose();
 	});
 
+	it('does not pick notes hidden behind the opaque ground', () => {
+		const onHover = vi.fn();
+		const view = make({ onHover, environment: { grid: true, stars: false } });
+		const canvas = host.querySelector('canvas')!;
+		const camera: Camera3DState = { target: [0, 0, 0], distance: 4, yaw: 0, pitch: -1 };
+		view.setViewState({ version: 1, kind: 'space', camera, selected: null });
+		for (const projection of ['perspective', 'orthographic'] as const) {
+			view.setDisplay({ projection, lighting: 'exterior', appearance: 'auto', exposure: 1 });
+			const matrix = viewProjection({ ...camera, fov: Math.PI / 3, width: 300, height: 260 }, projection);
+			const point = project(matrix, [0, 0, 0], 300, 260);
+			canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: point.x, clientY: point.y, pointerType: 'mouse' }));
+			expect(onHover).not.toHaveBeenCalled();
+		}
+		view.setEnvironment({ grid: false, stars: false });
+		const matrix = viewProjection({ ...camera, fov: Math.PI / 3, width: 300, height: 260 }, 'orthographic');
+		const point = project(matrix, [0, 0, 0], 300, 260);
+		canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: point.x, clientY: point.y, pointerType: 'mouse' }));
+		expect(onHover).toHaveBeenLastCalledWith('a');
+		view.dispose();
+	});
+
 	it('centres on a note, gives and restores the orbit and selection exactly', () => {
 		const view = make();
 		const fitted = (view.getViewState().camera as Camera3DState).distance;
