@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ExplorerView, type ExplorerData } from '../src/explorer/view';
 import { categoricalColours } from '../src/explorer/encode';
 import { ViewStateError, type Camera2DState, type ViewState } from '../src/render/view-state';
+import { worldToScreen } from '../src/render/camera';
 
 const enc = categoricalColours(['Astronomy', 'Astronomy', 'Cooking']);
 const data = (): ExplorerData => ({
@@ -80,6 +81,34 @@ describe('ExplorerView', () => {
 		expect(onSelect).not.toHaveBeenCalled();
 		view.setData(data());
 		expect(view.selectedId()).toBe('c.md');
+		view.dispose();
+	});
+
+	it('reports mouse hover independently of selection and clears it on leave, filtering or data replacement', () => {
+		const onHover = vi.fn();
+		const onSelect = vi.fn();
+		const view = mount({ onHover, onSelect });
+		const canvas = host.querySelector('canvas')!;
+		const position = (): { x: number; y: number } => worldToScreen(view.getViewState().camera as Camera2DState, 0, 0);
+		const move = (pointerType = 'mouse'): void => {
+			const point = position();
+			canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: point.x, clientY: point.y, pointerType }));
+		};
+		move();
+		move();
+		expect(onHover.mock.calls).toEqual([['a.md']]);
+		expect(onSelect).not.toHaveBeenCalled();
+		canvas.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+		expect(onHover).toHaveBeenLastCalledWith(null);
+		move();
+		view.setFilter('bread');
+		expect(onHover).toHaveBeenLastCalledWith(null);
+		view.setFilter('');
+		move();
+		view.setData(data());
+		expect(onHover).toHaveBeenLastCalledWith(null);
+		move('touch');
+		expect(onHover).toHaveBeenLastCalledWith(null);
 		view.dispose();
 	});
 

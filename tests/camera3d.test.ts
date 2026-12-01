@@ -36,6 +36,18 @@ describe('orbit camera', () => {
 		expect(near.depth).toBeLessThan(far.depth);
 	});
 
+	it('keeps projected scale independent of depth in orthographic mode and zooms with distance', () => {
+		const orthographic = viewProjection(base, 'orthographic');
+		const near = project(orthographic, [1, 0, 5], 400, 300);
+		const far = project(orthographic, [1, 0, -5], 400, 300);
+		expect(near.x).toBeCloseTo(far.x);
+		expect(near.depth).toBeLessThan(far.depth);
+		expect(project(orthographic, [0, 0, 20], 400, 300).visible).toBe(false);
+		const closer = project(viewProjection({ ...base, distance: 5 }, 'orthographic'), [1, 0, 0], 400, 300);
+		expect(closer.x - 200).toBeCloseTo((near.x - 200) * 2);
+		expect(project(viewProjection(base), [1, 0, 5], 400, 300).x).toBeGreaterThan(project(viewProjection(base), [1, 0, -5], 400, 300).x);
+	});
+
 	it('fits a cloud of points in view', () => {
 		fc.assert(
 			fc.property(fc.array(fc.tuple(fc.double({ min: -100, max: 100, noNaN: true }), fc.double({ min: -100, max: 100, noNaN: true }), fc.double({ min: -100, max: 100, noNaN: true })), { minLength: 2, maxLength: 30 }), (pts) => {

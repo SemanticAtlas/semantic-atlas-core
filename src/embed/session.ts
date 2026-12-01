@@ -13,8 +13,12 @@ import type { ChunkRecord } from '../store/idb.js';
 export interface SessionConfig {
 	/** Bytes of @semanticatlas/engine's embed.wasm, or embed-mt.wasm with `threads`. */
 	embedWasm: BufferSource;
-	/** Model weights (our GGUF). */
+	/** Model weights in a supported GGUF or safetensors format. */
 	weights: Uint8Array;
+	/** Model config.json; required for safetensors, optional for GGUF with embedded config. */
+	modelConfigJson?: string;
+	/** Override the model's default pooling when its metadata does not specify it. */
+	pooling?: 'cls' | 'mean' | 'last';
 	/** The model's tokenizer.json, as text. */
 	tokenizerJson: string;
 	prefix: { query: string; passage: string };
@@ -74,7 +78,7 @@ export async function createEmbeddingSession(config: SessionConfig, host: Sessio
 	const helpers = config.threads?.helpers ?? 0;
 	const embedder = await loadEmbedder(config.embedWasm, helpers > 0 && host.spawn ? { threads: { helpers, spawn: host.spawn } } : {});
 	const tokenizer = new Tokenizer(JSON.parse(config.tokenizerJson) as object, {});
-	let model: EmbeddingModel | null = embedder.createModel(config.weights);
+	let model: EmbeddingModel | null = embedder.createModel(config.weights, config.modelConfigJson, config.pooling ? { pooling: config.pooling } : undefined);
 	const live = (): EmbeddingModel => {
 		if (!model) throw new Error('Embedding session disposed');
 		return model;

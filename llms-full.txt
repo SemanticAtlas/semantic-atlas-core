@@ -6,10 +6,10 @@
 
 It has no dependency on any notes application or UI framework. Each application provides an adapter that reads its notes and hands the core plain data (see [the input contract](docs/ARCHITECTURE.md#input-contract)). It is used by:
 
-- [semantic-atlas](https://github.com/SemanticAtlas/semantic-atlas), the Obsidian plugin;
+- [semantic-atlas-obsidian](https://github.com/SemanticAtlas/semantic-atlas-obsidian), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development (0.5.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.5.0"`. Available today: the input contract, the explicit-link layers of the note graph in CSR form, and the [Relations view](docs/RELATIONS.md) (`<sa-relations>`: link graph laid out by a force simulation, with an accessible table of links). The computation is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. The building blocks of the semantic index are in place too ([chunking, model download, storage, embedding worker, search](docs/INDEXING.md)). The [analysis of a vault](docs/ANALYSIS.md) (clusters, names, roles, centralities, near duplicates, quality) runs in its own worker, and the [map of notes](docs/MAP.md) shows it. Planned modules (projections, 3D and WebGL rendering) are described in the [specification](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md).
+> **Status: early development (0.20.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.20.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
 
 ## Principles
 
@@ -57,6 +57,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.20.0] - 2026-12-01
+
+### Added
+
+- Embedding sessions accept a model `config.json` and an explicit pooling method, enabling supported safetensors models supplied by the host.
+- Explorer and space views: `onHover` reports the note under a mouse or pen without changing the selection, and clears on leave, filtering or data replacement.
+- Space view: optional depth-tested ground grid and camera-oriented star field, configurable with `setEnvironment`; both are off by default.
+- Space view: configurable perspective or orthographic projection, three node-lighting presets, automatic/dark/light appearance and exposure via `setDisplay`.
 
 ## [0.19.0] - 2026-12-01
 
@@ -386,7 +395,7 @@ See [ANALYSIS.md](ANALYSIS.md).
 
 See [INDEXING.md](INDEXING.md).
 
-The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas/blob/main/docs/SPEC.md#42-modules).
+The target layout (`index`, `embed`, `search`, `analysis`, `layout`, `physics`, `render`, `store`, `workers`) is in [the specification, section 4.2](https://github.com/SemanticAtlas/semantic-atlas-obsidian/blob/main/docs/SPEC.md#42-modules).
 
 ## Input contract
 
@@ -425,6 +434,7 @@ All numerical work is done by the Rust engine [semantic-atlas-engine](https://gi
 const view = new ExplorerView(container, {
 	labels: { canvas, legend, shown, selected },   // translated strings
 	onSelect: (id) => showCard(id),                 // null when cleared
+	onHover: (id) => showPreview(id),               // null when the pointer leaves
 	onOpen: (id) => openNote(id),
 	maxEdges: 3000,
 });
@@ -442,6 +452,7 @@ view.fitAll();
 - **Edges**: `{ a, b, kind }`, kind `link`, `embed`, `property` or `suggested` (dashed, accent colour). Above `maxEdges`, only the edges of the hovered or selected note are drawn.
 - **Legend**: categories (`categoricalColours(...).legend`: hovering an entry highlights its notes, pressing it shows them alone) or a scale (`numericColours`: minimum, colours, maximum and the colour of missing values).
 - **Areas**: names drawn at the centre of their visible members (clusters); overlapping names are skipped.
+- **Hover**: `onHover(id)` reports changes under a mouse or pen without selecting; `null` clears the preview on leaving, filtering out the node or replacing the data. Touch gestures do not produce hover previews.
 - **Keyboard**: arrows move the view, + and − zoom, 0 shows everything, N and P select the next and previous note (announced in the status line), Enter opens it, Escape clears the selection.
 - **Theme**: the `--sa-*` custom properties, as for the other views; `refreshTheme()` after a theme change. `EXPLORER_CSS` gives default styles; a host with its own stylesheet may copy and adapt them.
 
@@ -500,6 +511,7 @@ Everything is a cache, local to the device: mobile systems may evict it, and it 
 
 - **Worker** (`embed-worker`): build it as its own bundle. It imports the engine's `embed.wasm` loader and the tokenizer, and runs `createEmbeddingSession`.
 - **Client** (`EmbeddingClient`, main thread): sends `init` (the bytes of `embed.wasm`, the weights, the tokenizer JSON, prefixes, chunk options, title weight), then `embedNotes`, which streams results back note by note (errors are per note), and `embedQuery`.
+- **External compatible weights**: `SessionConfig.modelConfigJson` supplies `config.json` for supported safetensors models, and `pooling` optionally overrides the pooling method (`cls`, `mean`, `last`). GGUF with embedded metadata remains supported without either option. The host must provide matching, trusted weights, tokenizer, config, prefixes and dimensions; model architecture and quantization support are limited by the engine, not all Hugging Face models are compatible. E5-small safetensors have been exercised with the engine; its 470 MB weights and 17 MB tokenizer make it unsuitable as an automatic mobile download. Peak loading memory can exceed the file sizes. Hosts are responsible for consent, integrity checks and memory limits.
 - **Crash**: if the worker crashes (for example a WebAssembly trap or lack of memory), pending and later requests are rejected. Create a new worker.
 
 ### Kernel threads
@@ -945,6 +957,7 @@ index.noteVectors();                    // for analyzeVault and projectVault
 - **Incremental**: each note's content hash (with the model and passage settings) is stored; `update` embeds only notes whose hash changed, and indexes the words of all given notes.
 - **Rebuild**: another model, index format or passage settings empties the store before use; it is never read partially.
 - **Per-language centring** (decision D14, default; `centring: 'none'` turns it off): multilingual models put notes of one language closer together whatever their topic. Each note's language is guessed from French and English common words (`detectLanguage`, kept with the record), and vectors are centred on the mean of their language's notes (the mean of all notes when undecided) before related notes, search, analysis and projections; queries and axes are centred the same way. Stored vectors stay raw. On the S2 bench (granite): topic purity of the 10 nearest notes 0.686 → 0.705, translations found unchanged.
+- The language heuristic and keyword stop words cover French and English only; another language can be misclassified. Hosts can choose `centring: 'none'` for such corpora. This is not a full multilingual language detector.
 - **Settings**: `titleWeight` (0.2), `maxChunkTokens` (256), `overlapTokens` (32), `minTokens` (8), `includeCode` (false).
 
 ## How related is "related"?
@@ -975,16 +988,21 @@ Qwen3 (decision D14) gives better maps and cross-language search (S2 bench, with
 `SpaceView` draws the notes in three dimensions with WebGL 2: points coloured by the host, segments for the links, cluster names facing the camera and fading with distance, labels of the hovered and selected notes. The positions come from a 3D projection (`projectVault(..., { dims: 3 })`) or the 3D physics.
 
 ```ts
-const view = new SpaceView(container, { labels, onSelect, onOpen });
+const view = new SpaceView(container, { labels, onSelect, onHover, onOpen });
 if (!view.supported()) showMessage();         // no WebGL 2: a message is shown in the view
 view.setData({ nodes, edges, areas });         // nodes: { id, label, x, y, z, colour, size }
 view.setLivePositions(x, y, z);                // frame after frame (3D physics)
+view.setEnvironment({ grid: true, stars: true }); // optional, both off by default
+view.setDisplay({ projection: 'orthographic', lighting: 'zenith', appearance: 'dark', exposure: 1 });
 view.select(id); view.fitAll();
 ```
 
 - **Camera**: orbit around a target, perspective. Drag to orbit, Shift-drag or right-drag to pan, wheel to zoom.
 - **Keyboard flight** (on the canvas): arrows orbit, W A S D move, Q and E go down and up, + and − zoom, 0 shows everything, N and P select the next and previous note (announced in the status line), Enter opens it, Escape clears the selection.
 - **Picking** on the CPU: the nearest point on screen within 10 pixels, the nearer to the camera on a tie.
+- **Hover**: `onHover(id)` reports changes under a mouse or pen without selecting; `null` clears the preview on leaving or replacing the data. Touch gestures do not produce hover previews.
+- **Environment**: an optional horizontal grid below the data and a deterministic star field rendered behind the scene. The grid follows live positions; stars turn with the camera but do not move with the target. Both are off by default and can also be set in the constructor via `environment`. Colours follow the theme. They do not add a continuous animation.
+- **Display**: `setDisplay` and `getDisplay` select perspective (default) or orthographic projection, interior (warm, diffuse), exterior (default) or zenithal lighting, and automatic (host theme, default), dark or light appearance. Exposure ranges from 0.25 to 2 (default 1) and changes graph, grid and star brightness, not the background or text labels. Lighting shades node sprites rather than casting shadows. Projection does not change note positions or the camera target; orthographic zoom changes its visible area. The host can also supply `display` in the constructor.
 - **Context loss**: when the GPU drops the WebGL context, drawing stops; when it is restored, the buffers are sent again.
 - **Disposal** releases the buffers, the programs and the context.
 

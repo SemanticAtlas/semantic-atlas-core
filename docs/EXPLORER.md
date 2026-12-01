@@ -6,6 +6,7 @@
 const view = new ExplorerView(container, {
 	labels: { canvas, legend, shown, selected },   // translated strings
 	onSelect: (id) => showCard(id),                 // null when cleared
+	onHover: (id) => showPreview(id),               // null when the pointer leaves
 	onOpen: (id) => openNote(id),
 	maxEdges: 3000,
 });
@@ -23,6 +24,7 @@ view.fitAll();
 - **Edges**: `{ a, b, kind }`, kind `link`, `embed`, `property` or `suggested` (dashed, accent colour). Above `maxEdges`, only the edges of the hovered or selected note are drawn.
 - **Legend**: categories (`categoricalColours(...).legend`: hovering an entry highlights its notes, pressing it shows them alone) or a scale (`numericColours`: minimum, colours, maximum and the colour of missing values).
 - **Areas**: names drawn at the centre of their visible members (clusters); overlapping names are skipped.
+- **Hover**: `onHover(id)` reports changes under a mouse or pen without selecting; `null` clears the preview on leaving, filtering out the node or replacing the data. Touch gestures do not produce hover previews.
 - **Keyboard**: arrows move the view, + and − zoom, 0 shows everything, N and P select the next and previous note (announced in the status line), Enter opens it, Escape clears the selection.
 - **Theme**: the `--sa-*` custom properties, as for the other views; `refreshTheme()` after a theme change. `EXPLORER_CSS` gives default styles; a host with its own stylesheet may copy and adapt them.
 

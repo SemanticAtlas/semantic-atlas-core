@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SpaceView } from '../src/space/view';
 import { ViewStateError, type Camera3DState } from '../src/render/view-state';
+import { project, viewProjection } from '../src/space/camera3d';
 
 let host: HTMLElement;
 afterEach(() => {
@@ -26,6 +27,9 @@ describe('SpaceView', () => {
 		const view = new SpaceView(host, { onSelect, onOpen, labels: { noWebgl: 'No 3D here' } });
 		view.setData(data);
 		expect(view.supported()).toBe(false);
+		expect(view.getEnvironment()).toEqual({ grid: false, stars: false });
+		view.setEnvironment({ grid: true, stars: false });
+		expect(view.getEnvironment()).toEqual({ grid: true, stars: false });
 		expect(host.querySelector('.sa-space-status')?.textContent).toBe('No 3D here');
 		const canvas = host.querySelector('canvas')!;
 		canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'n' }));
@@ -47,6 +51,31 @@ describe('SpaceView state', () => {
 		return view;
 	};
 
+	it('reports pointer hover independently of selection and clears it on leave and data replacement', () => {
+		const onHover = vi.fn();
+		const onSelect = vi.fn();
+		const view = make({ onHover, onSelect });
+		const canvas = host.querySelector('canvas')!;
+		const camera = view.getViewState().camera as Camera3DState;
+		const matrix = viewProjection({ ...camera, fov: Math.PI / 3, width: 300, height: 260 });
+		const point = project(matrix, [0, 0, 0], 300, 260);
+		const move = (pointerType = 'mouse'): void => {
+			canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: point.x, clientY: point.y, pointerType }));
+		};
+		move();
+		move();
+		expect(onHover.mock.calls).toEqual([['a']]);
+		expect(onSelect).not.toHaveBeenCalled();
+		canvas.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+		expect(onHover).toHaveBeenLastCalledWith(null);
+		move();
+		view.setData(data);
+		expect(onHover).toHaveBeenLastCalledWith(null);
+		move('touch');
+		expect(onHover).toHaveBeenLastCalledWith(null);
+		view.dispose();
+	});
+
 	it('centres on a note, gives and restores the orbit and selection exactly', () => {
 		const view = make();
 		const fitted = (view.getViewState().camera as Camera3DState).distance;
@@ -63,6 +92,30 @@ describe('SpaceView state', () => {
 		expect(() => { other.setViewState({ ...s, camera: { x: 0, y: 0, scale: 1, width: 1, height: 1 } }); }).toThrow(ViewStateError);
 		view.dispose();
 		other.dispose();
+	});
+
+	it('applies display options without changing the camera or selection and rejects invalid values', () => {
+		const view = make();
+		view.select('a');
+		const camera = view.getViewState();
+		const display = { projection: 'orthographic', lighting: 'zenith', appearance: 'dark', exposure: 1.5 } as const;
+		view.setDisplay(display);
+		expect(view.getDisplay()).toEqual(display);
+		expect(view.getViewState()).toEqual(camera);
+		expect(() => { view.setDisplay({ ...display, exposure: Number.NaN }); }).toThrow(RangeError);
+		expect(view.getDisplay()).toEqual(display);
+		view.dispose();
+	});
+
+	it('picks the projected note in orthographic mode', () => {
+		const onHover = vi.fn();
+		const view = make({ onHover });
+		view.setDisplay({ projection: 'orthographic', lighting: 'exterior', appearance: 'auto', exposure: 1 });
+		const camera = view.getViewState().camera as Camera3DState;
+		const point = project(viewProjection({ ...camera, fov: Math.PI / 3, width: 300, height: 260 }, 'orthographic'), [0, 0, 0], 300, 260);
+		host.querySelector('canvas')!.dispatchEvent(new PointerEvent('pointermove', { clientX: point.x, clientY: point.y, pointerType: 'mouse' }));
+		expect(onHover).toHaveBeenLastCalledWith('a');
+		view.dispose();
 	});
 
 	it('announces the end of a gesture with the new state', () => {

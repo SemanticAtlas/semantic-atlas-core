@@ -40,6 +40,7 @@ Everything is a cache, local to the device: mobile systems may evict it, and it 
 
 - **Worker** (`embed-worker`): build it as its own bundle. It imports the engine's `embed.wasm` loader and the tokenizer, and runs `createEmbeddingSession`.
 - **Client** (`EmbeddingClient`, main thread): sends `init` (the bytes of `embed.wasm`, the weights, the tokenizer JSON, prefixes, chunk options, title weight), then `embedNotes`, which streams results back note by note (errors are per note), and `embedQuery`.
+- **External compatible weights**: `SessionConfig.modelConfigJson` supplies `config.json` for supported safetensors models, and `pooling` optionally overrides the pooling method (`cls`, `mean`, `last`). GGUF with embedded metadata remains supported without either option. The host must provide matching, trusted weights, tokenizer, config, prefixes and dimensions; model architecture and quantization support are limited by the engine, not all Hugging Face models are compatible. E5-small safetensors have been exercised with the engine; its 470 MB weights and 17 MB tokenizer make it unsuitable as an automatic mobile download. Peak loading memory can exceed the file sizes. Hosts are responsible for consent, integrity checks and memory limits.
 - **Crash**: if the worker crashes (for example a WebAssembly trap or lack of memory), pending and later requests are rejected. Create a new worker.
 
 ### Kernel threads

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-01
+
+### Added
+
+- Embedding sessions accept a model `config.json` and an explicit pooling method, enabling supported safetensors models supplied by the host.
+- Explorer and space views: `onHover` reports the note under a mouse or pen without changing the selection, and clears on leave, filtering or data replacement.
+- Space view: optional depth-tested ground grid and camera-oriented star field, configurable with `setEnvironment`; both are off by default.
+- Space view: configurable perspective or orthographic projection, three node-lighting presets, automatic/dark/light appearance and exposure via `setDisplay`.
+
 ## [0.19.0] - 2026-12-01
 
 ### Added

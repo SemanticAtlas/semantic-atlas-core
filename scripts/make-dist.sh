@@ -52,7 +52,9 @@ commit=$(git commit-tree "$tree" $parent -m "dist: @semanticatlas/core $version
 
 Built from $source_sha.
 
-Assisted-by: AI")
+Assisted-by: AI
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>")
 git update-ref refs/heads/dist "$commit"
 git tag -a "$tag" "$commit" -m "@semanticatlas/core $version (distribution, built from $source_sha)"
 echo "dist commit $commit, tag $tag"

@@ -73,6 +73,8 @@ export interface ExplorerOptions {
 	labels: Partial<ExplorerLabels>;
 	/** The selection changed (null: cleared). */
 	onSelect: (id: string | null) => void;
+	/** The note under a mouse or pen changed (null: none). Does not change the selection. */
+	onHover: (id: string | null) => void;
 	onOpen: (id: string) => void;
 	/** Above this number of edges, only those of the hovered or selected note are drawn. */
 	maxEdges: number;
@@ -178,6 +180,7 @@ export class ExplorerView {
 		this.theme = readTheme(this.canvas);
 
 		this.listen(this.canvas, 'pointerdown', (e) => {
+			this.setHovered(-1);
 			this.canvas.setPointerCapture(e.pointerId);
 			const i = this.options.onNodeDrag ? this.pick(e) : -1;
 			if (i >= 0) {
@@ -219,10 +222,10 @@ export class ExplorerView {
 				this.viewChange.schedule();
 				return;
 			}
-			const i = this.pick(e);
-			const area = i < 0 ? this.pickArea(e) : -1;
+			const i = e.pointerType === 'touch' ? -1 : this.pick(e);
+			const area = i < 0 && e.pointerType !== 'touch' ? this.pickArea(e) : -1;
 			if (i !== this.hovered || area !== this.hoveredArea) {
-				this.hovered = i;
+				this.setHovered(i);
 				if (area !== this.hoveredArea) {
 					this.hoveredArea = area;
 					this.highlight(area >= 0 ? (this.data.areas?.[area]?.members ?? null) : null);
@@ -230,6 +233,15 @@ export class ExplorerView {
 				this.canvas.classList.toggle('sa-explorer-canvas-pointer', i >= 0 || area >= 0);
 				this.draw();
 			}
+		});
+		this.listen(this.canvas, 'pointerleave', () => {
+			this.setHovered(-1);
+			if (this.hoveredArea !== -1) {
+				this.hoveredArea = -1;
+				this.highlight(null);
+			}
+			this.canvas.classList.remove('sa-explorer-canvas-pointer');
+			this.draw();
 		});
 		this.listen(this.canvas, 'pointerup', (e) => {
 			if (this.nodeDrag) {
@@ -296,6 +308,7 @@ export class ExplorerView {
 		const selectedId = this.data.nodes[this.selected]?.id;
 		const pathIds = this.path.map((i) => this.data.nodes[i]?.id);
 		this.stopAnimation();
+		this.setHovered(-1);
 		this.data = data;
 		this.xs = Float32Array.from(data.nodes.map((n) => n.x));
 		this.ys = Float32Array.from(data.nodes.map((n) => n.y));
@@ -487,9 +500,16 @@ export class ExplorerView {
 		const entry = this.isolatedEntry !== null && this.data.legend.type === 'categories' ? this.data.legend.entries[this.isolatedEntry] : undefined;
 		const inEntry = entry ? new Set(entry.members) : null;
 		this.visible = this.data.nodes.map((n, i) => (inEntry === null || inEntry.has(i)) && this.filterWords.every((w) => fold(n.label).includes(w)));
+		if (this.hovered >= 0 && !this.visible[this.hovered]) this.setHovered(-1);
 		this.announce();
 		if (!this.userMovedCamera) this.fit();
 		this.draw();
+	}
+
+	private setHovered(index: number): void {
+		if (index === this.hovered) return;
+		this.hovered = index;
+		this.options.onHover?.(this.data.nodes[index]?.id ?? null);
 	}
 
 	private announce(): void {

@@ -13,6 +13,10 @@ const dir = [process.env.SEMANTIC_ATLAS_MODELS, join(homedir(), 'git/github/s-ce
 	.filter((d): d is string => !!d)
 	.map((d) => join(d, 'granite-r2'))
 	.find((d) => existsSync(join(d, 'model-q8_0.gguf')));
+const e5dir = [process.env.SEMANTIC_ATLAS_MODELS, join(homedir(), 'git/github/s-celles/semantic-atlas-engine/target/models')]
+	.filter((d): d is string => !!d)
+	.map((d) => join(d, 'e5-small'))
+	.find((d) => ['model.safetensors', 'config.json', 'tokenizer.json'].every((f) => existsSync(join(d, f))));
 
 const note = (id: string, title: string, text: string): NoteInput => ({
 	id,
@@ -32,6 +36,48 @@ describe('titleText', () => {
 		expect(titleText({ title: 'Photosynthèse', aliases: ['Photosynthesis'] })).toBe('Photosynthèse (Photosynthesis)');
 		expect(titleText({ title: 'Jazz', aliases: [] })).toBe('Jazz');
 	});
+});
+
+describe.skipIf(!e5dir)('embedding session (E5 safetensors, real model)', () => {
+	it('loads a Hugging Face configuration with explicit pooling and embeds text', async () => {
+		const session = await createEmbeddingSession({
+			embedWasm: readFileSync(createRequire(import.meta.url).resolve('@semanticatlas/engine/embed.wasm')),
+			weights: new Uint8Array(readFileSync(join(e5dir!, 'model.safetensors'))),
+			modelConfigJson: readFileSync(join(e5dir!, 'config.json'), 'utf8'),
+			pooling: 'mean',
+			tokenizerJson: readFileSync(join(e5dir!, 'tokenizer.json'), 'utf8'),
+			prefix: { query: 'query: ', passage: 'passage: ' },
+			chunk: { maxTokens: 256, overlapTokens: 32, minTokens: 4 },
+			titleWeight: 0.2,
+		});
+		expect(session.dims).toBe(384);
+		const q = session.embedQuery('White dwarfs are the compact remnants of low-mass stars.');
+		expect(q.every(Number.isFinite)).toBe(true);
+		expect(Math.hypot(...q)).toBeCloseTo(1, 4);
+		const astronomy = session.embedNote(note('a', 'Stars', 'White dwarfs are the compact remnants of low-mass stars.'));
+		const cooking = session.embedNote(note('b', 'Cooking', 'Butter and flour are used to make pastry.'));
+		const dot = (a: Float32Array, b: Float32Array) => a.reduce((sum, v, i) => sum + v * b[i]!, 0);
+		expect(dot(q, astronomy.vector)).toBeGreaterThan(dot(q, cooking.vector));
+		session.dispose();
+		if (existsSync(join(e5dir!, 'model-q8_0.gguf'))) {
+			const gguf = {
+				embedWasm: readFileSync(createRequire(import.meta.url).resolve('@semanticatlas/engine/embed.wasm')),
+				weights: new Uint8Array(readFileSync(join(e5dir!, 'model-q8_0.gguf'))),
+				tokenizerJson: readFileSync(join(e5dir!, 'tokenizer.json'), 'utf8'),
+				prefix: { query: 'query: ', passage: 'passage: ' },
+				chunk: { maxTokens: 256, overlapTokens: 32, minTokens: 4 },
+				titleWeight: 0.2,
+			};
+			const mean = await createEmbeddingSession({ ...gguf, pooling: 'mean' });
+			const q8 = mean.embedQuery('White dwarfs are the compact remnants of low-mass stars.');
+			mean.dispose();
+			expect(dot(q, q8)).toBeGreaterThan(0.999);
+			const cls = await createEmbeddingSession({ ...gguf, pooling: 'cls' });
+			const clsVector = cls.embedQuery('White dwarfs are the compact remnants of low-mass stars.');
+			cls.dispose();
+			expect(dot(q8, clsVector)).toBeLessThan(0.99);
+		}
+	}, 120_000);
 });
 
 describe.skipIf(!dir)('embedding session (granite-r2, real model)', () => {
