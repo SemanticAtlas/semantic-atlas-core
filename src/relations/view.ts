@@ -34,7 +34,16 @@ export interface RelationsNode {
 	label: string;
 	/** Group (cluster) of the note: drawn in the colour `colourOf(group)`, as in `<sa-map>`. */
 	group?: number;
+	/** Overrides the group colour; null uses the theme colour. */
+	colour?: string | null;
+	/** Relative size in [0, 1], like the explorer. Absent or non-finite uses link degree. */
+	size?: number;
+	/** Human-readable values for the accessible table. */
+	colourLabel?: string;
+	sizeLabel?: string;
 }
+
+export type RelationsNodeStyle = Pick<RelationsNode, 'id' | 'colour' | 'size' | 'colourLabel' | 'sizeLabel'>;
 
 export interface RelationsData {
 	nodes: RelationsNode[];
@@ -43,6 +52,21 @@ export interface RelationsData {
 	groups?: { id: number; name: string }[];
 	/** Undirected overlays; neither changes the explicit links or their layout. */
 	overlays?: { from: string; to: string; kind: GraphOverlay['kind'] }[];
+}
+
+function withNodeStyles(data: RelationsData, styles: readonly RelationsNodeStyle[]): RelationsData {
+	const byId = new Map(styles.map((style) => [style.id, style]));
+	return {
+		...data,
+		nodes: data.nodes.map((node) => {
+			const next = { ...node };
+			delete next.colour;
+			delete next.size;
+			delete next.colourLabel;
+			delete next.sizeLabel;
+			return Object.assign(next, byId.get(node.id));
+		}),
+	};
 }
 
 export interface RelationsLabels {
@@ -63,6 +87,8 @@ export interface RelationsLabels {
 	group: string;
 	semantic: string;
 	suggested: string;
+	colour: string;
+	size: string;
 }
 
 /** Extra information given with `onOpen` / `sa-open` for a note that does not exist yet. */
@@ -89,6 +115,8 @@ export const DEFAULT_LABELS: RelationsLabels = {
 	group: 'Group',
 	semantic: 'Semantic neighbours',
 	suggested: 'Suggested links',
+	colour: 'Colour value',
+	size: 'Size value',
 };
 
 export interface RelationsViewOptions {
@@ -193,6 +221,7 @@ export class RelationsView {
 	private hovered = -1;
 	/** Fill of each drawn note: its group's colour, or null for the theme's. */
 	private colours: (string | null)[] = [];
+	private sizes: (number | null)[] = [];
 	private theme: Theme;
 	private frame: number | null = null;
 	private disposed = false;
@@ -285,6 +314,14 @@ export class RelationsView {
 	setOverlays(overlays: NonNullable<RelationsData['overlays']>): void {
 		this.data = { ...this.data, overlays };
 		this.updateOverlays();
+		this.renderTable();
+		this.draw();
+	}
+
+	/** Replaces node styles without restarting the layout or changing the camera and selection. */
+	setNodeStyles(styles: readonly RelationsNodeStyle[]): void {
+		this.data = withNodeStyles(this.data, styles);
+		this.updateNodeStyles();
 		this.renderTable();
 		this.draw();
 	}
@@ -400,10 +437,7 @@ export class RelationsView {
 		this.items = this.visible.map((g) => ({ id: graph.nodeIds[g] ?? '', label: this.data.nodes[g]?.label ?? '', ghost: false }));
 		this.updateOverlays();
 		this.degrees = this.visible.map((g) => fullAdjacency[g]?.length ?? 0);
-		this.colours = this.visible.map((g) => {
-			const group = this.data.nodes[g]?.group;
-			return group === undefined ? null : colourOf(group);
-		});
+		this.updateNodeStyles();
 		const rows = Array.from(induced.rows);
 		const cols = Array.from(induced.cols);
 		const vals = Array.from(induced.vals);
@@ -420,6 +454,7 @@ export class RelationsView {
 					this.items.push({ id: u.target, label: u.target, ghost: true });
 					this.degrees.push(0);
 					this.colours.push(null);
+					this.sizes.push(null);
 				}
 				this.degrees[g]! += 1;
 				rows.push(from);
@@ -444,6 +479,21 @@ export class RelationsView {
 		this.renderTable();
 		this.renderStatus();
 		this.restartSimulation();
+	}
+
+	private updateNodeStyles(): void {
+		this.colours = this.visible.map((g) => {
+			const node = this.data.nodes[g];
+			if (node?.colour !== undefined) return node.colour;
+			return node?.group === undefined ? null : colourOf(node.group);
+		});
+		this.sizes = this.visible.map((g) => this.data.nodes[g]?.size ?? null);
+		for (const item of this.items.slice(this.visible.length)) {
+			if (item.ghost) {
+				this.colours.push(null);
+				this.sizes.push(null);
+			}
+		}
 	}
 
 	private updateOverlays(): void {
@@ -543,6 +593,14 @@ export class RelationsView {
 		this.tbody.replaceChildren();
 		if (this.hasGroups()) this.headRow.append(this.groupHeader);
 		else this.groupHeader.remove();
+		const styleFields = (['colour', 'size'] as const).filter((field) => this.data.nodes.some((node) => node[`${field}Label`] !== undefined));
+		for (const old of this.headRow.querySelectorAll('.sa-relations-style-header')) old.remove();
+		for (const field of styleFields) {
+			const th = this.el('th', 'sa-relations-style-header');
+			th.scope = 'col';
+			th.textContent = this.labels[field];
+			this.headRow.append(th);
+		}
 		const overlayKinds = (['semantic', 'suggested'] as const).filter((kind) => this.overlays.some((edge) => edge.kind === kind));
 		for (const old of this.headRow.querySelectorAll('.sa-relations-overlay-header')) old.remove();
 		for (const kind of overlayKinds) {
@@ -577,6 +635,12 @@ export class RelationsView {
 			if (this.hasGroups()) {
 				const td = this.el('td');
 				td.textContent = this.groupName(node);
+				row.append(td);
+			}
+			for (const field of styleFields) {
+				const td = this.el('td');
+				const g = node.ghost ? undefined : this.graph?.indexOf(node.id);
+				td.textContent = g === undefined ? '' : (this.data.nodes[g]?.[`${field}Label`] ?? '');
 				row.append(td);
 			}
 			for (const kind of overlayKinds) {
@@ -765,6 +829,7 @@ export class RelationsView {
 			focus: focusGlobal === undefined ? -1 : this.visible.indexOf(focusGlobal),
 			highlighted,
 			colours: this.colours,
+			sizes: this.sizes,
 			theme: this.theme,
 			pixelRatio: this.doc.defaultView?.devicePixelRatio ?? 1,
 		});
@@ -957,6 +1022,8 @@ export interface RelationsElement extends HTMLElement {
 	showUnresolved: boolean;
 	/** Replaces overlays without restarting the layout. */
 	setOverlays(overlays: NonNullable<RelationsData['overlays']>): void;
+	/** Replaces node styles without restarting the layout. */
+	setNodeStyles(styles: readonly RelationsNodeStyle[]): void;
 	refreshTheme(): void;
 	/** State of the view now (null before it is first rendered). */
 	getViewState(): ViewState | null;
@@ -1031,6 +1098,11 @@ export function defineRelationsElement(
 		setOverlays(overlays: NonNullable<RelationsData['overlays']>): void {
 			this.dataValue = { ...this.dataValue, overlays };
 			this.view?.setOverlays(overlays);
+		}
+
+		setNodeStyles(styles: readonly RelationsNodeStyle[]): void {
+			this.dataValue = withNodeStyles(this.dataValue, styles);
+			this.view?.setNodeStyles(styles);
 		}
 
 		getViewState(): ViewState | null {

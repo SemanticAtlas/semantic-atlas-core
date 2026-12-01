@@ -58,6 +58,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
+### Added
+
+- Relations view: per-note colours and relative sizes, accessible colour and size values, and `setNodeStyles` to change them without restarting the layout.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added
@@ -901,6 +907,14 @@ A demo is in `docs/demo/` (`node scripts/build-demo.mjs`, then serve `demo-dist/
 ## Groups and view state
 
 `data.nodes[i].group` (and `data.groups`, `{ id, name }[]`) colours the notes like `<sa-map>` and adds a **Group** column to the table. `getViewState`, `setViewState`, `centerOn` and `sa-viewchange` are described in [VIEW-STATE.md](VIEW-STATE.md); `centerOn` keeps the focus and depth and returns `false` for a note outside them.
+
+## Custom node styles
+
+Each node may also have `colour` (a CSS colour; `null` uses the theme) and `size` (a relative value from 0 to 1, clamped and mapped like the explorer). An explicit colour takes precedence over the group colour; without one, the group and then theme are used. An absent or non-finite size uses the existing degree-based radius. Ghosts keep their default appearance. Arrowheads and labels account for the drawn size.
+
+Provide `colourLabel` and `sizeLabel` with human-readable values, including an explicit label for missing data, so they are available in the table; their headers use `labels.colour` and `labels.size`. The host can use `categoricalColours`, `numericColours` and `sizes` to build the same encodings as the explorer.
+
+`setNodeStyles([{ id, colour, size, colourLabel, sizeLabel }])` replaces the styles for all notes without restarting the simulation or changing the camera or selection. Omitted notes return to their group colour and degree-based size; unknown IDs are ignored. It is also available on `<sa-relations>`, including before mounting. `setData` replaces the data and its styles as usual.
 
 ## Semantic and suggested overlays
 

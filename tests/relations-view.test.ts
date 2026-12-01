@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Atlas } from '../src/index';
-import { RelationsView, defineRelationsElement, type RelationsData } from '../src/relations/view';
+import { RelationsView, defineRelationsElement, type RelationsData, type RelationsNodeStyle } from '../src/relations/view';
 import { colourOf } from '../src/map/view';
 import { drawGraph } from '../src/render/canvas2d';
 import { DEFAULT_THEME } from '../src/render/theme';
@@ -57,6 +57,25 @@ describe('RelationsView', () => {
 		expect(ctx.stroke).toHaveBeenCalledTimes(2);
 	});
 
+	it('uses relative sizes for nodes, arrow endpoints and labels, falling back to degree', () => {
+		host = document.createElement('div');
+		const ctx = {
+			save: vi.fn(), restore: vi.fn(), setTransform: vi.fn(), clearRect: vi.fn(), setLineDash: vi.fn(),
+			beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), stroke: vi.fn(), arc: vi.fn<CanvasRenderingContext2D['arc']>(), fill: vi.fn(),
+			measureText: vi.fn(() => ({ width: 10 })), strokeText: vi.fn(), fillText: vi.fn(),
+		};
+		drawGraph(ctx as unknown as CanvasRenderingContext2D, {
+			cam: { x: 0, y: 0, scale: 2, width: 200, height: 100 },
+			xs: Float32Array.of(0, 20, -20), ys: Float32Array.of(0, 0, 0), labels: ['A', 'B', 'C'], degrees: [0, 0, 4],
+			rows: Uint32Array.of(0), cols: Uint32Array.of(1), kinds: ['link'],
+			sizes: [-2, 4, Number.NaN], ghosts: new Set(), selected: -1, hovered: -1, focus: -1, highlighted: new Set(),
+			theme: DEFAULT_THEME, pixelRatio: 1,
+		});
+		expect(ctx.arc.mock.calls.map((call) => call[2])).toEqual([2.5, 7.5, 7]);
+		expect(ctx.lineTo).toHaveBeenCalledWith(131.5, 50);
+		expect(ctx.fillText).toHaveBeenCalledWith('B', 154.5, 50);
+	});
+
 	it('lists every visible note with its outgoing and incoming links', () => {
 		const view = mount();
 		view.setData(data);
@@ -107,6 +126,42 @@ describe('RelationsView', () => {
 		view.setFocus(null);
 		view.setData(data);
 		expect([...host.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual(['Note', 'Links to', 'Linked from']);
+		view.dispose();
+	});
+
+	it('updates colours, sizes and accessible values without restarting the layout', () => {
+		const view = mount({ showUnresolved: true });
+		view.setData({
+			...data,
+			nodes: data.nodes.map((node, i) => ({ ...node, group: i % 2 })),
+			groups: [{ id: 0, name: 'Music' }, { id: 1, name: 'Bread' }],
+			overlays: [{ from: 'a.md', to: 'b.md', kind: 'semantic' }],
+		});
+		view.centerOn('a.md', { animate: false });
+		const before = view.positions();
+		const state = view.getViewState();
+		view.setNodeStyles([
+			{ id: 'a.md', colour: '#123456', size: 1, colourLabel: 'Archive', sizeLabel: '0.95' },
+			{ id: 'b.md', colour: null, size: 0, colourLabel: 'No value', sizeLabel: '0' },
+			{ id: 'not-present', colour: '#ffffff', size: 0.5 },
+		]);
+		expect(view.positions()).toEqual(before);
+		expect(view.getViewState()).toEqual(state);
+		const internal = view as unknown as { colours: (string | null)[]; sizes: (number | null)[] };
+		expect(internal.colours).toEqual(['#123456', null, colourOf(0), colourOf(1), null]);
+		expect(internal.sizes).toEqual([1, 0, null, null, null]);
+		expect([...host.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual([
+			'Note', 'Links to', 'Linked from', 'Group', 'Colour value', 'Size value', 'Semantic neighbours',
+		]);
+		expect(host.querySelector('tbody tr')?.textContent).toContain('Archive0.95');
+		view.setFocus('b.md', 1);
+		expect(internal.colours).toEqual(['#123456', null, null]);
+		expect(internal.sizes).toEqual([1, 0, null]);
+		view.setNodeStyles([]);
+		expect(internal.colours).toEqual([colourOf(0), colourOf(1), null]);
+		expect([...host.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual([
+			'Note', 'Links to', 'Linked from', 'Group', 'Semantic neighbours',
+		]);
 		view.dispose();
 	});
 
@@ -433,6 +488,25 @@ describe('<sa-relations>', () => {
 		expect(el.shadowRoot?.querySelector('thead')?.textContent).toContain('Semantic neighbours');
 		el.setOverlays([]);
 		expect(el.shadowRoot?.querySelector('thead')?.textContent).not.toContain('Semantic neighbours');
+	});
+
+	it('accepts node styles before mounting and replaces them afterwards', () => {
+		host = document.createElement('div');
+		document.body.append(host);
+		const el = document.createElement('sa-relations') as HTMLElement & {
+			atlas: Atlas;
+			data: RelationsData;
+			reducedMotion: boolean;
+			setNodeStyles(styles: readonly RelationsNodeStyle[]): void;
+		};
+		el.reducedMotion = true;
+		el.atlas = atlas;
+		el.data = data;
+		el.setNodeStyles([{ id: 'a.md', colour: '#123456', size: 1, colourLabel: 'Archive' }]);
+		host.append(el);
+		expect(el.shadowRoot?.querySelector('tbody tr')?.textContent).toContain('Archive');
+		el.setNodeStyles([]);
+		expect(el.shadowRoot?.querySelector('thead')?.textContent).not.toContain('Colour value');
 	});
 
 	it('gives and restores its state, centres on a note and emits sa-viewchange', () => {
