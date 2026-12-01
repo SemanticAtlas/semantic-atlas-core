@@ -80,6 +80,7 @@ export declare class SpaceView {
     private orbit;
     private fitted;
     private gl;
+    private ground;
     private environment;
     private display;
     private theme;
@@ -126,7 +127,6 @@ export declare class SpaceView {
     private lineArrays;
     /** Sends everything to the GPU (after setData or a restored context). */
     private upload;
-    private uploadGrid;
     private uploadEnvironment;
     private uploadPositions;
     private requestDraw;
@@ -134,6 +134,7 @@ export declare class SpaceView {
     private draw;
     /** Cluster names (facing the camera, fading with distance) and the focused labels. */
     private drawOverlay;
+    private occlusionTest;
     private rotate;
     private zoom;
     /** Moves the target in the screen plane (pixels). */
