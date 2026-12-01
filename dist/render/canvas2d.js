@@ -45,6 +45,22 @@ export function drawGraph(ctx, s) {
         }
     }
     ctx.setLineDash([]);
+    for (const { a: i, b: j, kind } of s.overlays ?? []) {
+        if (i === j || i < 0 || j < 0 || i >= s.xs.length || j >= s.xs.length)
+            continue;
+        const a = worldToScreen(cam, s.xs[i], s.ys[i]);
+        const b = worldToScreen(cam, s.xs[j], s.ys[j]);
+        const strong = dimmed && touchesSelection(i, j);
+        ctx.globalAlpha = dimmed && !strong ? 0.2 : 0.65;
+        ctx.strokeStyle = strong ? theme.accent : theme.edge;
+        ctx.lineWidth = strong ? 2 : 1;
+        ctx.setLineDash(kind === 'semantic' ? [2, 6] : [8, 4, 2, 4, 2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+    }
+    ctx.setLineDash([]);
     // Nodes: the selection and the focus get a ring, so colour is never the only cue.
     for (let i = 0; i < s.xs.length; i++) {
         const p = worldToScreen(cam, s.xs[i], s.ys[i]);

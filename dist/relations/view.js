@@ -16,6 +16,8 @@ export const DEFAULT_LABELS = {
     selected: (label) => `Selected: ${label}`,
     unresolvedNote: '(not created)',
     group: 'Group',
+    semantic: 'Semantic neighbours',
+    suggested: 'Suggested links',
 };
 /** Stylesheet for the view; class names are prefixed with `sa-`. */
 export const RELATIONS_CSS = `
@@ -77,6 +79,7 @@ export class RelationsView {
     /** Room kept to the right of the layout for labels, measured once per data change. */
     labelSpace = 0;
     triplets = { n: 0, rows: new Uint32Array(0), cols: new Uint32Array(0), vals: new Float32Array(0), kinds: [] };
+    overlays = [];
     localAdjacency = [];
     degrees = [];
     sim = null;
@@ -173,6 +176,13 @@ export class RelationsView {
         this.data = data;
         this.graph = this.atlas.buildLinkGraph(data.nodes.map((n) => n.id), data.edges);
         this.rebuild();
+    }
+    /** Changes overlays without restarting the layout or changing the camera and selection. */
+    setOverlays(overlays) {
+        this.data = { ...this.data, overlays };
+        this.updateOverlays();
+        this.renderTable();
+        this.draw();
     }
     /** Shows only the notes within `depth` links of `id`; `null` shows everything. */
     setFocus(id, depth = this.depth) {
@@ -275,6 +285,7 @@ export class RelationsView {
         const fullAdjacency = adjacency(graph, this.options.layers);
         const position = new Map(this.visible.map((g, i) => [g, i]));
         this.items = this.visible.map((g) => ({ id: graph.nodeIds[g] ?? '', label: this.data.nodes[g]?.label ?? '', ghost: false }));
+        this.updateOverlays();
         this.degrees = this.visible.map((g) => fullAdjacency[g]?.length ?? 0);
         this.colours = this.visible.map((g) => {
             const group = this.data.nodes[g]?.group;
@@ -324,6 +335,27 @@ export class RelationsView {
         this.renderTable();
         this.renderStatus();
         this.restartSimulation();
+    }
+    updateOverlays() {
+        const graph = this.graph;
+        this.overlays = [];
+        if (!graph)
+            return;
+        const position = new Map(this.visible.map((g, i) => [g, i]));
+        const seen = new Set();
+        for (const edge of this.data.overlays ?? []) {
+            const from = graph.indexOf(edge.from);
+            const to = graph.indexOf(edge.to);
+            const a = from === undefined ? undefined : position.get(from);
+            const b = to === undefined ? undefined : position.get(to);
+            if (a === undefined || b === undefined || a === b)
+                continue;
+            const key = `${Math.min(a, b)},${Math.max(a, b)},${edge.kind}`;
+            if (seen.has(key))
+                continue;
+            seen.add(key);
+            this.overlays.push({ a, b, kind: edge.kind });
+        }
     }
     restartSimulation() {
         this.stopLoop();
@@ -405,6 +437,20 @@ export class RelationsView {
             this.headRow.append(this.groupHeader);
         else
             this.groupHeader.remove();
+        const overlayKinds = ['semantic', 'suggested'].filter((kind) => this.overlays.some((edge) => edge.kind === kind));
+        for (const old of this.headRow.querySelectorAll('.sa-relations-overlay-header'))
+            old.remove();
+        for (const kind of overlayKinds) {
+            const th = this.el('th', 'sa-relations-overlay-header');
+            th.scope = 'col';
+            th.textContent = this.labels[kind];
+            this.headRow.append(th);
+        }
+        const overlayNeighbours = new Map(overlayKinds.map((kind) => [kind, Array.from({ length: items.length }, () => new Set())]));
+        for (const { a, b, kind } of this.overlays) {
+            overlayNeighbours.get(kind)?.[a]?.add(b);
+            overlayNeighbours.get(kind)?.[b]?.add(a);
+        }
         items.forEach((node, i) => {
             const row = this.el('tr');
             const th = this.el('th');
@@ -428,6 +474,16 @@ export class RelationsView {
             if (this.hasGroups()) {
                 const td = this.el('td');
                 td.textContent = this.groupName(node);
+                row.append(td);
+            }
+            for (const kind of overlayKinds) {
+                const td = this.el('td');
+                const neighbours = [...(overlayNeighbours.get(kind)?.[i] ?? [])].sort((a, b) => a - b);
+                neighbours.forEach((j, k) => {
+                    if (k > 0)
+                        td.append(this.doc.createTextNode(', '));
+                    td.append(this.openButton(items[j]));
+                });
                 row.append(td);
             }
             this.tbody.append(row);
@@ -596,6 +652,7 @@ export class RelationsView {
             rows: this.triplets.rows,
             cols: this.triplets.cols,
             kinds: this.triplets.kinds,
+            overlays: this.overlays,
             ghosts: new Set(this.items.flatMap((item, i) => (item.ghost ? [i] : []))),
             selected: this.selected,
             hovered: this.hovered,
@@ -821,6 +878,10 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
         }
         refreshTheme() {
             this.view?.refreshTheme();
+        }
+        setOverlays(overlays) {
+            this.dataValue = { ...this.dataValue, overlays };
+            this.view?.setOverlays(overlays);
         }
         getViewState() {
             return this.view?.getViewState() ?? null;

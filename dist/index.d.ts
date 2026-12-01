@@ -24,7 +24,7 @@ export * from './render/camera.js';
 export * from './render/view-state.js';
 export * from './render/hit.js';
 export * from './render/theme.js';
-export { drawGraph, nodeRadius, type GraphScene } from './render/canvas2d.js';
+export { drawGraph, nodeRadius, type GraphOverlay, type GraphScene } from './render/canvas2d.js';
 export * from './links/suggest.js';
 export * from './explorer/encode.js';
 export * from './explorer/drift.js';

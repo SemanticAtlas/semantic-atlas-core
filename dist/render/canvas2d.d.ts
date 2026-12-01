@@ -6,6 +6,11 @@
 import type { LinkLayer } from '../model/graph.js';
 import { type Camera } from './camera.js';
 import type { Theme } from './theme.js';
+export interface GraphOverlay {
+    a: number;
+    b: number;
+    kind: 'semantic' | 'suggested';
+}
 export interface GraphScene {
     cam: Camera;
     xs: Float32Array;
@@ -15,6 +20,8 @@ export interface GraphScene {
     rows: Uint32Array;
     cols: Uint32Array;
     kinds: readonly (LinkLayer | 'unresolved')[];
+    /** Undirected overlays, independent of the explicit links and their layout. */
+    overlays?: readonly GraphOverlay[];
     /** Notes that do not exist yet (ghosts): drawn hollow and faded. */
     ghosts: ReadonlySet<number>;
     /** Selected node, or -1. */

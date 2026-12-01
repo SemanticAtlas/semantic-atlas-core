@@ -71,13 +71,16 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 
 - Canvas 2D only (WebGL, for several thousand notes, comes later), and the simulation runs on the main thread. That is fine for a few hundred notes: 2,000 nodes take about 3 ms per tick in the engine, plus the drawing.
 - No long-press pinning on touch screens yet.
-- Notes are not coloured by cluster yet; clustering is not implemented.
 
 A demo is in `docs/demo/` (`node scripts/build-demo.mjs`, then serve `demo-dist/`).
 
 ## Groups and view state
 
 `data.nodes[i].group` (and `data.groups`, `{ id, name }[]`) colours the notes like `<sa-map>` and adds a **Group** column to the table. `getViewState`, `setViewState`, `centerOn` and `sa-viewchange` are described in [VIEW-STATE.md](VIEW-STATE.md); `centerOn` keeps the focus and depth and returns `false` for a note outside them.
+
+## Semantic and suggested overlays
+
+The host may supply `data.overlays` as `{ from, to, kind: 'semantic' | 'suggested' }[]`. Each pair is undirected and drawn with a distinct line pattern without an arrow. Visible pairs also appear in separate, labelled table columns, with buttons to open the other note. Reversed duplicates, self-pairs, unknown notes and pairs outside the current local graph are omitted. The host chooses which overlays to provide. `setOverlays(overlays)` changes them without restarting the layout or changing the camera and selection. They do not change the explicit links, status counts, local neighbourhood or force layout. Suggestion actions remain the host's responsibility.
 
 ## Disconnected groups
 

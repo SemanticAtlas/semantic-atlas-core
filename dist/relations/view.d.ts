@@ -9,6 +9,7 @@
 import type { Atlas, ForceParams } from '../atlas.js';
 import type { EdgeInput } from '../model/contract.js';
 import type { LinkLayer } from '../model/graph.js';
+import { type GraphOverlay } from '../render/canvas2d.js';
 import { type Theme } from '../render/theme.js';
 import { type CenterOptions, type RestoreOptions, type ViewState } from '../render/view-state.js';
 export interface RelationsNode {
@@ -24,6 +25,12 @@ export interface RelationsData {
     groups?: {
         id: number;
         name: string;
+    }[];
+    /** Undirected overlays; neither changes the explicit links or their layout. */
+    overlays?: {
+        from: string;
+        to: string;
+        kind: GraphOverlay['kind'];
     }[];
 }
 export interface RelationsLabels {
@@ -42,6 +49,8 @@ export interface RelationsLabels {
     unresolvedNote: string;
     /** Header of the group column (shown when the notes have groups). */
     group: string;
+    semantic: string;
+    suggested: string;
 }
 /** Extra information given with `onOpen` / `sa-open` for a note that does not exist yet. */
 export interface OpenInfo {
@@ -93,6 +102,7 @@ export declare class RelationsView {
     /** Room kept to the right of the layout for labels, measured once per data change. */
     private labelSpace;
     private triplets;
+    private overlays;
     private localAdjacency;
     private degrees;
     private sim;
@@ -121,6 +131,8 @@ export declare class RelationsView {
     constructor(container: HTMLElement, atlas: Atlas, options?: Partial<RelationsViewOptions>);
     /** Replaces the notes and links shown. */
     setData(data: RelationsData): void;
+    /** Changes overlays without restarting the layout or changing the camera and selection. */
+    setOverlays(overlays: NonNullable<RelationsData['overlays']>): void;
     /** Shows only the notes within `depth` links of `id`; `null` shows everything. */
     setFocus(id: string | null, depth?: number): void;
     /** Re-reads the colours (call it when the theme changes). */
@@ -152,6 +164,7 @@ export declare class RelationsView {
     groupColour(group: number): string;
     dispose(): void;
     private rebuild;
+    private updateOverlays;
     private restartSimulation;
     /**
      * Reads the simulation's positions and packs the components. While it moves, the offsets
@@ -204,6 +217,8 @@ export interface RelationsElement extends HTMLElement {
     reducedMotion: boolean | undefined;
     /** Draws notes that do not exist yet as ghosts; read when the element is first rendered. */
     showUnresolved: boolean;
+    /** Replaces overlays without restarting the layout. */
+    setOverlays(overlays: NonNullable<RelationsData['overlays']>): void;
     refreshTheme(): void;
     /** State of the view now (null before it is first rendered). */
     getViewState(): ViewState | null;
