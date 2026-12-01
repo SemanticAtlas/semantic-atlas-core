@@ -7,6 +7,12 @@ import type { LinkLayer } from '../model/graph.js';
 import { worldToScreen, type Camera } from './camera.js';
 import type { Theme } from './theme.js';
 
+export interface GraphOverlay {
+	a: number;
+	b: number;
+	kind: 'semantic' | 'suggested';
+}
+
 export interface GraphScene {
 	cam: Camera;
 	xs: Float32Array;
@@ -16,6 +22,8 @@ export interface GraphScene {
 	rows: Uint32Array;
 	cols: Uint32Array;
 	kinds: readonly (LinkLayer | 'unresolved')[];
+	/** Undirected overlays, independent of the explicit links and their layout. */
+	overlays?: readonly GraphOverlay[];
 	/** Notes that do not exist yet (ghosts): drawn hollow and faded. */
 	ghosts: ReadonlySet<number>;
 	/** Selected node, or -1. */
@@ -76,6 +84,22 @@ export function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void {
 			ctx.closePath();
 			ctx.fill();
 		}
+	}
+	ctx.setLineDash([]);
+
+	for (const { a: i, b: j, kind } of s.overlays ?? []) {
+		if (i === j || i < 0 || j < 0 || i >= s.xs.length || j >= s.xs.length) continue;
+		const a = worldToScreen(cam, s.xs[i]!, s.ys[i]!);
+		const b = worldToScreen(cam, s.xs[j]!, s.ys[j]!);
+		const strong = dimmed && touchesSelection(i, j);
+		ctx.globalAlpha = dimmed && !strong ? 0.2 : 0.65;
+		ctx.strokeStyle = strong ? theme.accent : theme.edge;
+		ctx.lineWidth = strong ? 2 : 1;
+		ctx.setLineDash(kind === 'semantic' ? [2, 6] : [8, 4, 2, 4, 2, 4]);
+		ctx.beginPath();
+		ctx.moveTo(a.x, a.y);
+		ctx.lineTo(b.x, b.y);
+		ctx.stroke();
 	}
 	ctx.setLineDash([]);
 

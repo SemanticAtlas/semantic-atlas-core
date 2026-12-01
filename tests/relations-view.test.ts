@@ -3,6 +3,8 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Atlas } from '../src/index';
 import { RelationsView, defineRelationsElement, type RelationsData } from '../src/relations/view';
 import { colourOf } from '../src/map/view';
+import { drawGraph } from '../src/render/canvas2d';
+import { DEFAULT_THEME } from '../src/render/theme';
 import { ViewStateError, type Camera2DState, type ViewState } from '../src/render/view-state';
 import { loadAtlas } from './helpers';
 
@@ -35,6 +37,26 @@ const mount = (options: Partial<ConstructorParameters<typeof RelationsView>[2]> 
 };
 
 describe('RelationsView', () => {
+	it('draws semantic and suggested overlays with distinct undirected line styles', () => {
+		host = document.createElement('div');
+		const ctx = {
+			save: vi.fn(), restore: vi.fn(), setTransform: vi.fn(), clearRect: vi.fn(), setLineDash: vi.fn(),
+			beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), arc: vi.fn(), fill: vi.fn(),
+			measureText: vi.fn(() => ({ width: 10 })), strokeText: vi.fn(), fillText: vi.fn(),
+		};
+		drawGraph(ctx as unknown as CanvasRenderingContext2D, {
+			cam: { x: 0, y: 0, scale: 1, width: 100, height: 100 },
+			xs: Float32Array.of(0, 10), ys: Float32Array.of(0, 10), labels: ['', ''], degrees: [0, 0],
+			rows: new Uint32Array(0), cols: new Uint32Array(0), kinds: [],
+			overlays: [{ a: 0, b: 1, kind: 'semantic' }, { a: 0, b: 1, kind: 'suggested' }],
+			ghosts: new Set(), selected: -1, hovered: -1, focus: -1, highlighted: new Set(),
+			theme: DEFAULT_THEME, pixelRatio: 1,
+		});
+		expect(ctx.setLineDash).toHaveBeenCalledWith([2, 6]);
+		expect(ctx.setLineDash).toHaveBeenCalledWith([8, 4, 2, 4, 2, 4]);
+		expect(ctx.stroke).toHaveBeenCalledTimes(2);
+	});
+
 	it('lists every visible note with its outgoing and incoming links', () => {
 		const view = mount();
 		view.setData(data);
@@ -53,6 +75,38 @@ describe('RelationsView', () => {
 		expect([...host.querySelectorAll('tbody th')].map((t) => t.textContent)).toEqual(['Alpha', 'Beta']);
 		view.setFocus(null);
 		expect(host.querySelectorAll('tbody tr').length).toBe(4);
+		view.dispose();
+	});
+
+	it('shows distinct undirected overlays without changing links, layout, or local neighbourhoods', () => {
+		const view = mount();
+		view.setData(data);
+		view.centerOn('a.md', { animate: false });
+		const before = view.positions();
+		const state = view.getViewState();
+		const summary = host.querySelector('[role="status"]')?.textContent;
+		view.setOverlays([
+			{ from: 'a.md', to: 'd.md', kind: 'semantic' },
+			{ from: 'd.md', to: 'a.md', kind: 'semantic' },
+			{ from: 'a.md', to: 'd.md', kind: 'suggested' },
+			{ from: 'a.md', to: 'missing', kind: 'semantic' },
+			{ from: 'a.md', to: 'a.md', kind: 'semantic' },
+		]);
+		expect(view.positions()).toEqual(before);
+		expect(view.getViewState()).toEqual(state);
+		expect(host.querySelector('[role="status"]')?.textContent).toBe(summary);
+		expect([...host.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual([
+			'Note', 'Links to', 'Linked from', 'Semantic neighbours', 'Suggested links',
+		]);
+		const rows = host.querySelectorAll('tbody tr');
+		expect([...rows[0]!.querySelectorAll('td')].map((td) => td.textContent)).toEqual(['Beta', 'Gamma', 'Delta', 'Delta']);
+		expect([...rows[3]!.querySelectorAll('td')].map((td) => td.textContent)).toEqual(['', '', 'Alpha', 'Alpha']);
+		view.setFocus('b.md', 1);
+		expect([...host.querySelectorAll('tbody th')].map((th) => th.textContent)).toEqual(['Alpha', 'Beta']);
+		expect([...host.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual(['Note', 'Links to', 'Linked from']);
+		view.setFocus(null);
+		view.setData(data);
+		expect([...host.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual(['Note', 'Links to', 'Linked from']);
 		view.dispose();
 	});
 
@@ -360,6 +414,25 @@ describe('<sa-relations>', () => {
 		const rows = [...(el.shadowRoot?.querySelectorAll('tbody tr') ?? [])];
 		rows.find((r) => r.querySelector('th')?.textContent.startsWith('missing'))?.querySelector<HTMLButtonElement>('th button')?.click();
 		expect(opened).toHaveBeenCalledWith({ id: 'missing', unresolved: true });
+	});
+
+	it('accepts overlays before mounting and updates them without remounting', () => {
+		host = document.createElement('div');
+		document.body.append(host);
+		const el = document.createElement('sa-relations') as HTMLElement & {
+			atlas: Atlas;
+			data: RelationsData;
+			reducedMotion: boolean;
+			setOverlays(overlays: NonNullable<RelationsData['overlays']>): void;
+		};
+		el.reducedMotion = true;
+		el.atlas = atlas;
+		el.data = data;
+		el.setOverlays([{ from: 'a.md', to: 'd.md', kind: 'semantic' }]);
+		host.append(el);
+		expect(el.shadowRoot?.querySelector('thead')?.textContent).toContain('Semantic neighbours');
+		el.setOverlays([]);
+		expect(el.shadowRoot?.querySelector('thead')?.textContent).not.toContain('Semantic neighbours');
 	});
 
 	it('gives and restores its state, centres on a note and emits sa-viewchange', () => {

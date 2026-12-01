@@ -9,7 +9,7 @@
 import type { Atlas, ForceParams, Simulation } from '../atlas.js';
 import type { EdgeInput } from '../model/contract.js';
 import type { LinkGraph, LinkLayer } from '../model/graph.js';
-import { drawGraph } from '../render/canvas2d.js';
+import { drawGraph, type GraphOverlay } from '../render/canvas2d.js';
 import { clampScale, fitCamera, screenToWorld, zoomAt, type Camera } from '../render/camera.js';
 import { components, packComponents, type Components } from '../render/pack.js';
 import { pickNode } from '../render/hit.js';
@@ -41,6 +41,8 @@ export interface RelationsData {
 	edges: EdgeInput[];
 	/** Names of the groups, shown in the table and when hovering a note. */
 	groups?: { id: number; name: string }[];
+	/** Undirected overlays; neither changes the explicit links or their layout. */
+	overlays?: { from: string; to: string; kind: GraphOverlay['kind'] }[];
 }
 
 export interface RelationsLabels {
@@ -59,6 +61,8 @@ export interface RelationsLabels {
 	unresolvedNote: string;
 	/** Header of the group column (shown when the notes have groups). */
 	group: string;
+	semantic: string;
+	suggested: string;
 }
 
 /** Extra information given with `onOpen` / `sa-open` for a note that does not exist yet. */
@@ -83,6 +87,8 @@ export const DEFAULT_LABELS: RelationsLabels = {
 	selected: (label) => `Selected: ${label}`,
 	unresolvedNote: '(not created)',
 	group: 'Group',
+	semantic: 'Semantic neighbours',
+	suggested: 'Suggested links',
 };
 
 export interface RelationsViewOptions {
@@ -167,6 +173,7 @@ export class RelationsView {
 	/** Room kept to the right of the layout for labels, measured once per data change. */
 	private labelSpace = 0;
 	private triplets: Triplets = { n: 0, rows: new Uint32Array(0), cols: new Uint32Array(0), vals: new Float32Array(0), kinds: [] };
+	private overlays: GraphOverlay[] = [];
 	private localAdjacency: number[][] = [];
 	private degrees: number[] = [];
 	private sim: Simulation | null = null;
@@ -272,6 +279,14 @@ export class RelationsView {
 			data.edges,
 		);
 		this.rebuild();
+	}
+
+	/** Changes overlays without restarting the layout or changing the camera and selection. */
+	setOverlays(overlays: NonNullable<RelationsData['overlays']>): void {
+		this.data = { ...this.data, overlays };
+		this.updateOverlays();
+		this.renderTable();
+		this.draw();
 	}
 
 	/** Shows only the notes within `depth` links of `id`; `null` shows everything. */
@@ -383,6 +398,7 @@ export class RelationsView {
 		const fullAdjacency = adjacency(graph, this.options.layers);
 		const position = new Map(this.visible.map((g, i) => [g, i]));
 		this.items = this.visible.map((g) => ({ id: graph.nodeIds[g] ?? '', label: this.data.nodes[g]?.label ?? '', ghost: false }));
+		this.updateOverlays();
 		this.degrees = this.visible.map((g) => fullAdjacency[g]?.length ?? 0);
 		this.colours = this.visible.map((g) => {
 			const group = this.data.nodes[g]?.group;
@@ -428,6 +444,25 @@ export class RelationsView {
 		this.renderTable();
 		this.renderStatus();
 		this.restartSimulation();
+	}
+
+	private updateOverlays(): void {
+		const graph = this.graph;
+		this.overlays = [];
+		if (!graph) return;
+		const position = new Map(this.visible.map((g, i) => [g, i]));
+		const seen = new Set<string>();
+		for (const edge of this.data.overlays ?? []) {
+			const from = graph.indexOf(edge.from);
+			const to = graph.indexOf(edge.to);
+			const a = from === undefined ? undefined : position.get(from);
+			const b = to === undefined ? undefined : position.get(to);
+			if (a === undefined || b === undefined || a === b) continue;
+			const key = `${Math.min(a, b)},${Math.max(a, b)},${edge.kind}`;
+			if (seen.has(key)) continue;
+			seen.add(key);
+			this.overlays.push({ a, b, kind: edge.kind });
+		}
 	}
 
 	private restartSimulation(): void {
@@ -508,6 +543,19 @@ export class RelationsView {
 		this.tbody.replaceChildren();
 		if (this.hasGroups()) this.headRow.append(this.groupHeader);
 		else this.groupHeader.remove();
+		const overlayKinds = (['semantic', 'suggested'] as const).filter((kind) => this.overlays.some((edge) => edge.kind === kind));
+		for (const old of this.headRow.querySelectorAll('.sa-relations-overlay-header')) old.remove();
+		for (const kind of overlayKinds) {
+			const th = this.el('th', 'sa-relations-overlay-header');
+			th.scope = 'col';
+			th.textContent = this.labels[kind];
+			this.headRow.append(th);
+		}
+		const overlayNeighbours = new Map(overlayKinds.map((kind) => [kind, Array.from({ length: items.length }, () => new Set<number>())]));
+		for (const { a, b, kind } of this.overlays) {
+			overlayNeighbours.get(kind)?.[a]?.add(b);
+			overlayNeighbours.get(kind)?.[b]?.add(a);
+		}
 		items.forEach((node, i) => {
 			const row = this.el('tr');
 			const th = this.el('th');
@@ -529,6 +577,15 @@ export class RelationsView {
 			if (this.hasGroups()) {
 				const td = this.el('td');
 				td.textContent = this.groupName(node);
+				row.append(td);
+			}
+			for (const kind of overlayKinds) {
+				const td = this.el('td');
+				const neighbours = [...(overlayNeighbours.get(kind)?.[i] ?? [])].sort((a, b) => a - b);
+				neighbours.forEach((j, k) => {
+					if (k > 0) td.append(this.doc.createTextNode(', '));
+					td.append(this.openButton(items[j]!));
+				});
 				row.append(td);
 			}
 			this.tbody.append(row);
@@ -701,6 +758,7 @@ export class RelationsView {
 			rows: this.triplets.rows,
 			cols: this.triplets.cols,
 			kinds: this.triplets.kinds,
+			overlays: this.overlays,
 			ghosts: new Set(this.items.flatMap((item, i) => (item.ghost ? [i] : []))),
 			selected: this.selected,
 			hovered: this.hovered,
@@ -897,6 +955,8 @@ export interface RelationsElement extends HTMLElement {
 	reducedMotion: boolean | undefined;
 	/** Draws notes that do not exist yet as ghosts; read when the element is first rendered. */
 	showUnresolved: boolean;
+	/** Replaces overlays without restarting the layout. */
+	setOverlays(overlays: NonNullable<RelationsData['overlays']>): void;
 	refreshTheme(): void;
 	/** State of the view now (null before it is first rendered). */
 	getViewState(): ViewState | null;
@@ -966,6 +1026,11 @@ export function defineRelationsElement(
 
 		refreshTheme(): void {
 			this.view?.refreshTheme();
+		}
+
+		setOverlays(overlays: NonNullable<RelationsData['overlays']>): void {
+			this.dataValue = { ...this.dataValue, overlays };
+			this.view?.setOverlays(overlays);
 		}
 
 		getViewState(): ViewState | null {
