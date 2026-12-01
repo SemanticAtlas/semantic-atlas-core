@@ -17,7 +17,15 @@ export interface RelationsNode {
     label: string;
     /** Group (cluster) of the note: drawn in the colour `colourOf(group)`, as in `<sa-map>`. */
     group?: number;
+    /** Overrides the group colour; null uses the theme colour. */
+    colour?: string | null;
+    /** Relative size in [0, 1], like the explorer. Absent or non-finite uses link degree. */
+    size?: number;
+    /** Human-readable values for the accessible table. */
+    colourLabel?: string;
+    sizeLabel?: string;
 }
+export type RelationsNodeStyle = Pick<RelationsNode, 'id' | 'colour' | 'size' | 'colourLabel' | 'sizeLabel'>;
 export interface RelationsData {
     nodes: RelationsNode[];
     edges: EdgeInput[];
@@ -51,6 +59,8 @@ export interface RelationsLabels {
     group: string;
     semantic: string;
     suggested: string;
+    colour: string;
+    size: string;
 }
 /** Extra information given with `onOpen` / `sa-open` for a note that does not exist yet. */
 export interface OpenInfo {
@@ -122,6 +132,7 @@ export declare class RelationsView {
     private hovered;
     /** Fill of each drawn note: its group's colour, or null for the theme's. */
     private colours;
+    private sizes;
     private theme;
     private frame;
     private disposed;
@@ -133,6 +144,8 @@ export declare class RelationsView {
     setData(data: RelationsData): void;
     /** Changes overlays without restarting the layout or changing the camera and selection. */
     setOverlays(overlays: NonNullable<RelationsData['overlays']>): void;
+    /** Replaces node styles without restarting the layout or changing the camera and selection. */
+    setNodeStyles(styles: readonly RelationsNodeStyle[]): void;
     /** Shows only the notes within `depth` links of `id`; `null` shows everything. */
     setFocus(id: string | null, depth?: number): void;
     /** Re-reads the colours (call it when the theme changes). */
@@ -164,6 +177,7 @@ export declare class RelationsView {
     groupColour(group: number): string;
     dispose(): void;
     private rebuild;
+    private updateNodeStyles;
     private updateOverlays;
     private restartSimulation;
     /**
@@ -219,6 +233,8 @@ export interface RelationsElement extends HTMLElement {
     showUnresolved: boolean;
     /** Replaces overlays without restarting the layout. */
     setOverlays(overlays: NonNullable<RelationsData['overlays']>): void;
+    /** Replaces node styles without restarting the layout. */
+    setNodeStyles(styles: readonly RelationsNodeStyle[]): void;
     refreshTheme(): void;
     /** State of the view now (null before it is first rendered). */
     getViewState(): ViewState | null;

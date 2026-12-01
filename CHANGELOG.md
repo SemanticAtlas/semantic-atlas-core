@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
+### Added
+
+- Relations view: per-note colours and relative sizes, accessible colour and size values, and `setNodeStyles` to change them without restarting the layout.
+
 ## [0.18.0] - 2026-12-01
 
 ### Added

@@ -6,6 +6,20 @@ import { readTheme } from '../render/theme.js';
 import { colourOf } from '../map/view.js';
 import { VIEW_CHANGE_DELAY_MS, animateCamera, cameraFromState, cameraState, checkViewState, debounced, } from '../render/view-state.js';
 import { ALL_LAYERS, adjacency, inducedTriplets, neighbourhood } from './neighbourhood.js';
+function withNodeStyles(data, styles) {
+    const byId = new Map(styles.map((style) => [style.id, style]));
+    return {
+        ...data,
+        nodes: data.nodes.map((node) => {
+            const next = { ...node };
+            delete next.colour;
+            delete next.size;
+            delete next.colourLabel;
+            delete next.sizeLabel;
+            return Object.assign(next, byId.get(node.id));
+        }),
+    };
+}
 export const DEFAULT_LABELS = {
     list: 'Links between notes',
     note: 'Note',
@@ -18,6 +32,8 @@ export const DEFAULT_LABELS = {
     group: 'Group',
     semantic: 'Semantic neighbours',
     suggested: 'Suggested links',
+    colour: 'Colour value',
+    size: 'Size value',
 };
 /** Stylesheet for the view; class names are prefixed with `sa-`. */
 export const RELATIONS_CSS = `
@@ -99,6 +115,7 @@ export class RelationsView {
     hovered = -1;
     /** Fill of each drawn note: its group's colour, or null for the theme's. */
     colours = [];
+    sizes = [];
     theme;
     frame = null;
     disposed = false;
@@ -181,6 +198,13 @@ export class RelationsView {
     setOverlays(overlays) {
         this.data = { ...this.data, overlays };
         this.updateOverlays();
+        this.renderTable();
+        this.draw();
+    }
+    /** Replaces node styles without restarting the layout or changing the camera and selection. */
+    setNodeStyles(styles) {
+        this.data = withNodeStyles(this.data, styles);
+        this.updateNodeStyles();
         this.renderTable();
         this.draw();
     }
@@ -287,10 +311,7 @@ export class RelationsView {
         this.items = this.visible.map((g) => ({ id: graph.nodeIds[g] ?? '', label: this.data.nodes[g]?.label ?? '', ghost: false }));
         this.updateOverlays();
         this.degrees = this.visible.map((g) => fullAdjacency[g]?.length ?? 0);
-        this.colours = this.visible.map((g) => {
-            const group = this.data.nodes[g]?.group;
-            return group === undefined ? null : colourOf(group);
-        });
+        this.updateNodeStyles();
         const rows = Array.from(induced.rows);
         const cols = Array.from(induced.cols);
         const vals = Array.from(induced.vals);
@@ -308,6 +329,7 @@ export class RelationsView {
                     this.items.push({ id: u.target, label: u.target, ghost: true });
                     this.degrees.push(0);
                     this.colours.push(null);
+                    this.sizes.push(null);
                 }
                 this.degrees[g] += 1;
                 rows.push(from);
@@ -335,6 +357,21 @@ export class RelationsView {
         this.renderTable();
         this.renderStatus();
         this.restartSimulation();
+    }
+    updateNodeStyles() {
+        this.colours = this.visible.map((g) => {
+            const node = this.data.nodes[g];
+            if (node?.colour !== undefined)
+                return node.colour;
+            return node?.group === undefined ? null : colourOf(node.group);
+        });
+        this.sizes = this.visible.map((g) => this.data.nodes[g]?.size ?? null);
+        for (const item of this.items.slice(this.visible.length)) {
+            if (item.ghost) {
+                this.colours.push(null);
+                this.sizes.push(null);
+            }
+        }
     }
     updateOverlays() {
         const graph = this.graph;
@@ -437,6 +474,15 @@ export class RelationsView {
             this.headRow.append(this.groupHeader);
         else
             this.groupHeader.remove();
+        const styleFields = ['colour', 'size'].filter((field) => this.data.nodes.some((node) => node[`${field}Label`] !== undefined));
+        for (const old of this.headRow.querySelectorAll('.sa-relations-style-header'))
+            old.remove();
+        for (const field of styleFields) {
+            const th = this.el('th', 'sa-relations-style-header');
+            th.scope = 'col';
+            th.textContent = this.labels[field];
+            this.headRow.append(th);
+        }
         const overlayKinds = ['semantic', 'suggested'].filter((kind) => this.overlays.some((edge) => edge.kind === kind));
         for (const old of this.headRow.querySelectorAll('.sa-relations-overlay-header'))
             old.remove();
@@ -474,6 +520,12 @@ export class RelationsView {
             if (this.hasGroups()) {
                 const td = this.el('td');
                 td.textContent = this.groupName(node);
+                row.append(td);
+            }
+            for (const field of styleFields) {
+                const td = this.el('td');
+                const g = node.ghost ? undefined : this.graph?.indexOf(node.id);
+                td.textContent = g === undefined ? '' : (this.data.nodes[g]?.[`${field}Label`] ?? '');
                 row.append(td);
             }
             for (const kind of overlayKinds) {
@@ -659,6 +711,7 @@ export class RelationsView {
             focus: focusGlobal === undefined ? -1 : this.visible.indexOf(focusGlobal),
             highlighted,
             colours: this.colours,
+            sizes: this.sizes,
             theme: this.theme,
             pixelRatio: this.doc.defaultView?.devicePixelRatio ?? 1,
         });
@@ -882,6 +935,10 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
         setOverlays(overlays) {
             this.dataValue = { ...this.dataValue, overlays };
             this.view?.setOverlays(overlays);
+        }
+        setNodeStyles(styles) {
+            this.dataValue = withNodeStyles(this.dataValue, styles);
+            this.view?.setNodeStyles(styles);
         }
         getViewState() {
             return this.view?.getViewState() ?? null;

@@ -33,6 +33,8 @@ export interface GraphScene {
     highlighted: ReadonlySet<number>;
     /** Fill of each note (e.g. its group's colour); null or absent for the theme's. */
     colours?: readonly (string | null)[];
+    /** Relative sizes in [0, 1]; absent or non-finite values use the link degree. */
+    sizes?: readonly (number | null)[];
     theme: Theme;
     pixelRatio: number;
 }

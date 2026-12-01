@@ -8,6 +8,12 @@ export function drawGraph(ctx, s) {
     ctx.clearRect(0, 0, cam.width, cam.height);
     const dimmed = s.selected >= 0;
     const touchesSelection = (i, j) => i === s.selected || j === s.selected;
+    const radius = (i) => {
+        const size = s.sizes?.[i];
+        return typeof size === 'number' && Number.isFinite(size)
+            ? 2.5 + 5 * Math.sqrt(Math.min(1, Math.max(0, size)))
+            : nodeRadius(s.degrees[i] ?? 0);
+    };
     // Edges, with an arrowhead at the target.
     for (let k = 0; k < s.rows.length; k++) {
         const i = s.rows[k];
@@ -27,7 +33,7 @@ export function drawGraph(ctx, s) {
             continue;
         const ux = (b.x - a.x) / len;
         const uy = (b.y - a.y) / len;
-        const end = nodeRadius(s.degrees[j] ?? 0) + 1;
+        const end = radius(j) + 1;
         const tipX = b.x - ux * end;
         const tipY = b.y - uy * end;
         ctx.beginPath();
@@ -64,7 +70,7 @@ export function drawGraph(ctx, s) {
     // Nodes: the selection and the focus get a ring, so colour is never the only cue.
     for (let i = 0; i < s.xs.length; i++) {
         const p = worldToScreen(cam, s.xs[i], s.ys[i]);
-        const r = nodeRadius(s.degrees[i] ?? 0);
+        const r = radius(i);
         const strong = i === s.selected || s.highlighted.has(i) || i === s.hovered;
         const ghost = s.ghosts.has(i);
         ctx.globalAlpha = (dimmed && !strong ? 0.35 : 1) * (ghost ? 0.7 : 1);
@@ -109,7 +115,7 @@ export function drawGraph(ctx, s) {
         if (!label)
             continue;
         const p = worldToScreen(cam, s.xs[i], s.ys[i]);
-        const x = p.x + nodeRadius(s.degrees[i] ?? 0) + 7; // clear of the selection ring (radius + 3)
+        const x = p.x + radius(i) + 7; // clear of the selection ring (radius + 3)
         const w = ctx.measureText(label).width;
         const h = 14;
         const box = [x, p.y - h / 2, x + w, p.y + h / 2];

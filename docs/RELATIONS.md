@@ -78,6 +78,14 @@ A demo is in `docs/demo/` (`node scripts/build-demo.mjs`, then serve `demo-dist/
 
 `data.nodes[i].group` (and `data.groups`, `{ id, name }[]`) colours the notes like `<sa-map>` and adds a **Group** column to the table. `getViewState`, `setViewState`, `centerOn` and `sa-viewchange` are described in [VIEW-STATE.md](VIEW-STATE.md); `centerOn` keeps the focus and depth and returns `false` for a note outside them.
 
+## Custom node styles
+
+Each node may also have `colour` (a CSS colour; `null` uses the theme) and `size` (a relative value from 0 to 1, clamped and mapped like the explorer). An explicit colour takes precedence over the group colour; without one, the group and then theme are used. An absent or non-finite size uses the existing degree-based radius. Ghosts keep their default appearance. Arrowheads and labels account for the drawn size.
+
+Provide `colourLabel` and `sizeLabel` with human-readable values, including an explicit label for missing data, so they are available in the table; their headers use `labels.colour` and `labels.size`. The host can use `categoricalColours`, `numericColours` and `sizes` to build the same encodings as the explorer.
+
+`setNodeStyles([{ id, colour, size, colourLabel, sizeLabel }])` replaces the styles for all notes without restarting the simulation or changing the camera or selection. Omitted notes return to their group colour and degree-based size; unknown IDs are ignored. It is also available on `<sa-relations>`, including before mounting. `setData` replaces the data and its styles as usual.
+
 ## Semantic and suggested overlays
 
 The host may supply `data.overlays` as `{ from, to, kind: 'semantic' | 'suggested' }[]`. Each pair is undirected and drawn with a distinct line pattern without an arrow. Visible pairs also appear in separate, labelled table columns, with buttons to open the other note. Reversed duplicates, self-pairs, unknown notes and pairs outside the current local graph are omitted. The host chooses which overlays to provide. `setOverlays(overlays)` changes them without restarting the layout or changing the camera and selection. They do not change the explicit links, status counts, local neighbourhood or force layout. Suggestion actions remain the host's responsibility.
