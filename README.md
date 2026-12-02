@@ -16,6 +16,8 @@ It has no dependency on any notes application or UI framework. Each application 
 - **Reproducible.** Every random step takes an explicit seed.
 - **Honest measures.** Every measure has an entry in [docs/METRICS.md](docs/METRICS.md) with its validity limits.
 
+An [experimental Clipstral backend](docs/CLIPSTRAL.md) supports local text and image embeddings through a separately started Python process on desktop. It is not part of the browser WASM engine or the existing Obsidian/PWO model selectors.
+
 ## Usage
 
 The host application gives the bytes of `engine.wasm` (shipped in `@semanticatlas/engine`); nothing is fetched.

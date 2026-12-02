@@ -8,6 +8,7 @@ export * from './search/vectors.js';
 export * from './search/fusion.js';
 export * from './search/bm25.js';
 export * from './embed/client.js';
+export * from './embed/clipstral.js';
 export * from './analysis/naming.js';
 export * from './analysis/matching.js';
 export * from './analysis/axes.js';

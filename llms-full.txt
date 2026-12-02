@@ -18,6 +18,8 @@ It has no dependency on any notes application or UI framework. Each application 
 - **Reproducible.** Every random step takes an explicit seed.
 - **Honest measures.** Every measure has an entry in [docs/METRICS.md](docs/METRICS.md) with its validity limits.
 
+An [experimental Clipstral backend](docs/CLIPSTRAL.md) supports local text and image embeddings through a separately started Python process on desktop. It is not part of the browser WASM engine or the existing Obsidian/PWO model selectors.
+
 ## Usage
 
 The host application gives the bytes of `engine.wasm` (shipped in `@semanticatlas/engine`); nothing is fetched.
@@ -57,6 +59,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+### Added
+
+- Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
 
 ## [0.21.0] - 2026-12-01
 
@@ -434,6 +440,17 @@ A `CsrMatrix` is `{ n, offsets: Uint32Array(n + 1), targets: Uint32Array, weight
 ## Engine
 
 All numerical work is done by the Rust engine [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine), loaded by `createAtlas(engineWasm)` from bytes the host provides. The core maps note ids to indices and passes typed arrays to the engine. The engine's seeded generator (xoshiro128**) is reachable through `atlas.randomSequence(seed, length)`.
+
+
+<!-- docs/CLIPSTRAL.md -->
+
+# Clipstral experimental backend
+
+The shared core can use Mistral Multimodal Embed 1B (Clipstral) through an explicitly supplied backend. `ClipstralEmbedder` implements the `SemanticIndex` embedder interface and returns image vectors in the same space. The pinned checkpoint, tokenizer and code are verified before use. The [desktop backend guide](../src/embed/clipstral-runtime/README.md) contains installation, example code, resource costs and limitations.
+
+This is not an implementation of Clipstral in the existing WebAssembly engine. The optional Node/Electron transport starts a local Python worker over private standard input/output; it cannot start from a browser. Hosts must ask for permission to download the approximately 2.50 GB model and before sending private notes to any different transport. The PWO facade can accept a host-supplied embedder, but the Obsidian plugin and PWO application do not yet offer this backend as a setting; attachments are not automatically indexed.
+
+The reference configuration uses PyTorch bfloat16, CPU or a supported GPU, and torchvision bicubic image preprocessing. The adapter limits text inputs to a conservative 512-token budget. Image input is limited to 20 MiB encoded and 25 megapixels decoded. The model's language coverage and retrieval quality need further evaluation.
 
 
 <!-- docs/EXPLORER.md -->

@@ -31,10 +31,15 @@
 		"./physics-worker": {
 			"types": "./dist/workers/physics-worker.d.ts",
 			"default": "./dist/workers/physics-worker.js"
+		},
+		"./clipstral-node": {
+			"types": "./src/embed/clipstral-runtime/node.d.mts",
+			"default": "./src/embed/clipstral-runtime/node.mjs"
 		}
 	},
 	"files": [
 		"dist",
+		"src/embed/clipstral-runtime",
 		"LICENSE",
 		"README.md",
 		"CHANGELOG.md"
