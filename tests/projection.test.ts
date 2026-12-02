@@ -35,6 +35,33 @@ function vault(seed: number, groups = 4, per = 40): ProjectionInput & { group: n
 const diameter = (x: Float32Array, y: Float32Array): number => Math.hypot(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y));
 
 describe('projectVault', () => {
+	it('uses a mathematically valid quality neighbourhood for 8 to 16 notes, including small query samples', () => {
+		for (let n = 8; n <= 16; n++) {
+			const input = vault(n, 1, n);
+			for (const dims of [2, 3] as const) {
+				const projection = projectVault(engine, input, { method: 'umap', dims, qualitySample: 1 });
+				expect(projection.skipped).toBeUndefined();
+				expect(projection.quality.k).toBe(Math.min(10, Math.floor((2 * n - 2) / 3)));
+				expect(projection.quality.evaluated).toBe(1);
+				expect(Number.isFinite(projection.quality.trustworthiness)).toBe(true);
+			}
+		}
+	});
+
+	it('keeps k based on the full corpus when evaluating only a few query points', () => {
+		const projection = projectVault(engine, vault(3, 1, 25), { method: 'umap', qualitySample: 2 });
+		expect(projection.quality.k).toBe(10);
+		expect(projection.quality.evaluated).toBe(2);
+	});
+
+	it('measures all projection methods on a small vault', () => {
+		for (const method of ['tsne', 'umap', 'pacmap'] as const) {
+			const projection = projectVault(engine, vault(3, 1, 13), { method, dims: 3 });
+			expect(projection.quality.k).toBe(8);
+			expect(projection.quality.evaluated).toBe(13);
+			expect([...projection.x, ...projection.y, ...projection.z].every(Number.isFinite)).toBe(true);
+		}
+	});
 	for (const method of ['tsne', 'umap', 'pacmap'] as const) {
 		it(`${method}: lays out every note and measures the quality of the map`, () => {
 			const input = vault(1);

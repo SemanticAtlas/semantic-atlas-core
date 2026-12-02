@@ -140,7 +140,10 @@ export function projectVault(engine: Engine, input: ProjectionInput, options: Pr
 	// Align on the previous map, on the notes it had.
 	if (warm) embedding = engine.procrustes(prev, embedding, n, out, Float32Array.from(known));
 
-	const quality = engine.projectionQuality(vectors, n, dims, embedding, out, { k: Math.min(QUALITY_K, n - 1), sample: options.qualitySample ?? 2000, seed });
+	// The quality normalisation requires 2n - 3k - 1 > 0. Sampling chooses query
+	// points only; neighbours and ranks still span the entire corpus of n notes.
+	const qualityK = Math.min(QUALITY_K, Math.floor((2 * n - 2) / 3));
+	const quality = engine.projectionQuality(vectors, n, dims, embedding, out, { k: qualityK, sample: options.qualitySample ?? 2000, seed });
 	const x = new Float32Array(n);
 	const y = new Float32Array(n);
 	const z = new Float32Array(out === 3 ? n : 0);
@@ -149,5 +152,5 @@ export function projectVault(engine: Engine, input: ProjectionInput, options: Pr
 		y[i] = embedding[out * i + 1]!;
 		if (out === 3) z[i] = embedding[3 * i + 2]!;
 	}
-	return { method, x, y, z, dims: out, quality: { ...quality, k: Math.min(QUALITY_K, n - 1) }, warm, sampled };
+	return { method, x, y, z, dims: out, quality: { ...quality, k: qualityK }, warm, sampled };
 }

@@ -9,7 +9,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas-obsidian](https://github.com/SemanticAtlas/semantic-atlas-obsidian), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development (0.21.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.21.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
+> **Status: early development (0.21.1).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.21.1"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
 
 ## Principles
 
@@ -57,6 +57,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.21.1] - 2026-12-02
+
+### Fixed
+
+- Projection quality chooses a valid neighbour count for small vaults, including when quality evaluation samples a few query points.
 
 ## [0.21.0] - 2026-12-01
 
@@ -833,7 +839,7 @@ projection.sampled;                          // sample size, or null
 2. **Method**: t-SNE and UMAP work on the kNN graph (k = max(15, the engine's default for n)); PaCMAP on the vectors (its own exact neighbours).
 3. **Alignment**: a warm-started map is rotated, scaled and shifted onto the previous one (Procrustes, on the notes it had), so that the map changes little when a few notes change.
 4. **Large vaults**: above `sampleAbove` notes (default 5,000), a seeded sample is projected and the other notes are placed at the similarity-weighted mean of their placed neighbours.
-5. **Quality**: trustworthiness, continuity and k-NN preservation at k = 10, on up to 2,000 notes (`qualitySample`). See [METRICS.md](METRICS.md).
+5. **Quality**: trustworthiness, continuity and k-NN preservation on up to 2,000 query points (`qualitySample`). The neighbourhood is `k = min(10, floor((2n − 2) / 3))`, which satisfies the quality formula for small vaults. Sampling selects query points only; neighbours and ranks use all `n` notes. The actual `k` and evaluated count are returned. See [METRICS.md](METRICS.md).
 
 Fewer than 8 notes: no projection (`skipped`).
 
