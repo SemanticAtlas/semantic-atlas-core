@@ -133,6 +133,7 @@ export declare class RelationsView {
     /** Fill of each drawn note: its group's colour, or null for the theme's. */
     private colours;
     private sizes;
+    private scale;
     private theme;
     private frame;
     private disposed;
@@ -147,6 +148,9 @@ export declare class RelationsView {
     /** Replaces node styles without restarting the layout or changing the camera and selection. */
     setNodeStyles(styles: readonly RelationsNodeStyle[]): void;
     /** Shows only the notes within `depth` links of `id`; `null` shows everything. */
+    /** Multiplies every node radius by `scale` (0.25 to 4; 1 by default), without moving the notes. */
+    setNodeScale(scale: number): void;
+    nodeScale(): number;
     setFocus(id: string | null, depth?: number): void;
     /** Re-reads the colours (call it when the theme changes). */
     refreshTheme(): void;
@@ -235,6 +239,8 @@ export interface RelationsElement extends HTMLElement {
     setOverlays(overlays: NonNullable<RelationsData['overlays']>): void;
     /** Replaces node styles without restarting the layout. */
     setNodeStyles(styles: readonly RelationsNodeStyle[]): void;
+    /** Factor applied to every node radius (0.25 to 4; 1 by default). */
+    nodeScale: number;
     refreshTheme(): void;
     /** State of the view now (null before it is first rendered). */
     getViewState(): ViewState | null;

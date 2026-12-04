@@ -35,9 +35,17 @@ export interface GraphScene {
     colours?: readonly (string | null)[];
     /** Relative sizes in [0, 1]; absent or non-finite values use the link degree. */
     sizes?: readonly (number | null)[];
+    /** Factor applied to every node radius (default 1). */
+    nodeScale?: number;
     theme: Theme;
     pixelRatio: number;
 }
 export declare const nodeRadius: (degree: number) => number;
+/** Radius of a node: from its relative size in [0, 1] when finite, else from its link degree, times `scale`. */
+export declare function graphNodeRadius(node: {
+    degree: number;
+    size?: number | null;
+    scale?: number;
+}): number;
 export declare function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void;
 //# sourceMappingURL=canvas2d.d.ts.map

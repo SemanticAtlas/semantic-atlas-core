@@ -1,6 +1,12 @@
 import { worldToScreen } from './camera.js';
 const DASH = { link: [], embed: [6, 4], property: [1.5, 3], unresolved: [9, 3, 2, 3] };
 export const nodeRadius = (degree) => 4 + Math.sqrt(degree) * 1.5;
+/** Radius of a node: from its relative size in [0, 1] when finite, else from its link degree, times `scale`. */
+export function graphNodeRadius(node) {
+    const { size } = node;
+    const base = typeof size === 'number' && Number.isFinite(size) ? 2.5 + 5 * Math.sqrt(Math.min(1, Math.max(0, size))) : nodeRadius(node.degree);
+    return base * (node.scale ?? 1);
+}
 export function drawGraph(ctx, s) {
     const { cam, theme } = s;
     ctx.save();
@@ -8,12 +14,7 @@ export function drawGraph(ctx, s) {
     ctx.clearRect(0, 0, cam.width, cam.height);
     const dimmed = s.selected >= 0;
     const touchesSelection = (i, j) => i === s.selected || j === s.selected;
-    const radius = (i) => {
-        const size = s.sizes?.[i];
-        return typeof size === 'number' && Number.isFinite(size)
-            ? 2.5 + 5 * Math.sqrt(Math.min(1, Math.max(0, size)))
-            : nodeRadius(s.degrees[i] ?? 0);
-    };
+    const radius = (i) => graphNodeRadius({ degree: s.degrees[i] ?? 0, size: s.sizes?.[i] ?? null, scale: s.nodeScale ?? 1 });
     // Edges, with an arrowhead at the target.
     for (let k = 0; k < s.rows.length; k++) {
         const i = s.rows[k];

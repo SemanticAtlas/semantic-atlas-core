@@ -116,6 +116,7 @@ export class RelationsView {
     /** Fill of each drawn note: its group's colour, or null for the theme's. */
     colours = [];
     sizes = [];
+    scale = 1;
     theme;
     frame = null;
     disposed = false;
@@ -209,6 +210,14 @@ export class RelationsView {
         this.draw();
     }
     /** Shows only the notes within `depth` links of `id`; `null` shows everything. */
+    /** Multiplies every node radius by `scale` (0.25 to 4; 1 by default), without moving the notes. */
+    setNodeScale(scale) {
+        this.scale = Number.isFinite(scale) ? Math.min(4, Math.max(0.25, scale)) : 1;
+        this.draw();
+    }
+    nodeScale() {
+        return this.scale;
+    }
     setFocus(id, depth = this.depth) {
         this.focusId = id;
         this.depth = Math.max(0, Math.floor(depth));
@@ -712,6 +721,7 @@ export class RelationsView {
             highlighted,
             colours: this.colours,
             sizes: this.sizes,
+            nodeScale: this.scale,
             theme: this.theme,
             pixelRatio: this.doc.defaultView?.devicePixelRatio ?? 1,
         });
@@ -724,7 +734,7 @@ export class RelationsView {
     pick(e) {
         const p = this.local(e);
         // Generous radius: easy to hit with a finger, and larger nodes are easier still.
-        return pickNode(this.xs, this.ys, this.cam, p.x, p.y, PICK_RADIUS);
+        return pickNode(this.xs, this.ys, this.cam, p.x, p.y, PICK_RADIUS * Math.max(1, this.scale));
     }
     onPointerDown(e) {
         const p = this.local(e);
@@ -896,12 +906,20 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
         labels = {};
         focusValue = null;
         depthValue = 1;
+        scaleValue = 1;
         reducedMotion = undefined;
         showUnresolved = false;
         view = null;
         pendingState = null;
         get data() {
             return this.dataValue;
+        }
+        get nodeScale() {
+            return this.view?.nodeScale() ?? this.scaleValue;
+        }
+        set nodeScale(value) {
+            this.scaleValue = value;
+            this.view?.setNodeScale(value);
         }
         set data(value) {
             this.dataValue = value;
@@ -987,6 +1005,7 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
             if (this.reducedMotion !== undefined)
                 options.reducedMotion = this.reducedMotion;
             this.view = new RelationsView(container, this.atlas, options);
+            this.view.setNodeScale(this.scaleValue);
             this.view.setData(this.dataValue);
             if (this.focusValue !== null)
                 this.view.setFocus(this.focusValue, this.depthValue);
