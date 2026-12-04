@@ -9,7 +9,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas-obsidian](https://github.com/SemanticAtlas/semantic-atlas-obsidian), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development (0.21.1).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.21.1"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
+> **Status: early development (0.23.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.23.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
 
 ## Principles
 
@@ -57,6 +57,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.23.0] - 2026-12-04
+
+### Added
+
+- Setting `passageBoundary`: 'section' cuts every section (paragraph, list...) into its own passages, so a passage never goes across one; the default 'heading' keeps existing indexes.
+- `SemanticIndex.relatedPassages(id, k, { otherNotes, minCentile })`: the closest passages, optionally in other notes only, with centiles among random pairs of passages.
+- `SemanticIndex.scoreText(text, { level: 'passages' })`: passages ranked against a free text.
+- `SemanticIndex.sectionVectors({ notes })`: the passages of a note grouped by heading path (`note#s<k>`), with the normalised mean of their vectors.
+
+### Changed
+
+- A passage's `start` and `end` span the sections its words come from instead of the whole block under its heading (passage texts and vectors are unchanged). Indexes made before keep the block ranges until their notes are embedded again.
 
 ## [0.22.0] - 2026-12-04
 
@@ -308,7 +321,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.20.1...v0.21.0
@@ -1002,7 +1016,13 @@ A raw cosine says little on its own: its scale depends on the model and on the n
 
 ## Passages
 
-`passageVectors({ notes? })` returns every passage of the indexed notes (or of `notes`), sorted by note then order: `ids` (`passageId(note, k)`, that is `note#k`), `passages` (`{ id, note, index, start, end, headings }`, where `start` and `end` are characters of the text given to `update`) and `vectors` (centred like the notes, `dims` floats each). They are the vectors computed while indexing: nothing is embedded again. Feed them to `analyzeVault` or `projectVault` for an atlas of passages (clusters, near duplicates, isolated passages, a map) instead of notes; `passageNote(id)` gives back the note. A note too short to have a passage has none.
+`passageVectors({ notes? })` returns every passage of the indexed notes (or of `notes`), sorted by note then order: `ids` (`passageId(note, k)`, that is `note#k`), `passages` (`{ id, note, index, start, end, headings }`) and `vectors` (centred like the notes, `dims` floats each). They are the vectors computed while indexing: nothing is embedded again. Feed them to `analyzeVault` or `projectVault` for an atlas of passages (clusters, near duplicates, isolated passages, a map) instead of notes; `passageNote(id)` gives back the note. A note too short to have a passage has none.
+
+- **Ranges**: `start` and `end` are characters of the text given to `update`, covering the sections (paragraphs, lists...) the passage's words come from; the overlap repeated from the previous passage of the same section may start inside the previous paragraph. Indexes made before core 0.23.0 keep the range of the whole block under a heading until their notes are embedded again.
+- **Boundaries** (setting `passageBoundary`): 'heading' (default) cuts the sections under one heading together, up to `maxChunkTokens` with `overlapTokens` of overlap; 'section' cuts every section on its own, so a passage never goes across a paragraph and a short paragraph is one passage whose range is exactly its own. Changing it rebuilds the index; the default keeps existing indexes.
+- **Neighbours**: `relatedPassages(id, k, { otherNotes?, minCentile? })` returns the closest passages (`{ id, score, centile, passage }`), with the centile of each score among random pairs of passages; `otherNotes` keeps only passages of other notes (bridges between documents).
+- **Free text**: `scoreText(text, { level: 'passages', ids? })` ranks the passages (passage ids), with centiles among all the passages.
+- **Sections**: `sectionVectors({ notes? })` groups the consecutive passages of a note under one heading path (the deepest heading that has passages): ids `note#s<k>`, `sections` (`{ id, note, index, start, end, headings, passages }`), and the normalised mean of their passages' vectors. A level between notes and passages, from the same index.
 
 ## Models
 
