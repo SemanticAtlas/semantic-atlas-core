@@ -103,3 +103,43 @@ describe('chunkNote', () => {
 		);
 	});
 });
+
+describe('chunk ranges and boundaries', () => {
+	// Three paragraphs under one heading, each about 9 words.
+	const paras = ['Alpha one two three four five six seven.', 'Beta one two three four five six seven.', 'Gamma one two three four five six seven.'];
+	const head = '# Title';
+	const text = [head, ...paras].join('\n\n');
+	const at = (p: string): number => text.indexOf(p);
+	const sections: NoteInput['sections'] = [
+		{ kind: 'heading', start: 0, end: head.length, heading: 'Title', level: 1 },
+		...paras.map((p) => ({ kind: 'paragraph' as const, start: at(p), end: at(p) + p.length })),
+	];
+
+	it('gives each chunk the range of the sections its text comes from, not the whole block', () => {
+		const chunks = chunkNote(note(text, sections), options({ maxTokens: 20, overlapTokens: 0 }));
+		expect(chunks.length).toBeGreaterThan(1);
+		expect(chunks[0]!.start).toBe(at(paras[0]!));
+		expect(chunks.at(-1)!.end).toBe(at(paras[2]!) + paras[2]!.length);
+		expect(chunks[0]!.end).toBeLessThan(chunks.at(-1)!.end);
+		for (const c of chunks) {
+			const words = c.text.split('\n').at(-1)!.split(' ');
+			expect(text.slice(c.start, c.end)).toContain(words[0]!);
+			expect(text.slice(c.start, c.end)).toContain(words.at(-1)!);
+		}
+	});
+
+	it('starts the range of a chunk at the section its overlap comes from', () => {
+		const two = chunkNote(note(text, sections), options({ maxTokens: 20 }));
+		expect(two.map((c) => c.text)).toEqual(['Title\nAlpha one two three four five six seven. Beta one two three four five six seven.', 'Title\nfour five six seven. Gamma one two three four five six seven.']);
+		expect(two[1]!.start).toBe(at(paras[1]!));
+		expect(two[1]!.end).toBe(at(paras[2]!) + paras[2]!.length);
+	});
+
+	it("with boundary 'section', never lets a chunk cross a section: one chunk per short paragraph", () => {
+		const chunks = chunkNote(note(text, sections), options({ maxTokens: 50, boundary: 'section' }));
+		expect(chunks.map((c) => text.slice(c.start, c.end))).toEqual(paras);
+		expect(chunks.every((c) => c.headings.join() === 'Title')).toBe(true);
+		const merged = chunkNote(note(text, sections), options({ maxTokens: 50 }));
+		expect(merged).toHaveLength(1);
+	});
+});
