@@ -90,6 +90,10 @@ Provide `colourLabel` and `sizeLabel` with human-readable values, including an e
 
 The host may supply `data.overlays` as `{ from, to, kind: 'semantic' | 'suggested' }[]`. Each pair is undirected and drawn with a distinct line pattern without an arrow. Visible pairs also appear in separate, labelled table columns, with buttons to open the other note. Reversed duplicates, self-pairs, unknown notes and pairs outside the current local graph are omitted. The host chooses which overlays to provide. `setOverlays(overlays)` changes them without restarting the layout or changing the camera and selection. They do not change the explicit links, status counts, local neighbourhood or force layout. Suggestion actions remain the host's responsibility.
 
+## Node size
+
+`setNodeScale(scale)` on the view, or the element's `nodeScale` property, multiplies every node radius (0.25 to 4, 1 by default) without moving the notes; the area that picks a note grows with it. Node sizes otherwise come from the link degree, or from `nodes[i].size` (0 to 1) given by the host. `graphNodeRadius({ degree, size, scale })` gives the radius drawn, for a legend.
+
 ## Disconnected groups
 
 A force layout pushes disconnected groups and isolated notes away from the rest, which leaves empty space once the view fits everything. The view packs the connected components (each keeps its shape; rows, largest first, 40 units apart, the row width chosen for the view's aspect ratio) and uses the packed arrangement only when it shows the notes at least 8 % larger (with hysteresis); the move is smoothed. Measured: eight small groups and twenty isolated notes are shown 10 % larger; four rings of fifteen notes are left as they are. `pack: false` turns it off. Dragging a note works the same.

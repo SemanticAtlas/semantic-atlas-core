@@ -37,6 +37,8 @@ export interface GraphScene {
 	colours?: readonly (string | null)[];
 	/** Relative sizes in [0, 1]; absent or non-finite values use the link degree. */
 	sizes?: readonly (number | null)[];
+	/** Factor applied to every node radius (default 1). */
+	nodeScale?: number;
 	theme: Theme;
 	pixelRatio: number;
 }
@@ -45,6 +47,13 @@ const DASH: Record<LinkLayer | 'unresolved', number[]> = { link: [], embed: [6, 
 
 export const nodeRadius = (degree: number): number => 4 + Math.sqrt(degree) * 1.5;
 
+/** Radius of a node: from its relative size in [0, 1] when finite, else from its link degree, times `scale`. */
+export function graphNodeRadius(node: { degree: number; size?: number | null; scale?: number }): number {
+	const { size } = node;
+	const base = typeof size === 'number' && Number.isFinite(size) ? 2.5 + 5 * Math.sqrt(Math.min(1, Math.max(0, size))) : nodeRadius(node.degree);
+	return base * (node.scale ?? 1);
+}
+
 export function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void {
 	const { cam, theme } = s;
 	ctx.save();
@@ -52,12 +61,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void {
 	ctx.clearRect(0, 0, cam.width, cam.height);
 	const dimmed = s.selected >= 0;
 	const touchesSelection = (i: number, j: number): boolean => i === s.selected || j === s.selected;
-	const radius = (i: number): number => {
-		const size = s.sizes?.[i];
-		return typeof size === 'number' && Number.isFinite(size)
-			? 2.5 + 5 * Math.sqrt(Math.min(1, Math.max(0, size)))
-			: nodeRadius(s.degrees[i] ?? 0);
-	};
+	const radius = (i: number): number => graphNodeRadius({ degree: s.degrees[i] ?? 0, size: s.sizes?.[i] ?? null, scale: s.nodeScale ?? 1 });
 
 	// Edges, with an arrowhead at the target.
 	for (let k = 0; k < s.rows.length; k++) {

@@ -222,6 +222,7 @@ export class RelationsView {
 	/** Fill of each drawn note: its group's colour, or null for the theme's. */
 	private colours: (string | null)[] = [];
 	private sizes: (number | null)[] = [];
+	private scale = 1;
 	private theme: Theme;
 	private frame: number | null = null;
 	private disposed = false;
@@ -327,6 +328,16 @@ export class RelationsView {
 	}
 
 	/** Shows only the notes within `depth` links of `id`; `null` shows everything. */
+	/** Multiplies every node radius by `scale` (0.25 to 4; 1 by default), without moving the notes. */
+	setNodeScale(scale: number): void {
+		this.scale = Number.isFinite(scale) ? Math.min(4, Math.max(0.25, scale)) : 1;
+		this.draw();
+	}
+
+	nodeScale(): number {
+		return this.scale;
+	}
+
 	setFocus(id: string | null, depth = this.depth): void {
 		this.focusId = id;
 		this.depth = Math.max(0, Math.floor(depth));
@@ -830,6 +841,7 @@ export class RelationsView {
 			highlighted,
 			colours: this.colours,
 			sizes: this.sizes,
+			nodeScale: this.scale,
 			theme: this.theme,
 			pixelRatio: this.doc.defaultView?.devicePixelRatio ?? 1,
 		});
@@ -845,7 +857,7 @@ export class RelationsView {
 	private pick(e: MouseEvent): number {
 		const p = this.local(e);
 		// Generous radius: easy to hit with a finger, and larger nodes are easier still.
-		return pickNode(this.xs, this.ys, this.cam, p.x, p.y, PICK_RADIUS);
+		return pickNode(this.xs, this.ys, this.cam, p.x, p.y, PICK_RADIUS * Math.max(1, this.scale));
 	}
 
 	private onPointerDown(e: PointerEvent): void {
@@ -1024,6 +1036,8 @@ export interface RelationsElement extends HTMLElement {
 	setOverlays(overlays: NonNullable<RelationsData['overlays']>): void;
 	/** Replaces node styles without restarting the layout. */
 	setNodeStyles(styles: readonly RelationsNodeStyle[]): void;
+	/** Factor applied to every node radius (0.25 to 4; 1 by default). */
+	nodeScale: number;
 	refreshTheme(): void;
 	/** State of the view now (null before it is first rendered). */
 	getViewState(): ViewState | null;
@@ -1054,6 +1068,7 @@ export function defineRelationsElement(
 		labels: Partial<RelationsLabels> = {};
 		private focusValue: string | null = null;
 		private depthValue = 1;
+		private scaleValue = 1;
 		reducedMotion: boolean | undefined = undefined;
 		showUnresolved = false;
 		private view: RelationsView | null = null;
@@ -1061,6 +1076,13 @@ export function defineRelationsElement(
 
 		get data(): RelationsData {
 			return this.dataValue;
+		}
+		get nodeScale(): number {
+			return this.view?.nodeScale() ?? this.scaleValue;
+		}
+		set nodeScale(value: number) {
+			this.scaleValue = value;
+			this.view?.setNodeScale(value);
 		}
 		set data(value: RelationsData) {
 			this.dataValue = value;
@@ -1153,6 +1175,7 @@ export function defineRelationsElement(
 			};
 			if (this.reducedMotion !== undefined) options.reducedMotion = this.reducedMotion;
 			this.view = new RelationsView(container, this.atlas, options);
+			this.view.setNodeScale(this.scaleValue);
 			this.view.setData(this.dataValue);
 			if (this.focusValue !== null) this.view.setFocus(this.focusValue, this.depthValue);
 			if (this.pendingState) {
