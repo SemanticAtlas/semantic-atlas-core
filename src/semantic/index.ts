@@ -89,6 +89,25 @@ export class AxisError extends Error {
 	}
 }
 
+/** A passage of a note: the unit the model embeds (see `passageVectors`). */
+export interface PassageItem {
+	/** `${note}#${index}`. */
+	id: string;
+	note: string;
+	/** Order of the passage in its note, from 0. */
+	index: number;
+	/** Characters `[start, end)` of the text given to `update` for the note. */
+	start: number;
+	end: number;
+	headings: string[];
+}
+
+/** Id of a passage: its note's id, `#`, and its order in the note. */
+export const passageId = (note: string, index: number): string => `${note}#${index}`;
+
+/** Note of a passage id (the part before the last `#`). */
+export const passageNote = (id: string): string => id.slice(0, id.lastIndexOf('#'));
+
 export class SemanticIndex {
 	/** Centred vectors (rebuilt from the raw records when the language means change). */
 	private notes: VectorIndex;
@@ -407,6 +426,34 @@ export class SemanticIndex {
 	private noteVectorMap(): Map<string, Float32Array> {
 		const { ids, vectors, dims } = this.noteVectors();
 		return new Map(ids.map((id, i) => [id, vectors.subarray(i * dims, (i + 1) * dims)]));
+	}
+
+	/**
+	 * Every passage of the indexed notes (or of `notes`), sorted by note then order, with its
+	 * vector centred like the notes': the vectors the model computed while indexing, so nothing is
+	 * embedded again. For an analysis or a map of passages rather than notes.
+	 */
+	passageVectors(options: { notes?: readonly string[] } = {}): { ids: string[]; passages: PassageItem[]; vectors: Float32Array; dims: number } {
+		this.ensure();
+		const wanted = options.notes ? [...new Set(options.notes)].filter((id) => this.chunks.has(id)).sort() : [...this.chunks.keys()].sort();
+		const dims = this.spec.dims;
+		const passages: PassageItem[] = [];
+		const vectors: Float32Array[] = [];
+		for (const note of wanted) {
+			const records = this.chunks.get(note) ?? [];
+			const centred = this.centredChunks.get(note) ?? [];
+			records.forEach((c, index) => {
+				const v = centred[index];
+				if (!v) return;
+				passages.push({ id: passageId(note, index), note, index, start: c.start, end: c.end, headings: [...c.headings] });
+				vectors.push(v);
+			});
+		}
+		const flat = new Float32Array(vectors.length * dims);
+		vectors.forEach((v, i) => {
+			flat.set(v, i * dims);
+		});
+		return { ids: passages.map((p) => p.id), passages, vectors: flat, dims };
 	}
 
 	/** Ids (sorted) and vectors of the indexed notes, for the analysis. */

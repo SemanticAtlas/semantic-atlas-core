@@ -28,6 +28,10 @@ A raw cosine says little on its own: its scale depends on the model and on the n
 - `scoreAxes(axes, { ids? })`: each axis is `{ id, text?, examples? }`, a free text (embedded like a query), example notes (the mean of their vectors), or both (the normalised sum). Returns, for every note, the cosine with each axis (in the order of `axes`), the centile of each score, the nearest axis and its score (`relevance`, `relevanceCentile`), and `countByAxis`. Vectors are centred by language, as for related notes and search. **Centiles are among all the indexed notes**, even when `ids` asks for some of them, so that filtering a table does not change its colours; `countByAxis` counts the notes returned. `missing` lists the `ids` without a vector, `axes[k].missingExamples` the example notes without one. An axis with no text and no indexed example, or an `id` given twice, throws `AxisError` (`name: 'AxisError'`, `axis`).
 - `scoreText(text, { ids? })`: the notes ranked by their cosine with a text, with the centile of each score among all the indexed notes, and `missing`.
 
+## Passages
+
+`passageVectors({ notes? })` returns every passage of the indexed notes (or of `notes`), sorted by note then order: `ids` (`passageId(note, k)`, that is `note#k`), `passages` (`{ id, note, index, start, end, headings }`, where `start` and `end` are characters of the text given to `update`) and `vectors` (centred like the notes, `dims` floats each). They are the vectors computed while indexing: nothing is embedded again. Feed them to `analyzeVault` or `projectVault` for an atlas of passages (clusters, near duplicates, isolated passages, a map) instead of notes; `passageNote(id)` gives back the note. A note too short to have a passage has none.
+
 ## Models
 
 `MODELS` lists the models, each pinned by URL, size and SHA-256:
