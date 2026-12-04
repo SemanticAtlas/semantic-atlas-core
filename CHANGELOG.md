@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
 
+## [0.23.0] - 2026-12-04
+
+### Added
+
+- Setting `passageBoundary`: 'section' cuts every section (paragraph, list...) into its own passages, so a passage never goes across one; the default 'heading' keeps existing indexes.
+- `SemanticIndex.relatedPassages(id, k, { otherNotes, minCentile })`: the closest passages, optionally in other notes only, with centiles among random pairs of passages.
+- `SemanticIndex.scoreText(text, { level: 'passages' })`: passages ranked against a free text.
+- `SemanticIndex.sectionVectors({ notes })`: the passages of a note grouped by heading path (`note#s<k>`), with the normalised mean of their vectors.
+
+### Changed
+
+- A passage's `start` and `end` span the sections its words come from instead of the whole block under its heading (passage texts and vectors are unchanged). Indexes made before keep the block ranges until their notes are embedded again.
+
 ## [0.22.0] - 2026-12-04
 
 ### Added
@@ -261,7 +274,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.22.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.23.0...HEAD
+[0.23.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.0...v0.21.1
 [0.21.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.20.1...v0.21.0

@@ -7,7 +7,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas-obsidian](https://github.com/SemanticAtlas/semantic-atlas-obsidian), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development (0.22.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.22.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
+> **Status: early development (0.23.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.23.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
 
 ## Principles
 
@@ -15,8 +15,6 @@ It has no dependency on any notes application or UI framework. Each application 
 - **Runs everywhere a browser runs**: no Node.js built-ins, no `eval` (strict CSP), no regex lookbehind (iOS before 16.4). Heavy work runs in Web Workers.
 - **Reproducible.** Every random step takes an explicit seed.
 - **Honest measures.** Every measure has an entry in [docs/METRICS.md](docs/METRICS.md) with its validity limits.
-
-An [experimental Clipstral backend](docs/CLIPSTRAL.md) supports local text and image embeddings through a separately started Python process on desktop. It is not part of the browser WASM engine or the existing Obsidian/PWO model selectors.
 
 ## Usage
 
