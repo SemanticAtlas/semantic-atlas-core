@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-05
+
+### Added
+
+- Node scale for the link graph: `RelationsView.setNodeScale(scale)` and `nodeScale()`, the `<sa-relations>` property `nodeScale` (0.25 to 4, 1 by default) and `GraphScene.nodeScale` multiply every node radius without moving the notes; the area that picks a note grows with it. `graphNodeRadius({ degree, size, scale })` gives the radius drawn.
+
 ## [0.23.0] - 2026-12-04
 
 ### Added
@@ -270,7 +276,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.0...v0.21.1

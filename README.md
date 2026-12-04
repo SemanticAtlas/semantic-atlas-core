@@ -7,7 +7,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas-obsidian](https://github.com/SemanticAtlas/semantic-atlas-obsidian), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development (0.23.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.23.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
+> **Status: early development (0.24.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.24.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
 
 ## Principles
 
