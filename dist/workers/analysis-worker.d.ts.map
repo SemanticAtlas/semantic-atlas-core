@@ -1,1 +1,1 @@
-{"version":3,"file":"analysis-worker.d.ts","sourceRoot":"","sources":["../../../semantic-atlas-core-release-Up0ipRpQ/core/src/workers/analysis-worker.ts"],"names":[],"mappings":""}
+{"version":3,"file":"analysis-worker.d.ts","sourceRoot":"","sources":["../../src/workers/analysis-worker.ts"],"names":[],"mappings":""}

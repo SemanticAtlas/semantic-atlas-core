@@ -62,6 +62,22 @@ export declare class AxisError extends Error {
     readonly axis: string;
     constructor(message: string, axis: string);
 }
+/** A passage of a note: the unit the model embeds (see `passageVectors`). */
+export interface PassageItem {
+    /** `${note}#${index}`. */
+    id: string;
+    note: string;
+    /** Order of the passage in its note, from 0. */
+    index: number;
+    /** Characters `[start, end)` of the text given to `update` for the note. */
+    start: number;
+    end: number;
+    headings: string[];
+}
+/** Id of a passage: its note's id, `#`, and its order in the note. */
+export declare const passageId: (note: string, index: number) => string;
+/** Note of a passage id (the part before the last `#`). */
+export declare const passageNote: (id: string) => string;
 export declare class SemanticIndex {
     private readonly embedder;
     private readonly store;
@@ -157,6 +173,19 @@ export declare class SemanticIndex {
         missing: string[];
     }>;
     private noteVectorMap;
+    /**
+     * Every passage of the indexed notes (or of `notes`), sorted by note then order, with its
+     * vector centred like the notes': the vectors the model computed while indexing, so nothing is
+     * embedded again. For an analysis or a map of passages rather than notes.
+     */
+    passageVectors(options?: {
+        notes?: readonly string[];
+    }): {
+        ids: string[];
+        passages: PassageItem[];
+        vectors: Float32Array;
+        dims: number;
+    };
     /** Ids (sorted) and vectors of the indexed notes, for the analysis. */
     noteVectors(): {
         ids: string[];
