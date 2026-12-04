@@ -30,7 +30,13 @@ A raw cosine says little on its own: its scale depends on the model and on the n
 
 ## Passages
 
-`passageVectors({ notes? })` returns every passage of the indexed notes (or of `notes`), sorted by note then order: `ids` (`passageId(note, k)`, that is `note#k`), `passages` (`{ id, note, index, start, end, headings }`, where `start` and `end` are characters of the text given to `update`) and `vectors` (centred like the notes, `dims` floats each). They are the vectors computed while indexing: nothing is embedded again. Feed them to `analyzeVault` or `projectVault` for an atlas of passages (clusters, near duplicates, isolated passages, a map) instead of notes; `passageNote(id)` gives back the note. A note too short to have a passage has none.
+`passageVectors({ notes? })` returns every passage of the indexed notes (or of `notes`), sorted by note then order: `ids` (`passageId(note, k)`, that is `note#k`), `passages` (`{ id, note, index, start, end, headings }`) and `vectors` (centred like the notes, `dims` floats each). They are the vectors computed while indexing: nothing is embedded again. Feed them to `analyzeVault` or `projectVault` for an atlas of passages (clusters, near duplicates, isolated passages, a map) instead of notes; `passageNote(id)` gives back the note. A note too short to have a passage has none.
+
+- **Ranges**: `start` and `end` are characters of the text given to `update`, covering the sections (paragraphs, lists...) the passage's words come from; the overlap repeated from the previous passage of the same section may start inside the previous paragraph. Indexes made before core 0.23.0 keep the range of the whole block under a heading until their notes are embedded again.
+- **Boundaries** (setting `passageBoundary`): 'heading' (default) cuts the sections under one heading together, up to `maxChunkTokens` with `overlapTokens` of overlap; 'section' cuts every section on its own, so a passage never goes across a paragraph and a short paragraph is one passage whose range is exactly its own. Changing it rebuilds the index; the default keeps existing indexes.
+- **Neighbours**: `relatedPassages(id, k, { otherNotes?, minCentile? })` returns the closest passages (`{ id, score, centile, passage }`), with the centile of each score among random pairs of passages; `otherNotes` keeps only passages of other notes (bridges between documents).
+- **Free text**: `scoreText(text, { level: 'passages', ids? })` ranks the passages (passage ids), with centiles among all the passages.
+- **Sections**: `sectionVectors({ notes? })` groups the consecutive passages of a note under one heading path (the deepest heading that has passages): ids `note#s<k>`, `sections` (`{ id, note, index, start, end, headings, passages }`), and the normalised mean of their passages' vectors. A level between notes and passages, from the same index.
 
 ## Models
 

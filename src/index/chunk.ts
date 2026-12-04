@@ -19,6 +19,11 @@ export interface ChunkOptions {
 	minTokens: number;
 	/** Section kinds left out; code blocks and embedded queries by default. */
 	excludeKinds?: readonly SectionKind[];
+	/**
+	 * Where a chunk may not go across: 'heading' (default: the sections under one heading are
+	 * chunked together) or 'section' (every section, e.g. each paragraph, is chunked on its own).
+	 */
+	boundary?: 'heading' | 'section';
 }
 
 export interface Chunk {
@@ -26,7 +31,10 @@ export interface Chunk {
 	text: string;
 	/** Heading path, outermost first. */
 	headings: string[];
-	/** Character range in `NoteInput.text` covered by the section the chunk comes from. */
+	/**
+	 * Character range in `NoteInput.text` of the sections the chunk's text comes from (the
+	 * overlap repeated from the previous chunk included).
+	 */
 	start: number;
 	end: number;
 }
@@ -65,9 +73,8 @@ export function cleanMarkdown(markdown: string): string {
 
 interface Block {
 	headings: string[];
-	parts: string[];
-	start: number;
-	end: number;
+	/** Cleaned text of each section, with its range in the note's text. */
+	parts: { text: string; start: number; end: number }[];
 }
 
 /** Replaces the link spans of `[start, end)` by their displayed text, then cleans the Markdown. */
@@ -84,7 +91,7 @@ function sectionText(note: NoteInput, start: number, end: number): string {
 	return cleanMarkdown(out);
 }
 
-function blocks(note: NoteInput, exclude: ReadonlySet<SectionKind>): Block[] {
+function blocks(note: NoteInput, exclude: ReadonlySet<SectionKind>, boundary: 'heading' | 'section'): Block[] {
 	const sections = note.sections.length > 0 ? [...note.sections].sort((a, b) => a.start - b.start) : [{ kind: 'paragraph' as const, start: 0, end: note.text.length }];
 	const stack: { level: number; text: string }[] = [];
 	const out: Block[] = [];
@@ -101,12 +108,11 @@ function blocks(note: NoteInput, exclude: ReadonlySet<SectionKind>): Block[] {
 		const text = sectionText(note, s.start, s.end);
 		if (!text) continue;
 		if (!current) {
-			current = { headings: stack.map((h) => h.text), parts: [], start: s.start, end: s.end };
+			current = { headings: stack.map((h) => h.text), parts: [] };
 			out.push(current);
 		}
-		current.parts.push(text);
-		current.start = Math.min(current.start, s.start);
-		current.end = Math.max(current.end, s.end);
+		current.parts.push({ text, start: s.start, end: s.end });
+		if (boundary === 'section') current = null;
 	}
 	return out;
 }
@@ -127,8 +133,8 @@ function sentences(text: string): string[] {
 export function chunkNote(note: NoteInput, options: ChunkOptions): Chunk[] {
 	const { countTokens, maxTokens, overlapTokens, minTokens } = options;
 	const exclude = new Set(options.excludeKinds ?? DEFAULT_EXCLUDED_KINDS);
-	const all = blocks(note, exclude);
-	const total = all.reduce((n, b) => n + countTokens(b.parts.join('\n')), 0);
+	const all = blocks(note, exclude, options.boundary ?? 'heading');
+	const total = all.reduce((n, b) => n + countTokens(b.parts.map((p) => p.text).join('\n')), 0);
 	if (total < minTokens) return [];
 
 	const chunks: Chunk[] = [];
@@ -136,8 +142,17 @@ export function chunkNote(note: NoteInput, options: ChunkOptions): Chunk[] {
 		const context = block.headings.join(' > ');
 		const withContext = (body: string): string => (context ? `${context}\n${body}` : body);
 		const fits = (body: string): boolean => countTokens(withContext(body)) <= maxTokens;
+		// Range of the sections whose words are in `body`.
+		let from = Infinity;
+		let to = -Infinity;
+		let last = { start: 0, end: 0 };
+		const cover = (r: { start: number; end: number }): void => {
+			from = Math.min(from, r.start);
+			to = Math.max(to, r.end);
+			last = r;
+		};
 		const emit = (body: string): void => {
-			chunks.push({ text: withContext(body), headings: block.headings, start: block.start, end: block.end });
+			chunks.push({ text: withContext(body), headings: block.headings, start: from, end: to });
 		};
 		const tail = (body: string): string => {
 			if (overlapTokens <= 0) return '';
@@ -154,34 +169,44 @@ export function chunkNote(note: NoteInput, options: ChunkOptions): Chunk[] {
 				emit(body);
 				body = tail(body);
 				fresh = true;
+				// The overlap comes from the last section reached.
+				from = body ? last.start : Infinity;
+				to = body ? last.end : -Infinity;
 			}
 		};
-		for (const sentence of sentences(block.parts.join('\n'))) {
-			const candidate = body ? `${body} ${sentence}` : sentence;
-			if (fits(candidate)) {
-				body = candidate;
-				fresh = false;
-				continue;
-			}
-			flush();
-			const afterOverlap = body ? `${body} ${sentence}` : sentence;
-			if (fits(afterOverlap)) {
-				body = afterOverlap;
-				fresh = false;
-				continue;
-			}
-			// The sentence does not fit even after the overlap: cut it word by word.
-			body = '';
-			for (const word of sentence.split(' ')) {
-				const next = body ? `${body} ${word}` : word;
-				if (fits(next)) {
-					body = next;
+		for (const part of block.parts) {
+			for (const sentence of sentences(part.text)) {
+				const candidate = body ? `${body} ${sentence}` : sentence;
+				if (fits(candidate)) {
+					body = candidate;
 					fresh = false;
-				} else {
-					flush();
-					body = body ? `${body} ${word}` : word;
-					if (!fits(body)) body = word;
+					cover(part);
+					continue;
+				}
+				flush();
+				const afterOverlap = body ? `${body} ${sentence}` : sentence;
+				if (fits(afterOverlap)) {
+					body = afterOverlap;
 					fresh = false;
+					cover(part);
+					continue;
+				}
+				// The sentence does not fit even after the overlap: cut it word by word.
+				body = '';
+				from = Infinity;
+				to = -Infinity;
+				for (const word of sentence.split(' ')) {
+					const next = body ? `${body} ${word}` : word;
+					if (fits(next)) {
+						body = next;
+						fresh = false;
+					} else {
+						flush();
+						body = body ? `${body} ${word}` : word;
+						if (!fits(body)) body = word;
+						fresh = false;
+					}
+					cover(part);
 				}
 			}
 		}

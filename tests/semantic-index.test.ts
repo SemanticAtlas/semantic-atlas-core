@@ -225,3 +225,72 @@ describe('SemanticIndex passages', () => {
 		index.close();
 	});
 });
+
+describe('SemanticIndex passages and sections: neighbours, text, aggregates', () => {
+	/** One passage per '|' part; "Heading: words" puts the part under that heading. */
+	function headedEmbedder(): Embedder {
+		const base = fakeEmbedder();
+		return {
+			async embedNotes(ns, onNote) {
+				for (const n of ns) {
+					let start = 0;
+					const chunks = [];
+					for (const part of n.text.split('|')) {
+						const [h, words] = part.includes(':') ? part.split(':') as [string, string] : ['', part];
+						chunks.push({ start, end: start + part.length, headings: h ? [n.title, h] : [n.title], tokens: 3, vector: await base.embedQuery(words) });
+						start += part.length + 1;
+					}
+					onNote({ id: n.id, vector: await base.embedQuery(n.text), chunks, truncatedChunks: 0 });
+				}
+			},
+			embedQuery: (text) => base.embedQuery(text),
+		};
+	}
+	const docs = [
+		note('a.md', 'Music', 'Jazz:bebop swing|Jazz:saxophone solo|Bread:flour oven'),
+		note('b.md', 'Kitchen', 'Bread:flour oven bread|Jazz:bebop swing'),
+	];
+	const open = async (key: string) => {
+		const index = await SemanticIndex.open({ embedder: headedEmbedder(), store: await openIndexStore(key, new IDBFactory()), spec });
+		await index.update(docs);
+		return index;
+	};
+
+	it('finds the closest passages, optionally only in other notes, with centiles', async () => {
+		const index = await open('ps1');
+		const near = index.relatedPassages('a.md#0', 4);
+		expect(near.map((h) => h.id)).not.toContain('a.md#0');
+		expect(near[0]!.id).toBe('b.md#1');
+		expect(near[0]!.passage).toMatchObject({ note: 'b.md', index: 1, headings: ['Kitchen', 'Jazz'] });
+		expect(near[0]!.centile).toBeGreaterThanOrEqual(0);
+		const others = index.relatedPassages('a.md#0', 4, { otherNotes: true });
+		expect(others.every((h) => h.passage.note === 'b.md')).toBe(true);
+		expect(index.relatedPassages('nowhere.md#0', 3)).toEqual([]);
+		index.close();
+	});
+
+	it('ranks the passages against a free text', async () => {
+		const index = await open('ps2');
+		const r = await index.scoreText('flour oven bread', { level: 'passages' });
+		expect(r.hits).toHaveLength(5);
+		expect(r.hits[0]!.id).toBe('b.md#0');
+		const some = await index.scoreText('flour oven bread', { level: 'passages', ids: ['a.md#2', 'gone.md#0'] });
+		expect(some.hits.map((h) => h.id)).toEqual(['a.md#2']);
+		expect(some.hits[0]!.centile).toBe(r.hits.find((h) => h.id === 'a.md#2')!.centile);
+		expect(some.missing).toEqual(['gone.md#0']);
+		index.close();
+	});
+
+	it('aggregates the passages under one heading path into sections', async () => {
+		const index = await open('ps3');
+		const s = index.sectionVectors();
+		expect(s.ids).toEqual(['a.md#s0', 'a.md#s1', 'b.md#s0', 'b.md#s1']);
+		expect(s.sections[0]).toMatchObject({ note: 'a.md', index: 0, headings: ['Music', 'Jazz'], passages: ['a.md#0', 'a.md#1'], start: 0 });
+		expect(s.sections[0]!.end).toBe(s.sections[1]!.start - 1);
+		const v = s.vectors.subarray(0, 4);
+		expect(Math.hypot(...v)).toBeCloseTo(1, 5);
+		expect(index.sectionVectors({ notes: ['b.md'] }).ids).toEqual(['b.md#s0', 'b.md#s1']);
+		expect(passageNote('a.md#s1')).toBe('a.md');
+		index.close();
+	});
+});
