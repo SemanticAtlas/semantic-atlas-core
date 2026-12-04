@@ -9,7 +9,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas-obsidian](https://github.com/SemanticAtlas/semantic-atlas-obsidian), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development (0.23.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.23.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
+> **Status: early development (0.24.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.24.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
 
 ## Principles
 
@@ -61,6 +61,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
+
+## [0.24.0] - 2026-12-05
+
+### Added
+
+- Node scale for the link graph: `RelationsView.setNodeScale(scale)` and `nodeScale()`, the `<sa-relations>` property `nodeScale` (0.25 to 4, 1 by default) and `GraphScene.nodeScale` multiply every node radius without moving the notes; the area that picks a note grows with it. `graphNodeRadius({ degree, size, scale })` gives the radius drawn.
 
 ## [0.23.0] - 2026-12-04
 
@@ -325,7 +331,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.23.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.1...v0.22.0
 [0.21.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.0...v0.21.1
@@ -991,6 +998,10 @@ Provide `colourLabel` and `sizeLabel` with human-readable values, including an e
 ## Semantic and suggested overlays
 
 The host may supply `data.overlays` as `{ from, to, kind: 'semantic' | 'suggested' }[]`. Each pair is undirected and drawn with a distinct line pattern without an arrow. Visible pairs also appear in separate, labelled table columns, with buttons to open the other note. Reversed duplicates, self-pairs, unknown notes and pairs outside the current local graph are omitted. The host chooses which overlays to provide. `setOverlays(overlays)` changes them without restarting the layout or changing the camera and selection. They do not change the explicit links, status counts, local neighbourhood or force layout. Suggestion actions remain the host's responsibility.
+
+## Node size
+
+`setNodeScale(scale)` on the view, or the element's `nodeScale` property, multiplies every node radius (0.25 to 4, 1 by default) without moving the notes; the area that picks a note grows with it. Node sizes otherwise come from the link degree, or from `nodes[i].size` (0 to 1) given by the host. `graphNodeRadius({ degree, size, scale })` gives the radius drawn, for a legend.
 
 ## Disconnected groups
 
