@@ -18,6 +18,8 @@ if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then echo "tag $tag al
 source_sha=$(git rev-parse HEAD)
 
 npm ci --silent
+# A build does not remove files of a previous one (another branch): start from an empty dist/.
+rm -rf dist
 npm run build --silent
 
 stage=$(mktemp -d)

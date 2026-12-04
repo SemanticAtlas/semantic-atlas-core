@@ -7,13 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- Projection quality chooses a valid neighbour count for small vaults, including when quality evaluation samples a few query points.
-
 ### Added
 
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
+
+## [0.22.0] - 2026-12-04
+
+### Added
+
+- `SemanticIndex.passageVectors({ notes })`: every passage of the index (`note#k` ids, note, order, character range, headings) with its vector centred like the notes', computed while indexing, for an analysis or a map of passages; `passageId` and `passageNote`.
+
+## [0.21.1] - 2026-12-02
+
+### Fixed
+
+- Projection quality chooses a valid neighbour count for small vaults, including when quality evaluation samples a few query points.
 
 ## [0.21.0] - 2026-12-01
 
@@ -253,7 +261,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.1...v0.22.0
+[0.21.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.0...v0.21.1
+[0.21.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.20.1...v0.21.0
+[0.20.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.20.0...v0.20.1
+[0.20.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.19.0...v0.20.0
+[0.19.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.18.0...v0.19.0
+[0.18.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.14.0...v0.15.0

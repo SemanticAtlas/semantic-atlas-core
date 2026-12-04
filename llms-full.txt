@@ -9,7 +9,7 @@ It has no dependency on any notes application or UI framework. Each application 
 - [semantic-atlas-obsidian](https://github.com/SemanticAtlas/semantic-atlas-obsidian), the Obsidian plugin;
 - [semantic-atlas-pwo](https://github.com/SemanticAtlas/semantic-atlas-pwo), the component for progressive-web-office.
 
-> **Status: early development (0.21.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.21.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
+> **Status: early development (0.22.0).** Distributed as a git tag, with no npm package yet: `"@semanticatlas/core": "github:SemanticAtlas/semantic-atlas-core#core-dist-v0.22.0"`. The core includes [indexing and search](docs/INDEXING.md), [analysis](docs/ANALYSIS.md), [projections](docs/PROJECTIONS.md), physics and interactive [2D](docs/EXPLORER.md) and [3D](docs/SPACE.md) views. Computation uses the Rust [semantic-atlas-engine](https://github.com/SemanticAtlas/semantic-atlas-engine) compiled to WebAssembly. Hosts decide which features to expose.
 
 ## Principles
 
@@ -60,13 +60,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- Projection quality chooses a valid neighbour count for small vaults, including when quality evaluation samples a few query points.
-
 ### Added
 
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
+
+## [0.22.0] - 2026-12-04
+
+### Added
+
+- `SemanticIndex.passageVectors({ notes })`: every passage of the index (`note#k` ids, note, order, character range, headings) with its vector centred like the notes', computed while indexing, for an analysis or a map of passages; `passageId` and `passageNote`.
+
+## [0.21.1] - 2026-12-02
+
+### Fixed
+
+- Projection quality chooses a valid neighbour count for small vaults, including when quality evaluation samples a few query points.
 
 ## [0.21.0] - 2026-12-01
 
@@ -306,7 +314,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.22.0...HEAD
+[0.22.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.1...v0.22.0
+[0.21.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.0...v0.21.1
+[0.21.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.20.1...v0.21.0
+[0.20.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.20.0...v0.20.1
+[0.20.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.19.0...v0.20.0
+[0.19.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.18.0...v0.19.0
+[0.18.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.14.0...v0.15.0
@@ -1001,6 +1016,10 @@ A raw cosine says little on its own: its scale depends on the model and on the n
 
 - `scoreAxes(axes, { ids? })`: each axis is `{ id, text?, examples? }`, a free text (embedded like a query), example notes (the mean of their vectors), or both (the normalised sum). Returns, for every note, the cosine with each axis (in the order of `axes`), the centile of each score, the nearest axis and its score (`relevance`, `relevanceCentile`), and `countByAxis`. Vectors are centred by language, as for related notes and search. **Centiles are among all the indexed notes**, even when `ids` asks for some of them, so that filtering a table does not change its colours; `countByAxis` counts the notes returned. `missing` lists the `ids` without a vector, `axes[k].missingExamples` the example notes without one. An axis with no text and no indexed example, or an `id` given twice, throws `AxisError` (`name: 'AxisError'`, `axis`).
 - `scoreText(text, { ids? })`: the notes ranked by their cosine with a text, with the centile of each score among all the indexed notes, and `missing`.
+
+## Passages
+
+`passageVectors({ notes? })` returns every passage of the indexed notes (or of `notes`), sorted by note then order: `ids` (`passageId(note, k)`, that is `note#k`), `passages` (`{ id, note, index, start, end, headings }`, where `start` and `end` are characters of the text given to `update`) and `vectors` (centred like the notes, `dims` floats each). They are the vectors computed while indexing: nothing is embedded again. Feed them to `analyzeVault` or `projectVault` for an atlas of passages (clusters, near duplicates, isolated passages, a map) instead of notes; `passageNote(id)` gives back the note. A note too short to have a passage has none.
 
 ## Models
 
