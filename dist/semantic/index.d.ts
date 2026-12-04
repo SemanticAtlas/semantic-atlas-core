@@ -16,6 +16,11 @@ export interface SemanticIndexSettings {
     minTokens: number;
     /** Keep code blocks in the passages. */
     includeCode: boolean;
+    /**
+     * What a passage may not go across: 'heading' (default: the sections under one heading are
+     * cut together) or 'section' (each section, e.g. a paragraph, is cut on its own).
+     */
+    passageBoundary?: 'heading' | 'section';
 }
 export declare const DEFAULT_SEMANTIC_SETTINGS: Readonly<SemanticIndexSettings>;
 /** The passage settings as the embedding session expects them. */
@@ -24,6 +29,7 @@ export declare function chunkSettings(s: SemanticIndexSettings): {
     overlapTokens: number;
     minTokens: number;
     excludeKinds: ('code' | 'query')[];
+    boundary: 'heading' | 'section';
 };
 export interface Passage {
     start: number;
@@ -74,6 +80,28 @@ export interface PassageItem {
     end: number;
     headings: string[];
 }
+/** A section: the consecutive passages of a note under one heading path (see `sectionVectors`). */
+export interface SectionItem {
+    /** `${note}#s${index}`. */
+    id: string;
+    note: string;
+    /** Order of the section in its note, from 0. */
+    index: number;
+    /** From the start of its first passage to the end of its last one. */
+    start: number;
+    end: number;
+    headings: string[];
+    /** Ids of its passages. */
+    passages: string[];
+}
+/** A passage close to another one, or to a text. */
+export interface PassageHit {
+    id: string;
+    score: number;
+    /** Centile of the score among random pairs of passages. */
+    centile: number;
+    passage: PassageItem;
+}
 /** Id of a passage: its note's id, `#`, and its order in the note. */
 export declare const passageId: (note: string, index: number) => string;
 /** Note of a passage id (the part before the last `#`). */
@@ -97,6 +125,7 @@ export declare class SemanticIndex {
     private readonly hashes;
     /** Sorted similarities of random pairs, and the index size they were drawn for. */
     private baseline;
+    private passageBaseline;
     private constructor();
     /** Opens the index of a store: its vectors are read back, or it is emptied if built otherwise. */
     /**
@@ -136,6 +165,8 @@ export declare class SemanticIndex {
     private bestPassage;
     /** Similarities of random pairs of notes, sorted; drawn again when the index grew or shrank by 10 %. */
     private randomPairs;
+    /** Centile of a similarity among random pairs of passages. */
+    private passageCentile;
     /** Centile (0 to 100) of a similarity among random pairs of notes of this index. */
     centileOf(similarity: number): number;
     /**
@@ -164,6 +195,7 @@ export declare class SemanticIndex {
      */
     scoreText(text: string, options?: {
         ids?: readonly string[];
+        level?: 'notes' | 'passages';
     }): Promise<{
         hits: {
             id: string;
@@ -172,6 +204,28 @@ export declare class SemanticIndex {
         }[];
         missing: string[];
     }>;
+    private passageVectorMap;
+    /**
+     * Passages closest to the passage `id` (`note#k`), with their centile among random pairs of
+     * passages; `otherNotes` keeps only passages of other notes (bridges between documents).
+     */
+    relatedPassages(id: string, k: number, options?: {
+        otherNotes?: boolean;
+        minCentile?: number;
+    }): PassageHit[];
+    /**
+     * Sections of the indexed notes (or of `notes`): the consecutive passages of a note under one
+     * heading path, with the normalised mean of their vectors. Ids `note#s<k>`. For an analysis or
+     * a map between notes and passages, from the same index.
+     */
+    sectionVectors(options?: {
+        notes?: readonly string[];
+    }): {
+        ids: string[];
+        sections: SectionItem[];
+        vectors: Float32Array;
+        dims: number;
+    };
     private noteVectorMap;
     /**
      * Every passage of the indexed notes (or of `notes`), sorted by note then order, with its

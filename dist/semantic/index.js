@@ -16,7 +16,7 @@ import { axisFromExamples, centileRank, scoreAxes } from '../analysis/axes.js';
 export const DEFAULT_SEMANTIC_SETTINGS = Object.freeze({ titleWeight: 0.2, maxChunkTokens: 256, overlapTokens: 32, minTokens: 8, includeCode: false });
 /** The passage settings as the embedding session expects them. */
 export function chunkSettings(s) {
-    return { maxTokens: s.maxChunkTokens, overlapTokens: s.overlapTokens, minTokens: s.minTokens, excludeKinds: s.includeCode ? ['query'] : ['code', 'query'] };
+    return { maxTokens: s.maxChunkTokens, overlapTokens: s.overlapTokens, minTokens: s.minTokens, excludeKinds: s.includeCode ? ['query'] : ['code', 'query'], boundary: s.passageBoundary ?? 'heading' };
 }
 /** Random pairs drawn for the centiles (enough for 0.5-point precision). */
 const CENTILE_PAIRS = 4000;
@@ -29,6 +29,45 @@ export class AxisError extends Error {
         this.axis = axis;
         this.name = 'AxisError';
     }
+}
+/** Similarities of up to CENTILE_PAIRS random pairs of the `n` vectors, sorted (deterministic draw). */
+function drawPairs(vectors, n, dims) {
+    const count = n < 2 ? 0 : Math.min(CENTILE_PAIRS, (n * (n - 1)) / 2);
+    const sims = new Float64Array(count);
+    // Deterministic draw (xorshift), so that the centiles do not change from one call to the next.
+    let s = 0x9e3779b9;
+    const next = (m) => {
+        s ^= s << 13;
+        s ^= s >>> 17;
+        s ^= s << 5;
+        return (s >>> 0) % m;
+    };
+    for (let p = 0; p < count; p++) {
+        const a = next(n);
+        let b = next(n - 1);
+        if (b >= a)
+            b++;
+        let dot = 0;
+        for (let d = 0; d < dims; d++)
+            dot += vectors[a * dims + d] * vectors[b * dims + d];
+        sims[p] = dot;
+    }
+    return sims.sort();
+}
+/** Centile (0 to 100) of `x` among sorted similarities; NaN without any. */
+function rankOf(sims, x) {
+    if (sims.length === 0)
+        return Number.NaN;
+    let lo = 0;
+    let hi = sims.length;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (sims[mid] < x)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    return (100 * lo) / sims.length;
 }
 /** Id of a passage: its note's id, `#`, and its order in the note. */
 export const passageId = (note, index) => `${note}#${index}`;
@@ -53,6 +92,7 @@ export class SemanticIndex {
     hashes = new Map();
     /** Sorted similarities of random pairs, and the index size they were drawn for. */
     baseline = null;
+    passageBaseline = null;
     constructor(embedder, store, spec, settingsKey, centring) {
         this.embedder = embedder;
         this.store = store;
@@ -69,7 +109,8 @@ export class SemanticIndex {
      */
     static async open(options) {
         const s = { ...DEFAULT_SEMANTIC_SETTINGS, ...options.settings };
-        const key = JSON.stringify([options.spec.assets.weights.sha256, s.titleWeight, s.maxChunkTokens, s.overlapTokens, s.minTokens, s.includeCode]);
+        // The default boundary keeps the key of indexes made before it existed (no rebuild).
+        const key = JSON.stringify([options.spec.assets.weights.sha256, s.titleWeight, s.maxChunkTokens, s.overlapTokens, s.minTokens, s.includeCode, ...(s.passageBoundary === 'section' ? ['section'] : [])]);
         const index = new SemanticIndex(options.embedder, options.store, options.spec, key, options.centring ?? 'language');
         const meta = await options.store.meta();
         if (!meta || meta.formatVersion !== INDEX_FORMAT_VERSION || meta.modelId !== options.spec.id || meta.settingsHash !== key) {
@@ -133,6 +174,7 @@ export class SemanticIndex {
         this.dirty = false;
         this.centredVersion = version;
         this.baseline = null;
+        this.passageBaseline = null;
     }
     hash(note) {
         return sha256Hex(new TextEncoder().encode(`${this.settingsKey}${SEP}${note.id}${SEP}${note.title}${SEP}${note.text}`));
@@ -213,45 +255,21 @@ export class SemanticIndex {
         if (this.baseline && Math.abs(this.baseline.size - n) <= 0.1 * this.baseline.size)
             return this.baseline.sims;
         const { ids, vectors, dims } = this.noteVectors();
-        const count = ids.length < 2 ? 0 : Math.min(CENTILE_PAIRS, (ids.length * (ids.length - 1)) / 2);
-        const sims = new Float64Array(count);
-        // Deterministic draw (xorshift), so that the centiles do not change from one call to the next.
-        let s = 0x9e3779b9;
-        const next = (m) => {
-            s ^= s << 13;
-            s ^= s >>> 17;
-            s ^= s << 5;
-            return (s >>> 0) % m;
-        };
-        for (let p = 0; p < count; p++) {
-            const a = next(ids.length);
-            let b = next(ids.length - 1);
-            if (b >= a)
-                b++;
-            let dot = 0;
-            for (let d = 0; d < dims; d++)
-                dot += vectors[a * dims + d] * vectors[b * dims + d];
-            sims[p] = dot;
+        this.baseline = { sims: drawPairs(vectors, ids.length, dims), size: n };
+        return this.baseline.sims;
+    }
+    /** Centile of a similarity among random pairs of passages. */
+    passageCentile(similarity) {
+        const n = this.passages.size;
+        if (!this.passageBaseline || Math.abs(this.passageBaseline.size - n) > 0.1 * this.passageBaseline.size) {
+            const { ids, vectors, dims } = this.passageVectors();
+            this.passageBaseline = { sims: drawPairs(vectors, ids.length, dims), size: n };
         }
-        sims.sort();
-        this.baseline = { sims, size: n };
-        return sims;
+        return rankOf(this.passageBaseline.sims, similarity);
     }
     /** Centile (0 to 100) of a similarity among random pairs of notes of this index. */
     centileOf(similarity) {
-        const sims = this.randomPairs();
-        if (sims.length === 0)
-            return Number.NaN;
-        let lo = 0;
-        let hi = sims.length;
-        while (lo < hi) {
-            const mid = (lo + hi) >> 1;
-            if (sims[mid] < similarity)
-                lo = mid + 1;
-            else
-                hi = mid;
-        }
-        return (100 * lo) / sims.length;
+        return rankOf(this.randomPairs(), similarity);
     }
     /**
      * Notes closest in meaning to `id`, with the passage that makes them close and their centile
@@ -343,7 +361,7 @@ export class SemanticIndex {
      */
     async scoreText(text, options = {}) {
         const q = await this.embedText(text);
-        const all = this.noteVectorMap();
+        const all = options.level === 'passages' ? this.passageVectorMap() : this.noteVectorMap();
         const scores = new Map();
         for (const [id, v] of all) {
             let s = 0;
@@ -359,6 +377,70 @@ export class SemanticIndex {
             .map((id) => ({ id, score: scores.get(id), centile: centileRank(sorted, scores.get(id)) }))
             .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
         return { hits, missing };
+    }
+    passageVectorMap() {
+        const { ids, vectors, dims } = this.passageVectors();
+        return new Map(ids.map((id, i) => [id, vectors.subarray(i * dims, (i + 1) * dims)]));
+    }
+    /**
+     * Passages closest to the passage `id` (`note#k`), with their centile among random pairs of
+     * passages; `otherNotes` keeps only passages of other notes (bridges between documents).
+     */
+    relatedPassages(id, k, options = {}) {
+        this.ensure();
+        const note = passageNote(id);
+        const index = Number(id.slice(note.length + 1));
+        const records = this.chunks.get(note);
+        const v = Number.isInteger(index) ? this.centredChunks.get(note)?.[index] : undefined;
+        if (!records || !v)
+            return [];
+        const self = `${note}${SEP}${index}`;
+        const min = options.minCentile ?? 0;
+        return this.passages
+            .search(v, k, (other) => other !== self && (!options.otherNotes || !other.startsWith(`${note}${SEP}`)))
+            .map((h) => {
+            const [n, i] = h.id.split(SEP);
+            const c = this.chunks.get(n)[Number(i)];
+            const passage = { id: passageId(n, Number(i)), note: n, index: Number(i), start: c.start, end: c.end, headings: [...c.headings] };
+            return { id: passage.id, score: h.score, centile: this.passageCentile(h.score), passage };
+        })
+            .filter((h) => !(h.centile < min));
+    }
+    /**
+     * Sections of the indexed notes (or of `notes`): the consecutive passages of a note under one
+     * heading path, with the normalised mean of their vectors. Ids `note#s<k>`. For an analysis or
+     * a map between notes and passages, from the same index.
+     */
+    sectionVectors(options = {}) {
+        const { passages, vectors, dims } = this.passageVectors(options);
+        const sections = [];
+        const sums = [];
+        passages.forEach((p, i) => {
+            const prev = sections[sections.length - 1];
+            const same = prev && prev.note === p.note && prev.headings.join('\u0000') === p.headings.join('\u0000');
+            let sum;
+            if (same) {
+                prev.passages.push(p.id);
+                prev.start = Math.min(prev.start, p.start);
+                prev.end = Math.max(prev.end, p.end);
+                sum = sums[sums.length - 1];
+            }
+            else {
+                const index = prev && prev.note === p.note ? prev.index + 1 : 0;
+                sections.push({ id: `${p.note}#s${index}`, note: p.note, index, start: p.start, end: p.end, headings: [...p.headings], passages: [p.id] });
+                sum = new Float32Array(dims);
+                sums.push(sum);
+            }
+            for (let d = 0; d < dims; d++)
+                sum[d] += vectors[i * dims + d];
+        });
+        const flat = new Float32Array(sections.length * dims);
+        sums.forEach((sum, i) => {
+            const norm = Math.hypot(...sum) || 1;
+            for (let d = 0; d < dims; d++)
+                flat[i * dims + d] = sum[d] / norm;
+        });
+        return { ids: sections.map((x) => x.id), sections, vectors: flat, dims };
     }
     noteVectorMap() {
         const { ids, vectors, dims } = this.noteVectors();

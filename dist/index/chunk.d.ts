@@ -18,13 +18,21 @@ export interface ChunkOptions {
     minTokens: number;
     /** Section kinds left out; code blocks and embedded queries by default. */
     excludeKinds?: readonly SectionKind[];
+    /**
+     * Where a chunk may not go across: 'heading' (default: the sections under one heading are
+     * chunked together) or 'section' (every section, e.g. each paragraph, is chunked on its own).
+     */
+    boundary?: 'heading' | 'section';
 }
 export interface Chunk {
     /** Text to embed: the heading path, a newline, then the passage. */
     text: string;
     /** Heading path, outermost first. */
     headings: string[];
-    /** Character range in `NoteInput.text` covered by the section the chunk comes from. */
+    /**
+     * Character range in `NoteInput.text` of the sections the chunk's text comes from (the
+     * overlap repeated from the previous chunk included).
+     */
     start: number;
     end: number;
 }
