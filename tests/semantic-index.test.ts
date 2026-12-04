@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
-import { SemanticIndex, type Embedder } from '../src/semantic/index';
+import { SemanticIndex, passageNote, type Embedder } from '../src/semantic/index';
 import { openIndexStore } from '../src/store/idb';
 import { MODELS } from '../src/models/download';
 import type { NoteInput } from '../src/model/contract';
@@ -183,6 +183,45 @@ describe('SemanticIndex axes', () => {
 		expect(r.hits[0]!.score).toBeGreaterThan(r.hits[1]!.score);
 		expect(r.hits[0]!.centile).toBeGreaterThanOrEqual(r.hits[1]!.centile);
 		expect(r.missing).toEqual(['nowhere.md']);
+		index.close();
+	});
+});
+
+describe('SemanticIndex passages', () => {
+	/** One passage per '|'-separated part of the text, headed by the note title. */
+	function passageEmbedder(): Embedder {
+		const base = fakeEmbedder();
+		return {
+			async embedNotes(ns, onNote) {
+				for (const n of ns) {
+					let start = 0;
+					const chunks = n.text.split('|').map((part, k) => {
+						const c: { start: number; end: number; headings: string[]; tokens: number; vector: Float32Array } = { start, end: start + part.length, headings: [n.title, `part ${k}`], tokens: 3, vector: new Float32Array(4) };
+						start += part.length + 1;
+						return c;
+					});
+					for (const c of chunks) c.vector = await base.embedQuery(n.text.slice(c.start, c.end));
+					onNote({ id: n.id, vector: await base.embedQuery(n.text), chunks, truncatedChunks: 0 });
+				}
+			},
+			embedQuery: (text) => base.embedQuery(text),
+		};
+	}
+
+	it('gives every passage with its note, place, headings and centred vector, without embedding again', async () => {
+		const embedder = passageEmbedder();
+		const index = await SemanticIndex.open({ embedder, store: await openIndexStore('p1', new IDBFactory()), spec });
+		await index.update([note('a.md', 'Jazz', 'bebop swing|saxophone solo'), note('b.md', 'Bread', 'flour oven bread')]);
+		const p = index.passageVectors();
+		expect(p.ids).toEqual(['a.md#0', 'a.md#1', 'b.md#0']);
+		expect(p.passages[1]).toEqual({ id: 'a.md#1', note: 'a.md', index: 1, start: 12, end: 26, headings: ['Jazz', 'part 1'] });
+		expect(p.dims).toBe(4);
+		expect(p.vectors.length).toBe(3 * 4);
+		// The vectors are those the search uses (centred like the notes).
+		expect(Array.from(p.vectors.subarray(8, 12))).not.toEqual([0, 0, 0, 0]);
+		expect(index.passageVectors({ notes: ['b.md', 'gone.md'] }).ids).toEqual(['b.md#0']);
+		expect(passageNote('a.md#1')).toBe('a.md');
+		expect(passageNote('dir/x#y.md#3')).toBe('dir/x#y.md');
 		index.close();
 	});
 });
