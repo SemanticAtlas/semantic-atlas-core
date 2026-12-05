@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
 
+## [0.25.0] - 2026-12-05
+
+### Added
+
+- Two-finger pinch in every view: `MapView`, `ExplorerView` and `RelationsView` zoom around the middle of the fingers and pan as it moves; `SpaceView` brings its camera closer or further. A second finger cancels the gesture the first one started (pan, selection, note drag). `installPinch` and `pinchCamera` for a host's own canvas.
+
 ## [0.24.0] - 2026-12-05
 
 ### Added
@@ -280,7 +286,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.21.1...v0.22.0
