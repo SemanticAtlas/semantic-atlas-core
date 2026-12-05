@@ -27,6 +27,7 @@ import {
 	type RestoreOptions,
 	type ViewState,
 } from '../render/view-state.js';
+import { installPinch, pinchCamera } from '../render/pinch.js';
 import { ALL_LAYERS, adjacency, inducedTriplets, neighbourhood, type Triplets } from './neighbourhood.js';
 
 export interface RelationsNode {
@@ -284,6 +285,19 @@ export class RelationsView {
 		container.append(this.root);
 		this.theme = readTheme(this.canvas);
 
+		// Two fingers zoom and pan (installed first: it takes their events from the gestures below).
+		this.cleanups.push(installPinch(this.canvas, {
+			start: () => {
+				this.onPointerCancel();
+				this.cancelMove?.();
+			},
+			move: (previous, next) => {
+				this.cam = pinchCamera(this.cam, previous, next);
+				this.userMovedCamera = true;
+				this.draw();
+				this.viewChange.schedule();
+			},
+		}));
 		this.listen(this.canvas, 'pointerdown', (e) => { this.onPointerDown(e); });
 		this.listen(this.canvas, 'pointermove', (e) => { this.onPointerMove(e); });
 		this.listen(this.canvas, 'pointerup', (e) => { this.onPointerUp(e); });
