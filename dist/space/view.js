@@ -12,6 +12,7 @@ import { cameraAxes, fitOrbit, MAX_PITCH, orbitEye, project, viewProjection } fr
 import { CAMERA_MOVE_MS, VIEW_CHANGE_DELAY_MS, checkViewState, debounced, prefersReducedMotion, } from '../render/view-state.js';
 import { readTheme } from '../render/theme.js';
 import { groundOccluder, groundPlane, shadowBounds, starField } from './environment.js';
+import { installPinch } from '../render/pinch.js';
 export const DEFAULT_SPACE_LABELS = {
     canvas: 'Space of the notes by meaning, in three dimensions',
     noWebgl: 'This device cannot draw in 3D (WebGL 2 is not available).',
@@ -262,6 +263,21 @@ export class SpaceView {
         this.listen(this.canvas, 'contextmenu', (e) => {
             e.preventDefault();
         });
+        // Two fingers bring the camera closer or further, and pan (installed first: it takes their events).
+        this.cleanups.push(installPinch(this.canvas, {
+            start: () => {
+                this.drag = null;
+                if (this.moveFrame !== null)
+                    this.doc.defaultView?.cancelAnimationFrame(this.moveFrame);
+                this.moveFrame = null;
+            },
+            move: (previous, next) => {
+                if (previous.distance >= 1 && next.distance >= 1)
+                    this.zoom(previous.distance / next.distance);
+                if (next.x !== previous.x || next.y !== previous.y)
+                    this.pan(-(next.x - previous.x), next.y - previous.y);
+            },
+        }));
         this.listen(this.canvas, 'pointerdown', (e) => {
             this.setHovered(-1);
             this.canvas.setPointerCapture(e.pointerId);

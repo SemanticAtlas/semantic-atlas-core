@@ -11,6 +11,7 @@ import { clampScale, fitCamera, screenToWorld, worldToScreen, zoomAt } from '../
 import { CameraMotion, VIEW_CHANGE_DELAY_MS, cameraFromState, cameraState, checkViewState, debounced, prefersReducedMotion, } from '../render/view-state.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme } from '../render/theme.js';
+import { installPinch, pinchCamera } from '../render/pinch.js';
 export const DEFAULT_EXPLORER_LABELS = {
     canvas: 'Map of the notes by meaning',
     legend: 'Legend (hover an entry to highlight its notes, select it to show them alone)',
@@ -94,6 +95,27 @@ export class ExplorerView {
         this.root.append(this.canvas, this.legendEl, this.status);
         container.append(this.root);
         this.theme = readTheme(this.canvas);
+        // Two fingers zoom and pan (installed first: it takes their events from the gestures below).
+        this.cleanups.push(installPinch(this.canvas, {
+            start: () => {
+                const d = this.nodeDrag;
+                if (d) {
+                    if (d.timer !== null)
+                        this.doc.defaultView?.clearTimeout(d.timer);
+                    if (d.moved)
+                        this.options.onNodeDrag?.(d.i, this.xs[d.i], this.ys[d.i], 'end', d.pin);
+                }
+                this.nodeDrag = null;
+                this.drag = null;
+                this.motion.cancel();
+            },
+            move: (previous, next) => {
+                this.cam = pinchCamera(this.cam, previous, next);
+                this.userMovedCamera = true;
+                this.draw();
+                this.viewChange.schedule();
+            },
+        }));
         this.listen(this.canvas, 'pointerdown', (e) => {
             this.setHovered(-1);
             this.canvas.setPointerCapture(e.pointerId);

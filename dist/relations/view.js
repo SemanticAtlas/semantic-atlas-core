@@ -5,6 +5,7 @@ import { pickNode } from '../render/hit.js';
 import { readTheme } from '../render/theme.js';
 import { colourOf } from '../map/view.js';
 import { VIEW_CHANGE_DELAY_MS, animateCamera, cameraFromState, cameraState, checkViewState, debounced, } from '../render/view-state.js';
+import { installPinch, pinchCamera } from '../render/pinch.js';
 import { ALL_LAYERS, adjacency, inducedTriplets, neighbourhood } from './neighbourhood.js';
 function withNodeStyles(data, styles) {
     const byId = new Map(styles.map((style) => [style.id, style]));
@@ -174,6 +175,19 @@ export class RelationsView {
         this.root.append(this.canvas, this.status, list);
         container.append(this.root);
         this.theme = readTheme(this.canvas);
+        // Two fingers zoom and pan (installed first: it takes their events from the gestures below).
+        this.cleanups.push(installPinch(this.canvas, {
+            start: () => {
+                this.onPointerCancel();
+                this.cancelMove?.();
+            },
+            move: (previous, next) => {
+                this.cam = pinchCamera(this.cam, previous, next);
+                this.userMovedCamera = true;
+                this.draw();
+                this.viewChange.schedule();
+            },
+        }));
         this.listen(this.canvas, 'pointerdown', (e) => { this.onPointerDown(e); });
         this.listen(this.canvas, 'pointermove', (e) => { this.onPointerMove(e); });
         this.listen(this.canvas, 'pointerup', (e) => { this.onPointerUp(e); });

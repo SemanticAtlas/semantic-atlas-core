@@ -10,6 +10,7 @@ import { clampScale, fitCamera, screenToWorld, worldToScreen, zoomAt } from '../
 import { CameraMotion, VIEW_CHANGE_DELAY_MS, cameraFromState, cameraState, checkViewState, debounced, prefersReducedMotion, } from '../render/view-state.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme } from '../render/theme.js';
+import { installPinch, pinchCamera } from '../render/pinch.js';
 export const DEFAULT_MAP_LABELS = {
     table: 'Clusters and their notes',
     legend: 'Clusters (select one to show it alone)',
@@ -98,6 +99,19 @@ export class MapView {
         this.root.append(this.canvas, this.legend, this.status, this.table);
         container.append(this.root);
         this.theme = readTheme(this.canvas);
+        // Two fingers zoom and pan (installed first: it takes their events from the gestures below).
+        this.cleanups.push(installPinch(this.canvas, {
+            start: () => {
+                this.drag = null;
+                this.motion.cancel();
+            },
+            move: (previous, next) => {
+                this.cam = pinchCamera(this.cam, previous, next);
+                this.userMovedCamera = true;
+                this.draw();
+                this.viewChange.schedule();
+            },
+        }));
         this.listen(this.canvas, 'pointerdown', (e) => {
             this.drag = { x: e.clientX, y: e.clientY, moved: false };
             this.canvas.setPointerCapture(e.pointerId);
