@@ -23,6 +23,7 @@ import {
 } from '../render/view-state.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme, type Theme } from '../render/theme.js';
+import { installPinch, pinchCamera } from '../render/pinch.js';
 import type { LegendEntry } from './encode.js';
 
 export type ExplorerEdgeKind = 'link' | 'embed' | 'property' | 'suggested';
@@ -179,6 +180,25 @@ export class ExplorerView {
 		container.append(this.root);
 		this.theme = readTheme(this.canvas);
 
+		// Two fingers zoom and pan (installed first: it takes their events from the gestures below).
+		this.cleanups.push(installPinch(this.canvas, {
+			start: () => {
+				const d = this.nodeDrag;
+				if (d) {
+					if (d.timer !== null) this.doc.defaultView?.clearTimeout(d.timer);
+					if (d.moved) this.options.onNodeDrag?.(d.i, this.xs[d.i]!, this.ys[d.i]!, 'end', d.pin);
+				}
+				this.nodeDrag = null;
+				this.drag = null;
+				this.motion.cancel();
+			},
+			move: (previous, next) => {
+				this.cam = pinchCamera(this.cam, previous, next);
+				this.userMovedCamera = true;
+				this.draw();
+				this.viewChange.schedule();
+			},
+		}));
 		this.listen(this.canvas, 'pointerdown', (e) => {
 			this.setHovered(-1);
 			this.canvas.setPointerCapture(e.pointerId);

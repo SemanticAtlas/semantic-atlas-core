@@ -32,3 +32,7 @@ interface ViewState {
 ## Colours of groups
 
 `<sa-relations>` draws a note with a `group` in `colourOf(group)`, the colour `<sa-map>` uses for the same cluster (Paul Tol's muted then light palettes, 18 colours, colour-blind safe; they repeat beyond 18). A legend gets the exact colour from `colourOf(group)` or the element's `groupColour(group)`; the colour does not depend on the theme. The group name is in the table of links (column **Group**) and in the tooltip of a note.
+
+## Touch
+
+Every view zooms with two fingers (pinch) around the middle of the fingers, and pans as that middle moves; the 3D space brings its camera closer or further. A single finger keeps the view's own gestures (pan, select, drag a note); when a second finger touches, the gesture the first one started is cancelled. `installPinch` and `pinchCamera` (in `render/pinch`) give the same gesture to a host's own canvas.
