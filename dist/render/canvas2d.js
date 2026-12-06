@@ -27,7 +27,7 @@ export function drawGraph(ctx, s) {
         ctx.globalAlpha = dimmed && !strong ? 0.25 : 0.8;
         ctx.strokeStyle = strong ? theme.accent : theme.edge;
         ctx.fillStyle = ctx.strokeStyle;
-        ctx.lineWidth = strong ? 2 : 1;
+        ctx.lineWidth = (strong ? 2 : 1) * (s.linkWidth ?? 1);
         ctx.setLineDash(DASH[s.kinds[k] ?? 'link']);
         const len = Math.hypot(b.x - a.x, b.y - a.y);
         if (len < 1e-3)
@@ -41,7 +41,7 @@ export function drawGraph(ctx, s) {
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(tipX, tipY);
         ctx.stroke();
-        if (len > 3 * end) {
+        if (s.showArrows !== false && len > 3 * end) {
             ctx.setLineDash([]);
             ctx.beginPath();
             ctx.moveTo(tipX, tipY);
@@ -60,7 +60,7 @@ export function drawGraph(ctx, s) {
         const strong = dimmed && touchesSelection(i, j);
         ctx.globalAlpha = dimmed && !strong ? 0.2 : 0.65;
         ctx.strokeStyle = strong ? theme.accent : theme.edge;
-        ctx.lineWidth = strong ? 2 : 1;
+        ctx.lineWidth = (strong ? 2 : 1) * (s.linkWidth ?? 1);
         ctx.setLineDash(kind === 'semantic' ? [2, 6] : [8, 4, 2, 4, 2, 4]);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
@@ -106,12 +106,16 @@ export function drawGraph(ctx, s) {
     ctx.font = theme.font;
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
-    const priority = (i) => i === s.selected || i === s.hovered || i === s.focus ? 3 : s.highlighted.has(i) ? 2 : cam.scale >= 1.2 ? 1 : 0;
+    const priority = (i) => i === s.selected || i === s.hovered || i === s.focus ? 3 : s.showAllLabels === false ? 0 : s.highlighted.has(i) ? 2 : s.showAllLabels === true || cam.scale >= 1.2 ? 1 : 0;
     const order = Array.from({ length: s.xs.length }, (_, i) => i)
         .filter((i) => priority(i) > 0)
         .sort((a, b) => priority(b) - priority(a) || (s.degrees[b] ?? 0) - (s.degrees[a] ?? 0) || a - b);
     const boxes = [];
     for (const i of order) {
+        const threshold = s.labelFade ?? 0;
+        ctx.globalAlpha = priority(i) === 3 || threshold <= 0 ? 1 : Math.min(1, Math.max(0, cam.scale / threshold));
+        if (ctx.globalAlpha === 0)
+            continue;
         const label = s.labels[i] ?? '';
         if (!label)
             continue;

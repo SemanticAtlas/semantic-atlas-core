@@ -37,6 +37,12 @@ export interface GraphScene {
     sizes?: readonly (number | null)[];
     /** Factor applied to every node radius (default 1). */
     nodeScale?: number;
+    /** False limits labels to selected, focused and hovered nodes; true shows all without overlaps. */
+    showAllLabels?: boolean;
+    showArrows?: boolean;
+    linkWidth?: number;
+    /** Zoom threshold below which non-focused labels fade; zero disables fading. */
+    labelFade?: number;
     theme: Theme;
     pixelRatio: number;
 }

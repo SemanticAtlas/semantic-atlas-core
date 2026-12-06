@@ -134,6 +134,8 @@ export declare class RelationsView {
     private colours;
     private sizes;
     private scale;
+    private display;
+    private layout;
     private theme;
     private frame;
     private disposed;
@@ -151,6 +153,15 @@ export declare class RelationsView {
     /** Multiplies every node radius by `scale` (0.25 to 4; 1 by default), without moving the notes. */
     setNodeScale(scale: number): void;
     nodeScale(): number;
+    /** Update graph drawing without restarting the layout or changing the camera. */
+    setDisplay(display: {
+        showAllLabels: boolean;
+        showArrows: boolean;
+        linkWidth: number;
+        labelFade?: number;
+    }): void;
+    /** Switch layout without changing the selected note. */
+    setLayout(layout: 'force' | 'static'): void;
     setFocus(id: string | null, depth?: number): void;
     /** Re-reads the colours (call it when the theme changes). */
     refreshTheme(): void;

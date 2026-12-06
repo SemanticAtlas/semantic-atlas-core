@@ -20,7 +20,7 @@ export interface ModelSpec {
     license: string;
     licenseUrl: string;
     sourceUrl: string;
-    modelType: 'bert' | 'modernbert' | 'qwen3';
+    modelType: 'bert' | 'modernbert' | 'qwen3' | 'mistral_contrastive';
     /** Dimensions of the vectors used (after `outputDims`). */
     dims: number;
     maxTokens: number;
@@ -40,6 +40,8 @@ export interface ModelSpec {
     };
     totalBytes: number;
 }
+/** Clipstral requires its own backend; it cannot be loaded by the current WASM embedder. */
+export declare const CLIPSTRAL_MODEL: ModelSpec;
 export declare const MODELS: {
     readonly 'granite-r2-q8_0': ModelSpec;
     readonly 'qwen3-0.6b-q8_0': ModelSpec;
