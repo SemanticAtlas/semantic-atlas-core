@@ -10,6 +10,7 @@ import type { Atlas, ForceParams, Simulation } from '../atlas.js';
 import type { EdgeInput } from '../model/contract.js';
 import type { LinkGraph, LinkLayer } from '../model/graph.js';
 import { drawGraph, type GraphOverlay } from '../render/canvas2d.js';
+import { relationsStaticLayout } from './static-layout.js';
 import { clampScale, fitCamera, screenToWorld, zoomAt, type Camera } from '../render/camera.js';
 import { components, packComponents, type Components } from '../render/pack.js';
 import { pickNode } from '../render/hit.js';
@@ -224,6 +225,8 @@ export class RelationsView {
 	private colours: (string | null)[] = [];
 	private sizes: (number | null)[] = [];
 	private scale = 1;
+	private display: { showAllLabels: boolean; showArrows: boolean; linkWidth: number; labelFade: number } | null = null;
+	private layout: 'force' | 'static' = 'force';
 	private theme: Theme;
 	private frame: number | null = null;
 	private disposed = false;
@@ -350,6 +353,20 @@ export class RelationsView {
 
 	nodeScale(): number {
 		return this.scale;
+	}
+
+	/** Update graph drawing without restarting the layout or changing the camera. */
+	setDisplay(display: { showAllLabels: boolean; showArrows: boolean; linkWidth: number; labelFade?: number }): void {
+		this.display = { ...display, linkWidth: Number.isFinite(display.linkWidth) ? Math.min(4, Math.max(0.25, display.linkWidth)) : 1,
+			labelFade: typeof display.labelFade === 'number' && Number.isFinite(display.labelFade) ? Math.min(4, Math.max(0, display.labelFade)) : 0 };
+		this.draw();
+	}
+
+	/** Switch layout without changing the selected note. */
+	setLayout(layout: 'force' | 'static'): void {
+		if (layout === this.layout) return;
+		this.layout = layout;
+		if (this.graph) this.restartSimulation();
 	}
 
 	setFocus(id: string | null, depth = this.depth): void {
@@ -551,6 +568,14 @@ export class RelationsView {
 		this.simY = new Float32Array(n);
 		this.userMovedCamera = false;
 		if (n === 0) {
+			this.draw();
+			return;
+		}
+		if (this.layout === 'static') {
+			const positions = relationsStaticLayout(this.items.map((item) => item.id), this.focusId);
+			this.xs.set(positions.xs);
+			this.ys.set(positions.ys);
+			this.fit();
 			this.draw();
 			return;
 		}
@@ -856,6 +881,7 @@ export class RelationsView {
 			colours: this.colours,
 			sizes: this.sizes,
 			nodeScale: this.scale,
+			...(this.display ?? {}),
 			theme: this.theme,
 			pixelRatio: this.doc.defaultView?.devicePixelRatio ?? 1,
 		});
@@ -896,7 +922,7 @@ export class RelationsView {
 			this.sim.pin(ptr.node, w.x - (this.offX[c] ?? 0), w.y - (this.offY[c] ?? 0));
 			this.userMovedCamera = true;
 			this.reheat(0.3);
-		} else {
+		} else if (ptr.node < 0) {
 			this.cancelMove?.();
 			this.cam = { ...this.cam, x: this.cam.x - (p.x - ptr.lastX) / this.cam.scale, y: this.cam.y - (p.y - ptr.lastY) / this.cam.scale };
 			this.userMovedCamera = true;

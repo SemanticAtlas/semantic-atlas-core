@@ -40,6 +40,10 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 
 `new RelationsView(container, atlas, { labels, onOpen, showUnresolved, reducedMotion, layers, params, seed })`; `onOpen(id, info?)` receives `{ unresolved: true }` for a ghost note, then `setData`, `setFocus(id, depth)`, `refreshTheme()` and `dispose()`. This suits hosts with several windows (each window has its own element registry) or their own component system. Add `RELATIONS_CSS` (or equivalent styles) to the page.
 
+`view.setDisplay({ showAllLabels, showArrows, linkWidth, labelFade })` changes display without restarting the layout. With `showAllLabels: false`, focused, selected and hovered nodes keep their labels; with `true`, other labels are drawn when they fit without overlaps. `linkWidth` is clamped from 0.25 to 4. Optional `labelFade` is a zoom threshold from 0 to 4: below it, other labels progressively fade; zero disables fading. Views that do not call this method keep their existing drawing behavior.
+
+`view.setLayout('static')` uses a deterministic radial placement, grouping identifiers by their first path segment and centering the local focus. The same identifiers and focus give the same positions regardless of input order; adding or removing identifiers can change the layout. It does not start a simulation. `view.setLayout('force')` returns to the force layout. In static mode, dragging the background pans; nodes are not draggable.
+
 ## Interaction
 
 | Action | Mouse or touch | Keyboard (canvas focused) |

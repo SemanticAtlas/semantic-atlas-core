@@ -37,6 +37,50 @@ const mount = (options: Partial<ConstructorParameters<typeof RelationsView>[2]> 
 };
 
 describe('RelationsView', () => {
+	it('uses no simulation in deterministic mode and restores the force layout when selected', () => {
+		const simulation = vi.spyOn(atlas, 'createSimulation');
+		const view = mount();
+		view.setLayout('static');
+		view.setData(data);
+		expect(simulation).not.toHaveBeenCalled();
+		view.setLayout('force');
+		expect(simulation).toHaveBeenCalledOnce();
+		view.dispose();
+		simulation.mockRestore();
+	});
+	it('can show only focused and hovered labels and hide explicit arrowheads', () => {
+		host = document.createElement('div');
+		const ctx = {
+			save: vi.fn(), restore: vi.fn(), setTransform: vi.fn(), clearRect: vi.fn(), setLineDash: vi.fn(),
+			beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), stroke: vi.fn(), arc: vi.fn(), fill: vi.fn(),
+			measureText: vi.fn(() => ({ width: 10 })), strokeText: vi.fn(), fillText: vi.fn<CanvasRenderingContext2D['fillText']>(),
+		};
+		drawGraph(ctx as unknown as CanvasRenderingContext2D, {
+			cam: { x: 0, y: 0, scale: 4, width: 300, height: 100 },
+			xs: Float32Array.of(-20, 0, 20), ys: Float32Array.of(0, 0, 0), labels: ['A', 'B', 'C'], degrees: [1, 2, 1],
+			rows: Uint32Array.of(0), cols: Uint32Array.of(1), kinds: ['link'], ghosts: new Set(),
+			selected: 1, hovered: 2, focus: 1, highlighted: new Set([0, 2]),
+			showAllLabels: false, showArrows: false, linkWidth: 3,
+			theme: DEFAULT_THEME, pixelRatio: 1,
+		});
+		expect(ctx.fillText.mock.calls.map((call) => call[0])).toEqual(['B', 'C']);
+		expect(ctx.closePath).not.toHaveBeenCalled();
+	});
+	it('fades ordinary labels below the configured zoom threshold', () => {
+		host = document.createElement('div');
+		const alpha: number[] = [];
+		const ctx = {
+			globalAlpha: 1, save: vi.fn(), restore: vi.fn(), setTransform: vi.fn(), clearRect: vi.fn(), setLineDash: vi.fn(),
+			beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), arc: vi.fn(), fill: vi.fn(),
+			measureText: vi.fn(() => ({ width: 10 })), strokeText: vi.fn(), fillText: vi.fn(() => { alpha.push(ctx.globalAlpha); }),
+		};
+		drawGraph(ctx as unknown as CanvasRenderingContext2D, {
+			cam: { x: 0, y: 0, scale: 1, width: 200, height: 100 }, xs: Float32Array.of(0, 40), ys: Float32Array.of(0, 0),
+			labels: ['selected', 'other'], degrees: [0, 0], rows: new Uint32Array(0), cols: new Uint32Array(0), kinds: [], ghosts: new Set(),
+			selected: 0, hovered: -1, focus: -1, highlighted: new Set(), showAllLabels: true, labelFade: 2, theme: DEFAULT_THEME, pixelRatio: 1,
+		});
+		expect(alpha).toEqual([1, 0.5]);
+	});
 	it('draws semantic and suggested overlays with distinct undirected line styles', () => {
 		host = document.createElement('div');
 		const ctx = {

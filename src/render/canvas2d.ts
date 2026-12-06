@@ -39,6 +39,12 @@ export interface GraphScene {
 	sizes?: readonly (number | null)[];
 	/** Factor applied to every node radius (default 1). */
 	nodeScale?: number;
+	/** False limits labels to selected, focused and hovered nodes; true shows all without overlaps. */
+	showAllLabels?: boolean;
+	showArrows?: boolean;
+	linkWidth?: number;
+	/** Zoom threshold below which non-focused labels fade; zero disables fading. */
+	labelFade?: number;
 	theme: Theme;
 	pixelRatio: number;
 }
@@ -74,7 +80,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void {
 		ctx.globalAlpha = dimmed && !strong ? 0.25 : 0.8;
 		ctx.strokeStyle = strong ? theme.accent : theme.edge;
 		ctx.fillStyle = ctx.strokeStyle;
-		ctx.lineWidth = strong ? 2 : 1;
+		ctx.lineWidth = (strong ? 2 : 1) * (s.linkWidth ?? 1);
 		ctx.setLineDash(DASH[s.kinds[k] ?? 'link']);
 		const len = Math.hypot(b.x - a.x, b.y - a.y);
 		if (len < 1e-3) continue;
@@ -87,7 +93,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void {
 		ctx.moveTo(a.x, a.y);
 		ctx.lineTo(tipX, tipY);
 		ctx.stroke();
-		if (len > 3 * end) {
+		if (s.showArrows !== false && len > 3 * end) {
 			ctx.setLineDash([]);
 			ctx.beginPath();
 			ctx.moveTo(tipX, tipY);
@@ -106,7 +112,7 @@ export function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void {
 		const strong = dimmed && touchesSelection(i, j);
 		ctx.globalAlpha = dimmed && !strong ? 0.2 : 0.65;
 		ctx.strokeStyle = strong ? theme.accent : theme.edge;
-		ctx.lineWidth = strong ? 2 : 1;
+		ctx.lineWidth = (strong ? 2 : 1) * (s.linkWidth ?? 1);
 		ctx.setLineDash(kind === 'semantic' ? [2, 6] : [8, 4, 2, 4, 2, 4]);
 		ctx.beginPath();
 		ctx.moveTo(a.x, a.y);
@@ -154,12 +160,15 @@ export function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void {
 	ctx.textBaseline = 'middle';
 	ctx.lineJoin = 'round';
 	const priority = (i: number): number =>
-		i === s.selected || i === s.hovered || i === s.focus ? 3 : s.highlighted.has(i) ? 2 : cam.scale >= 1.2 ? 1 : 0;
+		i === s.selected || i === s.hovered || i === s.focus ? 3 : s.showAllLabels === false ? 0 : s.highlighted.has(i) ? 2 : s.showAllLabels === true || cam.scale >= 1.2 ? 1 : 0;
 	const order = Array.from({ length: s.xs.length }, (_, i) => i)
 		.filter((i) => priority(i) > 0)
 		.sort((a, b) => priority(b) - priority(a) || (s.degrees[b] ?? 0) - (s.degrees[a] ?? 0) || a - b);
 	const boxes: [number, number, number, number][] = [];
 	for (const i of order) {
+		const threshold = s.labelFade ?? 0;
+		ctx.globalAlpha = priority(i) === 3 || threshold <= 0 ? 1 : Math.min(1, Math.max(0, cam.scale / threshold));
+		if (ctx.globalAlpha === 0) continue;
 		const label = s.labels[i] ?? '';
 		if (!label) continue;
 		const p = worldToScreen(cam, s.xs[i]!, s.ys[i]!);
