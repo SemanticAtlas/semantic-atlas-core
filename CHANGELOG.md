@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
 
+## [0.26.1] - 2026-12-11
+
+### Fixed
+
+- Link graph, explorer and map: when the view was resized during an animated camera move (opening in a panel, dragging a split), the move put back the earlier size, and the part of the canvas below it kept old frames (nodes drawn twice). A camera target or an animation frame now keeps the current size of the view, and each frame clears the whole canvas. `keepSize` is exported with the camera helpers.
+
 ## [0.26.0] - 2026-12-06
 
 ### Added
@@ -293,7 +299,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.26.1...HEAD
+[0.26.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.26.0...v0.26.1
+[0.26.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.23.0...v0.24.0
 [0.23.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.22.0...v0.23.0

@@ -1,3 +1,10 @@
+/**
+ * `cam` with the size of the view: a camera target or a frame of an animated move was computed
+ * with the size at its start, and the view may have been resized since.
+ */
+export function keepSize(cam, size) {
+    return { ...cam, width: size.width, height: size.height };
+}
 export const MIN_SCALE = 1 / 64;
 export const MAX_SCALE = 64;
 export const clampScale = (s) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, s));

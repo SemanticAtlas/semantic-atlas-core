@@ -1,6 +1,6 @@
 import { drawGraph } from '../render/canvas2d.js';
 import { relationsStaticLayout } from './static-layout.js';
-import { clampScale, fitCamera, screenToWorld, zoomAt } from '../render/camera.js';
+import { clampScale, fitCamera, keepSize, screenToWorld, zoomAt } from '../render/camera.js';
 import { components, packComponents } from '../render/pack.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme } from '../render/theme.js';
@@ -709,12 +709,12 @@ export class RelationsView {
         this.cancelMove = null;
         this.userMovedCamera = true;
         if (!animate || this.options.reducedMotion) {
-            this.cam = to;
+            this.cam = keepSize(to, this.cam);
             this.draw();
             return;
         }
         this.cancelMove = animateCamera(this.doc.defaultView, this.cam, to, (cam) => {
-            this.cam = cam;
+            this.cam = keepSize(cam, this.cam);
             this.draw();
         }, () => {
             this.cancelMove = null;

@@ -6,6 +6,14 @@ export interface Camera {
     width: number;
     height: number;
 }
+/**
+ * `cam` with the size of the view: a camera target or a frame of an animated move was computed
+ * with the size at its start, and the view may have been resized since.
+ */
+export declare function keepSize(cam: Camera, size: {
+    width: number;
+    height: number;
+}): Camera;
 export declare const MIN_SCALE: number;
 export declare const MAX_SCALE = 64;
 export declare const clampScale: (s: number) => number;

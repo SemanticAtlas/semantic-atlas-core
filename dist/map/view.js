@@ -6,7 +6,8 @@
  * Application-neutral, like RelationsView: the host gives the data, the labels in its language
  * and receives `onOpen(id)`.
  */
-import { clampScale, fitCamera, screenToWorld, worldToScreen, zoomAt } from '../render/camera.js';
+import { clampScale, fitCamera, keepSize, screenToWorld, worldToScreen, zoomAt } from '../render/camera.js';
+import { clearCanvas } from '../render/canvas2d.js';
 import { CameraMotion, VIEW_CHANGE_DELAY_MS, cameraFromState, cameraState, checkViewState, debounced, prefersReducedMotion, } from '../render/view-state.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme } from '../render/theme.js';
@@ -79,7 +80,7 @@ export class MapView {
                 this.options.onViewChange?.(this.getViewState());
         });
         this.motion = new CameraMotion(view, () => this.options.reducedMotion ?? prefersReducedMotion(view), () => this.cam, (cam) => {
-            this.cam = cam;
+            this.cam = keepSize(cam, this.cam);
             this.draw();
         });
         this.labels = { ...DEFAULT_MAP_LABELS, ...options.labels };
@@ -364,8 +365,7 @@ export class MapView {
         const { cam, theme } = this;
         const ratio = this.doc.defaultView?.devicePixelRatio ?? 1;
         ctx.save();
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        ctx.clearRect(0, 0, cam.width, cam.height);
+        clearCanvas(ctx, ratio, cam);
         const pts = this.data.points;
         const focusGroup = this.highlightedGroup;
         // Points: dimmed when filtered out or outside the highlighted cluster.

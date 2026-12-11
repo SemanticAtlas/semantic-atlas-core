@@ -53,5 +53,13 @@ export declare function graphNodeRadius(node: {
     size?: number | null;
     scale?: number;
 }): number;
+/**
+ * Clears the whole bitmap of the canvas, then draws in CSS pixels. Clearing only the camera's
+ * rectangle would leave old frames below it when the canvas is larger than the camera.
+ */
+export declare function clearCanvas(ctx: CanvasRenderingContext2D, ratio: number, cam: {
+    width: number;
+    height: number;
+}): void;
 export declare function drawGraph(ctx: CanvasRenderingContext2D, s: GraphScene): void;
 //# sourceMappingURL=canvas2d.d.ts.map

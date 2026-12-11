@@ -7,11 +7,21 @@ export function graphNodeRadius(node) {
     const base = typeof size === 'number' && Number.isFinite(size) ? 2.5 + 5 * Math.sqrt(Math.min(1, Math.max(0, size))) : nodeRadius(node.degree);
     return base * (node.scale ?? 1);
 }
+/**
+ * Clears the whole bitmap of the canvas, then draws in CSS pixels. Clearing only the camera's
+ * rectangle would leave old frames below it when the canvas is larger than the camera.
+ */
+export function clearCanvas(ctx, ratio, cam) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // A context of a test, or of an offscreen surface, may come without its canvas.
+    const canvas = ctx.canvas;
+    ctx.clearRect(0, 0, canvas ? canvas.width : cam.width * ratio, canvas ? canvas.height : cam.height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+}
 export function drawGraph(ctx, s) {
     const { cam, theme } = s;
     ctx.save();
-    ctx.setTransform(s.pixelRatio, 0, 0, s.pixelRatio, 0, 0);
-    ctx.clearRect(0, 0, cam.width, cam.height);
+    clearCanvas(ctx, s.pixelRatio, cam);
     const dimmed = s.selected >= 0;
     const touchesSelection = (i, j) => i === s.selected || j === s.selected;
     const radius = (i) => graphNodeRadius({ degree: s.degrees[i] ?? 0, size: s.sizes?.[i] ?? null, scale: s.nodeScale ?? 1 });
