@@ -11,7 +11,7 @@ import type { EdgeInput } from '../model/contract.js';
 import type { LinkGraph, LinkLayer } from '../model/graph.js';
 import { drawGraph, type GraphOverlay } from '../render/canvas2d.js';
 import { relationsStaticLayout } from './static-layout.js';
-import { clampScale, fitCamera, screenToWorld, zoomAt, type Camera } from '../render/camera.js';
+import { clampScale, fitCamera, keepSize, screenToWorld, zoomAt, type Camera } from '../render/camera.js';
 import { components, packComponents, type Components } from '../render/pack.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme, type Theme } from '../render/theme.js';
@@ -824,7 +824,7 @@ export class RelationsView {
 		this.cancelMove = null;
 		this.userMovedCamera = true;
 		if (!animate || this.options.reducedMotion) {
-			this.cam = to;
+			this.cam = keepSize(to, this.cam);
 			this.draw();
 			return;
 		}
@@ -833,7 +833,7 @@ export class RelationsView {
 			this.cam,
 			to,
 			(cam) => {
-				this.cam = cam;
+				this.cam = keepSize(cam, this.cam);
 				this.draw();
 			},
 			() => {

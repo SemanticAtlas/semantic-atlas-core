@@ -7,7 +7,8 @@
  * previous note (announced in the status line), Enter opens the selected note, Escape clears
  * the selection.
  */
-import { clampScale, fitCamera, screenToWorld, worldToScreen, zoomAt, type Camera } from '../render/camera.js';
+import { clampScale, fitCamera, keepSize, screenToWorld, worldToScreen, zoomAt, type Camera } from '../render/camera.js';
+import { clearCanvas } from '../render/canvas2d.js';
 import {
 	CameraMotion,
 	VIEW_CHANGE_DELAY_MS,
@@ -160,7 +161,7 @@ export class ExplorerView {
 			() => this.options.reducedMotion ?? prefersReducedMotion(view),
 			() => this.cam,
 			(cam) => {
-				this.cam = cam;
+				this.cam = keepSize(cam, this.cam);
 				this.draw();
 			},
 		);
@@ -657,8 +658,7 @@ export class ExplorerView {
 		const { cam, theme } = this;
 		const ratio = this.doc.defaultView?.devicePixelRatio ?? 1;
 		ctx.save();
-		ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-		ctx.clearRect(0, 0, cam.width, cam.height);
+		clearCanvas(ctx, ratio, cam);
 		const nodes = this.data.nodes;
 		const on = (i: number): boolean => this.visible[i] === true && (this.highlighted === null || this.highlighted.has(i));
 		const screen = (i: number): { x: number; y: number } => worldToScreen(cam, this.xs[i]!, this.ys[i]!);
