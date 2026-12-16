@@ -18,7 +18,7 @@ view.dispose();
 
 ## Reading
 
-- **Colours**: Paul Tol's palettes (18 colours readable with colour-blindness), chosen by the cluster's stable identifier, so a cluster keeps its colour from one analysis to the next. Each name is drawn on the map and in the legend, so colour is never the only cue.
+- **Colours**: Paul Tol's palettes (18 colours readable with colour-blindness), chosen by the cluster's stable identifier, so a cluster keeps its colour from one analysis to the next. Each name is drawn on the map and in the legend, so colour is never the only cue. `PALETTES` names the palettes a host can offer: `muted` (this one, the default), `vibrant` (Paul Tol's, 7 colours) and `okabe-ito` (Okabe and Ito's, 8 colours, grey instead of black), all readable with colour-blindness; `colourOf(group, palette)` gives a group's colour in one of them.
 - **Size** of a point: the `size` given, 0 to 1. Centrality, the cosine to the cluster centroid, is a good default.
 - **Names**: drawn larger for larger clusters, kept inside the frame, and skipped when they would overlap a larger one.
 - **Instability**: a cluster whose stability is below 0.6 is marked as unstable in the table.

@@ -3,7 +3,7 @@
  * number (date, PageRank, relevance), size by a number. Numbers are mapped by rank, so that a few
  * extreme values do not flatten the rest. Missing values stay visible, in grey, never as zero.
  */
-import { PALETTE } from '../map/view.js';
+import { PALETTES, type PaletteName } from '../map/view.js';
 
 /** Colour-blind-safe sequential scale (viridis, 9 steps, dark to light). */
 export const SEQUENTIAL = ['#440154', '#472d7b', '#3b528b', '#2c728e', '#21918c', '#28ae80', '#5ec962', '#addc30', '#fde725'] as const;
@@ -24,8 +24,10 @@ export interface CategoricalEncoding {
 }
 
 export interface CategoricalOptions {
-	/** Categories with their own colour (default 17; the 18th colour is reserved for "other"). */
+	/** Categories with their own colour (default: one less than the size of the palette). */
 	max?: number;
+	/** Palette of the categories (`muted` by default). */
+	palette?: PaletteName;
 	/** Fixed colour of a category (for example a cluster's). */
 	colourOf?: (value: string) => string;
 	otherLabel?: string;
@@ -33,7 +35,8 @@ export interface CategoricalOptions {
 }
 
 export function categoricalColours(values: readonly (string | null | undefined)[], options: CategoricalOptions = {}): CategoricalEncoding {
-	const max = options.max ?? PALETTE.length - 1;
+	const palette: readonly string[] = PALETTES[options.palette ?? 'muted'];
+	const max = options.max ?? palette.length - 1;
 	const members = new Map<string, number[]>();
 	const missing: number[] = [];
 	values.forEach((v, i) => {
@@ -54,7 +57,7 @@ export function categoricalColours(values: readonly (string | null | undefined)[
 			other.push(...idx);
 			return;
 		}
-		const colour = options.colourOf?.(value) ?? PALETTE[rank % PALETTE.length]!;
+		const colour = options.colourOf?.(value) ?? palette[rank % palette.length]!;
 		for (const i of idx) colours[i] = colour;
 		legend.push({ label: value, colour, count: idx.length, members: idx });
 	});

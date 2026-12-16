@@ -65,7 +65,7 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 - **Node size** grows with the number of links.
 - **Labels** are always shown for the selected, hovered and focused notes and for the neighbours of the selection. Everyone else is labelled when zoomed in, the most linked first, skipping labels that would overlap.
 - **Status line** (`role="status"`): number of notes, links and unresolved links.
-- **Colours** come from CSS custom properties, so the host's light or dark theme decides: `--sa-node`, `--sa-accent`, `--sa-edge`, `--sa-text`, `--sa-background`, `--sa-font`, and `--sa-semantic` for the semantic overlays.
+- **Colours** come from CSS custom properties, so the host's light or dark theme decides: `--sa-node`, `--sa-accent`, `--sa-edge`, `--sa-text`, `--sa-background`, `--sa-font`, and `--sa-semantic` for the semantic overlays. Group colours come from a palette: `setPalette(name)` (the `palette` property of `<sa-relations>`, see `PALETTES`) changes it without moving the notes, and `groupColour(group)` follows it, for a legend.
 
 ## Motion and resources
 
