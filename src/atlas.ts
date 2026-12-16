@@ -2,7 +2,7 @@
  * Entry point of the core: loads the Rust engine (WebAssembly) and exposes the
  * operations of the atlas on the neutral input contract.
  */
-import { loadEngine, type ForceParams, type Simulation } from '@semanticatlas/engine';
+import { loadEngine, type ForceParams, type Simulation, type SimulationOptions } from '@semanticatlas/engine';
 import type { EdgeInput } from './model/contract.js';
 import { buildLinkGraph, type CsrMatrix, type LinkGraph } from './model/graph.js';
 
@@ -17,11 +17,11 @@ export interface Atlas {
 	randomSequence(seed: number, length: number): Uint32Array;
 	/** CSR matrix from (row, column, weight) triplets; duplicates are summed. */
 	csrFromTriplets(n: number, rows: Uint32Array, cols: Uint32Array, vals: Float32Array): CsrMatrix;
-	/** Force simulation on the links of `m` (a symmetric matrix), see the engine. */
-	createSimulation(m: CsrMatrix, params?: Partial<ForceParams>, seed?: number): Simulation;
+	/** Force simulation on the links of `m` (a symmetric matrix), see the engine; `options.weighted` multiplies each link's stiffness by its weight. */
+	createSimulation(m: CsrMatrix, params?: Partial<ForceParams>, seed?: number, options?: SimulationOptions): Simulation;
 }
 
-export type { ForceParams, Simulation };
+export type { ForceParams, Simulation, SimulationOptions };
 
 /**
  * Loads the engine from the bytes of `engine.wasm` (or a compiled module) given by the
@@ -37,6 +37,6 @@ export async function createAtlas(engineWasm: BufferSource | WebAssembly.Module)
 		symmetrize: (m) => engine.symmetrize(m),
 		randomSequence: (seed, length) => engine.rngSequence(seed, length),
 		csrFromTriplets: csr,
-		createSimulation: (m, params, seed) => engine.createSimulation(m, params, seed),
+		createSimulation: (m, params, seed, options) => engine.createSimulation(m, params, seed, options),
 	};
 }
