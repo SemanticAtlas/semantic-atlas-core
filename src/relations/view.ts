@@ -158,6 +158,8 @@ export const RELATIONS_CSS = `
 `;
 
 const MAX_SETTLE_TICKS = 5000;
+/** Temperature the layout goes on from when the forces change (semantic overlays). */
+const REFORCE_ALPHA = 0.5;
 /** Space between packed components, in layout units (a link is 30 long by default). */
 const PACK_GAP = 40;
 /** The packing is used when it makes the fitted view at least this much larger. */
@@ -204,6 +206,8 @@ export class RelationsView {
 	private labelSpace = 0;
 	private triplets: Triplets = { n: 0, rows: new Uint32Array(0), cols: new Uint32Array(0), vals: new Float32Array(0), kinds: [] };
 	private overlays: GraphOverlay[] = [];
+	/** Weight of the semantic overlays in the layout, 0 (none) to 1 (a written link's). */
+	private semantic = 0;
 	private localAdjacency: number[][] = [];
 	private degrees: number[] = [];
 	private sim: Simulation | null = null;
@@ -332,8 +336,25 @@ export class RelationsView {
 	setOverlays(overlays: NonNullable<RelationsData['overlays']>): void {
 		this.data = { ...this.data, overlays };
 		this.updateOverlays();
+		if (this.semantic > 0) this.continueSimulation();
 		this.renderTable();
 		this.draw();
+	}
+
+	/**
+	 * Strength of the semantic overlays in the layout, from 0 (the default: they do not move
+	 * the notes) to 1 (as strong as a written link). Changing it goes on from where the notes
+	 * are, keeping the camera and the selection; at 0 only the written links lay the notes out.
+	 */
+	setSemanticForce(strength: number): void {
+		const value = Number.isFinite(strength) ? Math.min(1, Math.max(0, strength)) : 0;
+		if (value === this.semantic) return;
+		this.semantic = value;
+		this.continueSimulation();
+	}
+
+	semanticForce(): number {
+		return this.semantic;
 	}
 
 	/** Replaces node styles without restarting the layout or changing the camera and selection. */
@@ -579,13 +600,8 @@ export class RelationsView {
 			this.draw();
 			return;
 		}
-		const t = this.triplets;
-		this.comps = !this.options.pack ? { labels: new Int32Array(n), count: 1 } : components(n, t.rows, t.cols);
-		this.offX = new Float64Array(this.comps.count);
-		this.offY = new Float64Array(this.comps.count);
-		this.packed = false;
-		const matrix = this.atlas.symmetrize(this.atlas.csrFromTriplets(n, t.rows, t.cols, new Float32Array(t.rows.length).fill(1)));
-		this.sim = this.atlas.createSimulation(matrix, this.options.params, this.options.seed);
+		this.resetComponents(n);
+		this.sim = this.newSimulation(n);
 		if (this.options.reducedMotion) {
 			this.sim.step(MAX_SETTLE_TICKS);
 			this.readPositions(true);
@@ -596,6 +612,69 @@ export class RelationsView {
 			this.fit();
 			this.startLoop();
 		}
+	}
+
+	/** Semantic overlays that take part in the layout: none while their force is 0. */
+	private semanticPairs(): GraphOverlay[] {
+		return this.semantic > 0 ? this.overlays.filter((edge) => edge.kind === 'semantic') : [];
+	}
+
+	/** Components to pack, joined by the written links and the semantic overlays in the layout. */
+	private resetComponents(n: number): void {
+		const t = this.triplets;
+		const extra = this.semanticPairs();
+		const rows = extra.length ? Uint32Array.from([...t.rows, ...extra.map((e) => e.a)]) : t.rows;
+		const cols = extra.length ? Uint32Array.from([...t.cols, ...extra.map((e) => e.b)]) : t.cols;
+		this.comps = !this.options.pack ? { labels: new Int32Array(n), count: 1 } : components(n, rows, cols);
+		this.offX = new Float64Array(this.comps.count);
+		this.offY = new Float64Array(this.comps.count);
+		this.packed = false;
+	}
+
+	private newSimulation(n: number): Simulation {
+		const t = this.triplets;
+		const extra = this.semanticPairs();
+		if (!extra.length) {
+			const matrix = this.atlas.symmetrize(this.atlas.csrFromTriplets(n, t.rows, t.cols, new Float32Array(t.rows.length).fill(1)));
+			return this.atlas.createSimulation(matrix, this.options.params, this.options.seed);
+		}
+		// Each pair once: weight 1 when a written link joins it, the semantic force otherwise.
+		const weights = new Map<number, number>();
+		for (let k = 0; k < t.rows.length; k++) {
+			const i = t.rows[k]!;
+			const j = t.cols[k]!;
+			if (i !== j) weights.set(Math.min(i, j) * n + Math.max(i, j), 1);
+		}
+		for (const { a, b } of extra) {
+			const key = Math.min(a, b) * n + Math.max(a, b);
+			weights.set(key, Math.max(weights.get(key) ?? 0, this.semantic));
+		}
+		const rows = new Uint32Array(2 * weights.size);
+		const cols = new Uint32Array(2 * weights.size);
+		const vals = new Float32Array(2 * weights.size);
+		let k = 0;
+		for (const [key, w] of weights) {
+			const i = Math.floor(key / n);
+			const j = key - i * n;
+			rows[k] = i; cols[k] = j; vals[k++] = w;
+			rows[k] = j; cols[k] = i; vals[k++] = w;
+		}
+		return this.atlas.createSimulation(this.atlas.csrFromTriplets(n, rows, cols, vals), this.options.params, this.options.seed, { weighted: true });
+	}
+
+	/** Rebuilds the forces and goes on from where the notes are drawn, keeping the camera. */
+	private continueSimulation(): void {
+		if (!this.sim || this.layout === 'static') return;
+		const n = this.items.length;
+		const x = this.xs.slice();
+		const y = this.ys.slice();
+		this.stopLoop();
+		this.sim.dispose();
+		this.resetComponents(n);
+		this.sim = this.newSimulation(n);
+		this.sim.setPositions(x, y);
+		this.sim.reheat(REFORCE_ALPHA);
+		this.reheat(REFORCE_ALPHA);
 	}
 
 	/**
@@ -1078,6 +1157,8 @@ export interface RelationsElement extends HTMLElement {
 	setNodeStyles(styles: readonly RelationsNodeStyle[]): void;
 	/** Factor applied to every node radius (0.25 to 4; 1 by default). */
 	nodeScale: number;
+	/** Strength of the semantic overlays in the layout (0 to 1; 0 by default, they move nothing). */
+	semanticForce: number;
 	refreshTheme(): void;
 	/** State of the view now (null before it is first rendered). */
 	getViewState(): ViewState | null;
@@ -1109,6 +1190,7 @@ export function defineRelationsElement(
 		private focusValue: string | null = null;
 		private depthValue = 1;
 		private scaleValue = 1;
+		private forceValue = 0;
 		reducedMotion: boolean | undefined = undefined;
 		showUnresolved = false;
 		private view: RelationsView | null = null;
@@ -1123,6 +1205,13 @@ export function defineRelationsElement(
 		set nodeScale(value: number) {
 			this.scaleValue = value;
 			this.view?.setNodeScale(value);
+		}
+		get semanticForce(): number {
+			return this.view?.semanticForce() ?? this.forceValue;
+		}
+		set semanticForce(value: number) {
+			this.forceValue = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+			this.view?.setSemanticForce(this.forceValue);
 		}
 		set data(value: RelationsData) {
 			this.dataValue = value;
@@ -1216,6 +1305,7 @@ export function defineRelationsElement(
 			if (this.reducedMotion !== undefined) options.reducedMotion = this.reducedMotion;
 			this.view = new RelationsView(container, this.atlas, options);
 			this.view.setNodeScale(this.scaleValue);
+			this.view.setSemanticForce(this.forceValue);
 			this.view.setData(this.dataValue);
 			if (this.focusValue !== null) this.view.setFocus(this.focusValue, this.depthValue);
 			if (this.pendingState) {

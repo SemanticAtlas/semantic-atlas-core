@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Link graph: semantic overlays take a colour of their own, `Theme.semantic`, read from `--sa-semantic` (teal by default), even next to the selection, so they are never taken for links.
+- Link graph: `setSemanticForce(strength)` and the `<sa-relations>` property `semanticForce` (0 to 1, 0 by default) let semantic overlays pull their notes together in the layout, weaker than a written link below 1. A change goes on from where the notes are, keeping the camera and the selection. `Atlas.createSimulation` takes the engine's `SimulationOptions`.
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
 
 ## [0.26.1] - 2026-12-11
