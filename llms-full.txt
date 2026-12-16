@@ -60,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Link graph: a `given` layout, `setLayout('given')` with `setGivenPositions(positions)` (and the `<sa-relations>` properties `layout` and `givenPositions`), places the notes at positions chosen by the host, such as by meaning, scaled by `givenTargets`; notes without one stand in a column to the right. Switching between `force` and `given` moves the notes from where they are and keeps the selection. `layoutMode()` and the type `RelationsLayout`.
 - Link graph: semantic overlays take a colour of their own, `Theme.semantic`, read from `--sa-semantic` (teal by default), even next to the selection, so they are never taken for links.
 - Link graph: `setSemanticForce(strength)` and the `<sa-relations>` property `semanticForce` (0 to 1, 0 by default) let semantic overlays pull their notes together in the layout, weaker than a written link below 1. A change goes on from where the notes are, keeping the camera and the selection. `Atlas.createSimulation` takes the engine's `SimulationOptions`.
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
@@ -976,6 +977,8 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 `view.setDisplay({ showAllLabels, showArrows, linkWidth, labelFade })` changes display without restarting the layout. With `showAllLabels: false`, focused, selected and hovered nodes keep their labels; with `true`, other labels are drawn when they fit without overlaps. `linkWidth` is clamped from 0.25 to 4. Optional `labelFade` is a zoom threshold from 0 to 4: below it, other labels progressively fade; zero disables fading. Views that do not call this method keep their existing drawing behavior.
 
 `view.setLayout('static')` uses a deterministic radial placement, grouping identifiers by their first path segment and centering the local focus. The same identifiers and focus give the same positions regardless of input order; adding or removing identifiers can change the layout. It does not start a simulation. `view.setLayout('force')` returns to the force layout. In static mode, dragging the background pans; nodes are not draggable.
+
+`view.setGivenPositions(positions)` (a `Map` from note id to `[x, y]`, in any unit) and `view.setLayout('given')` place the notes where the host says, for example by meaning: the positions are scaled around the origin (`givenTargets`), and every note is pulled to its target while the other forces fade to 5 %, so that notes do not overlap. Notes without a position stand in a column to the right. Without any position the given layout is the force layout. Between `force` and `given`, and when the positions change, the notes move from where they are, keeping the selection; the camera follows unless the user moved it. On `<sa-relations>`: the properties `layout` and `givenPositions`. `view.layoutMode()` gives the layout in use.
 
 ## Interaction
 

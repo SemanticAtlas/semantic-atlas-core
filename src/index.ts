@@ -18,6 +18,7 @@ export type * from './analysis/protocol.js';
 export * from './analysis/pipeline.js';
 export type * from './embed/protocol.js';
 export type { EmbeddedNote, SessionConfig } from './embed/session.js';
+export * from './relations/given-layout.js';
 export * from './relations/neighbourhood.js';
 export * from './relations/view.js';
 export * from './map/view.js';
