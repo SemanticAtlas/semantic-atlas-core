@@ -34,7 +34,20 @@ export declare const DEFAULT_MAP_LABELS: MapLabels;
  * so colour is never the only cue.
  */
 export declare const PALETTE: readonly ["#CC6677", "#332288", "#DDCC77", "#117733", "#88CCEE", "#882255", "#44AA99", "#999933", "#AA4499", "#77AADD", "#EE8866", "#EEDD88", "#FFAABB", "#99DDFF", "#44BB99", "#BBCC33", "#AAAA00", "#DDDDDD"];
-export declare const colourOf: (group: number) => string;
+/**
+ * Palettes of group colours, all chosen to stay distinguishable with colour-blindness:
+ * `muted` (the default, `PALETTE`); `vibrant`, Paul Tol's vibrant palette, more saturated;
+ * `okabe-ito`, Okabe and Ito's, with grey instead of black so that it shows on dark backgrounds.
+ */
+export declare const PALETTES: {
+    readonly muted: readonly ["#CC6677", "#332288", "#DDCC77", "#117733", "#88CCEE", "#882255", "#44AA99", "#999933", "#AA4499", "#77AADD", "#EE8866", "#EEDD88", "#FFAABB", "#99DDFF", "#44BB99", "#BBCC33", "#AAAA00", "#DDDDDD"];
+    readonly vibrant: readonly ["#EE7733", "#0077BB", "#33BBEE", "#EE3377", "#CC3311", "#009988", "#BBBBBB"];
+    readonly 'okabe-ito': readonly ["#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00", "#CC79A7", "#999999"];
+};
+export type PaletteName = keyof typeof PALETTES;
+export declare const isPaletteName: (name: unknown) => name is PaletteName;
+/** Colour of a group in a palette (`muted` by default); colours repeat beyond its size. */
+export declare const colourOf: (group: number, palette?: PaletteName) => string;
 export interface MapViewOptions {
     labels: Partial<MapLabels>;
     onOpen: (id: string) => void;

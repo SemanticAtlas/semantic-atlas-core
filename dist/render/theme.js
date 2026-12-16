@@ -5,6 +5,7 @@ export const DEFAULT_THEME = {
     text: '#111827',
     background: '#ffffff',
     font: '12px system-ui, sans-serif',
+    semantic: '#0d9488',
 };
 export function readTheme(el) {
     const view = el.ownerDocument.defaultView;
@@ -19,6 +20,7 @@ export function readTheme(el) {
         text: read('--sa-text', DEFAULT_THEME.text),
         background: read('--sa-background', DEFAULT_THEME.background),
         font: read('--sa-font', DEFAULT_THEME.font),
+        semantic: read('--sa-semantic', DEFAULT_THEME.semantic),
     };
 }
 //# sourceMappingURL=theme.js.map

@@ -44,6 +44,8 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 
 `view.setLayout('static')` uses a deterministic radial placement, grouping identifiers by their first path segment and centering the local focus. The same identifiers and focus give the same positions regardless of input order; adding or removing identifiers can change the layout. It does not start a simulation. `view.setLayout('force')` returns to the force layout. In static mode, dragging the background pans; nodes are not draggable.
 
+`view.setGivenPositions(positions)` (a `Map` from note id to `[x, y]`, in any unit) and `view.setLayout('given')` place the notes where the host says, for example by meaning: the positions are scaled around the origin (`givenTargets`), and every note is pulled to its target while the other forces fade to 5 %, so that notes do not overlap. Notes without a position stand in a column to the right. Without any position the given layout is the force layout. Between `force` and `given`, and when the positions change, the notes move from where they are, keeping the selection; the camera follows unless the user moved it. On `<sa-relations>`: the properties `layout` and `givenPositions`. `view.layoutMode()` gives the layout in use.
+
 ## Interaction
 
 | Action | Mouse or touch | Keyboard (canvas focused) |
@@ -63,7 +65,7 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 - **Node size** grows with the number of links.
 - **Labels** are always shown for the selected, hovered and focused notes and for the neighbours of the selection. Everyone else is labelled when zoomed in, the most linked first, skipping labels that would overlap.
 - **Status line** (`role="status"`): number of notes, links and unresolved links.
-- **Colours** come from CSS custom properties, so the host's light or dark theme decides: `--sa-node`, `--sa-accent`, `--sa-edge`, `--sa-text`, `--sa-background`, `--sa-font`.
+- **Colours** come from CSS custom properties, so the host's light or dark theme decides: `--sa-node`, `--sa-accent`, `--sa-edge`, `--sa-text`, `--sa-background`, `--sa-font`, and `--sa-semantic` for the semantic overlays. Group colours come from a palette: `setPalette(name)` (the `palette` property of `<sa-relations>`, see `PALETTES`) changes it without moving the notes, and `groupColour(group)` follows it, for a legend.
 
 ## Motion and resources
 
@@ -92,7 +94,7 @@ Provide `colourLabel` and `sizeLabel` with human-readable values, including an e
 
 ## Semantic and suggested overlays
 
-The host may supply `data.overlays` as `{ from, to, kind: 'semantic' | 'suggested' }[]`. Each pair is undirected and drawn with a distinct line pattern without an arrow. Visible pairs also appear in separate, labelled table columns, with buttons to open the other note. Reversed duplicates, self-pairs, unknown notes and pairs outside the current local graph are omitted. The host chooses which overlays to provide. `setOverlays(overlays)` changes them without restarting the layout or changing the camera and selection. They do not change the explicit links, status counts, local neighbourhood or force layout. Suggestion actions remain the host's responsibility.
+The host may supply `data.overlays` as `{ from, to, kind: 'semantic' | 'suggested' }[]`. Each pair is undirected and drawn with a distinct line pattern without an arrow. Semantic pairs take the colour `--sa-semantic` (`Theme.semantic`, teal by default), next to the selection too, so they are never taken for links; suggested pairs take the link colour. Visible pairs also appear in separate, labelled table columns, with buttons to open the other note. Reversed duplicates, self-pairs, unknown notes and pairs outside the current local graph are omitted. The host chooses which overlays to provide. `setOverlays(overlays)` changes them without restarting the layout or changing the camera and selection. They do not change the explicit links, status counts or local neighbourhood. By default they do not change the force layout either. `setSemanticForce(strength)` (the `semanticForce` property of `<sa-relations>`, 0 to 1) makes the semantic pairs pull their notes together with that weight, where a written link weighs 1, and packs the notes they join as one component. Suggested pairs never move notes. Changing the strength, or the overlays while it is above 0, goes on from where the notes are, keeping the camera and the selection. At 0 only the written links lay the notes out again. `Atlas.createSimulation` accepts the engine's `SimulationOptions` (`weighted`) for this. Suggestion actions remain the host's responsibility.
 
 ## Node size
 

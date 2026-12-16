@@ -3,13 +3,14 @@
  * number (date, PageRank, relevance), size by a number. Numbers are mapped by rank, so that a few
  * extreme values do not flatten the rest. Missing values stay visible, in grey, never as zero.
  */
-import { PALETTE } from '../map/view.js';
+import { PALETTES } from '../map/view.js';
 /** Colour-blind-safe sequential scale (viridis, 9 steps, dark to light). */
 export const SEQUENTIAL = ['#440154', '#472d7b', '#3b528b', '#2c728e', '#21918c', '#28ae80', '#5ec962', '#addc30', '#fde725'];
 export const MISSING_COLOUR = '#9a9a9a';
 export const OTHER_COLOUR = '#c8c8c8';
 export function categoricalColours(values, options = {}) {
-    const max = options.max ?? PALETTE.length - 1;
+    const palette = PALETTES[options.palette ?? 'muted'];
+    const max = options.max ?? palette.length - 1;
     const members = new Map();
     const missing = [];
     values.forEach((v, i) => {
@@ -30,7 +31,7 @@ export function categoricalColours(values, options = {}) {
             other.push(...idx);
             return;
         }
-        const colour = options.colourOf?.(value) ?? PALETTE[rank % PALETTE.length];
+        const colour = options.colourOf?.(value) ?? palette[rank % palette.length];
         for (const i of idx)
             colours[i] = colour;
         legend.push({ label: value, colour, count: idx.length, members: idx });

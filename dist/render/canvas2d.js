@@ -69,7 +69,8 @@ export function drawGraph(ctx, s) {
         const b = worldToScreen(cam, s.xs[j], s.ys[j]);
         const strong = dimmed && touchesSelection(i, j);
         ctx.globalAlpha = dimmed && !strong ? 0.2 : 0.65;
-        ctx.strokeStyle = strong ? theme.accent : theme.edge;
+        // A semantic overlay keeps its own colour, even next to the selection, so it is never taken for a link.
+        ctx.strokeStyle = kind === 'semantic' ? (theme.semantic ?? theme.edge) : strong ? theme.accent : theme.edge;
         ctx.lineWidth = (strong ? 2 : 1) * (s.linkWidth ?? 1);
         ctx.setLineDash(kind === 'semantic' ? [2, 6] : [8, 4, 2, 4, 2, 4]);
         ctx.beginPath();

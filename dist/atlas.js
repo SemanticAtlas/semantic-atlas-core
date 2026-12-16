@@ -18,7 +18,7 @@ export async function createAtlas(engineWasm) {
         symmetrize: (m) => engine.symmetrize(m),
         randomSequence: (seed, length) => engine.rngSequence(seed, length),
         csrFromTriplets: csr,
-        createSimulation: (m, params, seed) => engine.createSimulation(m, params, seed),
+        createSimulation: (m, params, seed, options) => engine.createSimulation(m, params, seed, options),
     };
 }
 //# sourceMappingURL=atlas.js.map

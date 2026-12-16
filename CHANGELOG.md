@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-16
+
 ### Added
 
+- Link graph: a `given` layout, `setLayout('given')` with `setGivenPositions(positions)` (and the `<sa-relations>` properties `layout` and `givenPositions`), places the notes at positions chosen by the host, such as by meaning, scaled by `givenTargets`; notes without one stand in a column to the right. Switching between `force` and `given` moves the notes from where they are and keeps the selection. `layoutMode()` and the type `RelationsLayout`.
+- Link graph: semantic overlays take a colour of their own, `Theme.semantic`, read from `--sa-semantic` (teal by default), even next to the selection, so they are never taken for links.
+- Link graph: `setSemanticForce(strength)` and the `<sa-relations>` property `semanticForce` (0 to 1, 0 by default) let semantic overlays pull their notes together in the layout, weaker than a written link below 1. A change goes on from where the notes are, keeping the camera and the selection. `Atlas.createSimulation` takes the engine's `SimulationOptions`.
+- Group palettes: `PALETTES` (`muted`, the default, `vibrant` and `okabe-ito`, all readable with colour-blindness), `PaletteName`, `isPaletteName`, `colourOf(group, palette)`, the `palette` option of `categoricalColours`, and `setPalette(name)` / `palette()` on the link graph with the `<sa-relations>` property `palette`, which recolour the groups without moving the notes.
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
 
 ## [0.26.1] - 2026-12-11
@@ -299,7 +305,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spike S1 (inference engines in WebAssembly): inputs, reference embeddings, Candle and reduced ONNX Runtime tracks with their reports.
 - `upstream-bugs.md`: bugs found in third-party projects.
 
-[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.26.1...HEAD
+[Unreleased]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.26.1...v0.27.0
 [0.26.1]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.26.0...v0.26.1
 [0.26.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/SemanticAtlas/semantic-atlas-core/compare/v0.24.0...v0.25.0

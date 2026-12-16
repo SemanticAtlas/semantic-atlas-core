@@ -11,6 +11,7 @@ import type { EdgeInput } from '../model/contract.js';
 import type { LinkLayer } from '../model/graph.js';
 import { type GraphOverlay } from '../render/canvas2d.js';
 import { type Theme } from '../render/theme.js';
+import { type PaletteName } from '../map/view.js';
 import { type CenterOptions, type RestoreOptions, type ViewState } from '../render/view-state.js';
 export interface RelationsNode {
     id: string;
@@ -67,6 +68,8 @@ export interface OpenInfo {
     unresolved: true;
 }
 export declare const DEFAULT_LABELS: RelationsLabels;
+/** How the link graph places its notes, see `RelationsView.setLayout`. */
+export type RelationsLayout = 'force' | 'static' | 'given';
 export interface RelationsViewOptions {
     labels: Partial<RelationsLabels>;
     /** `info` is given only for a note that does not exist yet (a ghost). */
@@ -113,6 +116,8 @@ export declare class RelationsView {
     private labelSpace;
     private triplets;
     private overlays;
+    /** Weight of the semantic overlays in the layout, 0 (none) to 1 (a written link's). */
+    private semantic;
     private localAdjacency;
     private degrees;
     private sim;
@@ -134,8 +139,11 @@ export declare class RelationsView {
     private colours;
     private sizes;
     private scale;
+    private paletteName;
     private display;
     private layout;
+    /** Positions chosen by the host for the given layout, by note id. */
+    private given;
     private theme;
     private frame;
     private disposed;
@@ -147,6 +155,13 @@ export declare class RelationsView {
     setData(data: RelationsData): void;
     /** Changes overlays without restarting the layout or changing the camera and selection. */
     setOverlays(overlays: NonNullable<RelationsData['overlays']>): void;
+    /**
+     * Strength of the semantic overlays in the layout, from 0 (the default: they do not move
+     * the notes) to 1 (as strong as a written link). Changing it goes on from where the notes
+     * are, keeping the camera and the selection; at 0 only the written links lay the notes out.
+     */
+    setSemanticForce(strength: number): void;
+    semanticForce(): number;
     /** Replaces node styles without restarting the layout or changing the camera and selection. */
     setNodeStyles(styles: readonly RelationsNodeStyle[]): void;
     /** Shows only the notes within `depth` links of `id`; `null` shows everything. */
@@ -160,8 +175,19 @@ export declare class RelationsView {
         linkWidth: number;
         labelFade?: number;
     }): void;
-    /** Switch layout without changing the selected note. */
-    setLayout(layout: 'force' | 'static'): void;
+    /**
+     * Switch layout without changing the selected note: `force` (links), `static` (radial, by
+     * folder) or `given` (the positions of `setGivenPositions`, for example by meaning). Between
+     * `force` and `given` the notes move from where they are.
+     */
+    setLayout(layout: RelationsLayout): void;
+    layoutMode(): RelationsLayout;
+    /**
+     * Positions of the given layout, by note id, in any unit: they are scaled to the graph.
+     * Notes without one stand in a column to the right. Without any, the given layout is the
+     * force layout.
+     */
+    setGivenPositions(positions: ReadonlyMap<string, readonly [number, number]>): void;
     setFocus(id: string | null, depth?: number): void;
     /** Re-reads the colours (call it when the theme changes). */
     refreshTheme(): void;
@@ -188,13 +214,27 @@ export declare class RelationsView {
      * false, and changes nothing, when the note is not shown.
      */
     centerOn(id: string, options?: CenterOptions): boolean;
-    /** Colour of a group's notes (the same as in `<sa-map>`), for a legend. */
+    /** Colour of a group's notes in the palette chosen (`muted`, as in `<sa-map>`, by default), for a legend. */
     groupColour(group: number): string;
+    /** Palette of the groups' colours; an unknown name gives `muted`. The notes do not move. */
+    setPalette(name: PaletteName): void;
+    palette(): PaletteName;
     dispose(): void;
     private rebuild;
     private updateNodeStyles;
     private updateOverlays;
     private restartSimulation;
+    /** Semantic overlays that take part in the layout: none while their force is 0. */
+    private semanticPairs;
+    /** Components to pack, joined by the written links and the semantic overlays in the layout. */
+    private resetComponents;
+    private newSimulation;
+    /** Rebuilds the forces and goes on from where the notes are drawn, keeping the camera. */
+    private continueSimulation;
+    /** Whether the given layout is in use and places at least one drawn note. */
+    private givenActive;
+    /** In the given layout, springs every note to its target, the other forces fading. */
+    private applyAnchors;
     /**
      * Reads the simulation's positions and packs the components. While it moves, the offsets
      * follow their target smoothly (no jumps when the packing changes); `snap` sets them at once.
@@ -252,6 +292,12 @@ export interface RelationsElement extends HTMLElement {
     setNodeStyles(styles: readonly RelationsNodeStyle[]): void;
     /** Factor applied to every node radius (0.25 to 4; 1 by default). */
     nodeScale: number;
+    /** Strength of the semantic overlays in the layout (0 to 1; 0 by default, they move nothing). */
+    semanticForce: number;
+    /** `force` (default), `static` or `given`, see `RelationsView.setLayout`. */
+    layout: RelationsLayout;
+    /** Positions of the `given` layout, by note id. */
+    givenPositions: ReadonlyMap<string, readonly [number, number]>;
     refreshTheme(): void;
     /** State of the view now (null before it is first rendered). */
     getViewState(): ViewState | null;
@@ -261,6 +307,8 @@ export interface RelationsElement extends HTMLElement {
     centerOn(id: string, options?: CenterOptions): boolean;
     /** Colour of a group's notes, for a legend. */
     groupColour(group: number): string;
+    /** Palette of the groups' colours (`muted` by default), see `PALETTES`. */
+    palette: PaletteName;
 }
 /**
  * Defines `<sa-relations>` in `registry` (each window has its own registry). The element

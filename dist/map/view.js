@@ -29,7 +29,22 @@ export const PALETTE = [
     '#CC6677', '#332288', '#DDCC77', '#117733', '#88CCEE', '#882255', '#44AA99', '#999933', '#AA4499',
     '#77AADD', '#EE8866', '#EEDD88', '#FFAABB', '#99DDFF', '#44BB99', '#BBCC33', '#AAAA00', '#DDDDDD',
 ];
-export const colourOf = (group) => PALETTE[((group % PALETTE.length) + PALETTE.length) % PALETTE.length];
+/**
+ * Palettes of group colours, all chosen to stay distinguishable with colour-blindness:
+ * `muted` (the default, `PALETTE`); `vibrant`, Paul Tol's vibrant palette, more saturated;
+ * `okabe-ito`, Okabe and Ito's, with grey instead of black so that it shows on dark backgrounds.
+ */
+export const PALETTES = {
+    muted: PALETTE,
+    vibrant: ['#EE7733', '#0077BB', '#33BBEE', '#EE3377', '#CC3311', '#009988', '#BBBBBB'],
+    'okabe-ito': ['#E69F00', '#56B4E9', '#009E73', '#F0E442', '#0072B2', '#D55E00', '#CC79A7', '#999999'],
+};
+export const isPaletteName = (name) => typeof name === 'string' && Object.hasOwn(PALETTES, name);
+/** Colour of a group in a palette (`muted` by default); colours repeat beyond its size. */
+export const colourOf = (group, palette = 'muted') => {
+    const colours = PALETTES[palette];
+    return colours[((group % colours.length) + colours.length) % colours.length];
+};
 export const MAP_CSS = `
 .sa-map { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; min-height: 0; }
 .sa-map-canvas { display: block; flex: 1 1 auto; width: 100%; min-height: 260px; touch-action: none; border-radius: 4px; }

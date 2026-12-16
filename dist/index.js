@@ -15,6 +15,7 @@ export * from './analysis/axes.js';
 export * from './analysis/temporal.js';
 export * from './analysis/client.js';
 export * from './analysis/pipeline.js';
+export * from './relations/given-layout.js';
 export * from './relations/neighbourhood.js';
 export * from './relations/view.js';
 export * from './map/view.js';

@@ -1,10 +1,11 @@
 import { drawGraph } from '../render/canvas2d.js';
+import { givenTargets } from './given-layout.js';
 import { relationsStaticLayout } from './static-layout.js';
 import { clampScale, fitCamera, keepSize, screenToWorld, zoomAt } from '../render/camera.js';
 import { components, packComponents } from '../render/pack.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme } from '../render/theme.js';
-import { colourOf } from '../map/view.js';
+import { colourOf, isPaletteName } from '../map/view.js';
 import { VIEW_CHANGE_DELAY_MS, animateCamera, cameraFromState, cameraState, checkViewState, debounced, } from '../render/view-state.js';
 import { installPinch, pinchCamera } from '../render/pinch.js';
 import { ALL_LAYERS, adjacency, inducedTriplets, neighbourhood } from './neighbourhood.js';
@@ -53,6 +54,8 @@ export const RELATIONS_CSS = `
 .sa-relations-list button:focus-visible { outline: 2px solid var(--sa-accent, #7c3aed); }
 `;
 const MAX_SETTLE_TICKS = 5000;
+/** Temperature the layout goes on from when the forces change (semantic overlays). */
+const REFORCE_ALPHA = 0.5;
 /** Space between packed components, in layout units (a link is 30 long by default). */
 const PACK_GAP = 40;
 /** The packing is used when it makes the fitted view at least this much larger. */
@@ -98,6 +101,8 @@ export class RelationsView {
     labelSpace = 0;
     triplets = { n: 0, rows: new Uint32Array(0), cols: new Uint32Array(0), vals: new Float32Array(0), kinds: [] };
     overlays = [];
+    /** Weight of the semantic overlays in the layout, 0 (none) to 1 (a written link's). */
+    semantic = 0;
     localAdjacency = [];
     degrees = [];
     sim = null;
@@ -119,8 +124,11 @@ export class RelationsView {
     colours = [];
     sizes = [];
     scale = 1;
+    paletteName = 'muted';
     display = null;
     layout = 'force';
+    /** Positions chosen by the host for the given layout, by note id. */
+    given = new Map();
     theme;
     frame = null;
     disposed = false;
@@ -216,8 +224,25 @@ export class RelationsView {
     setOverlays(overlays) {
         this.data = { ...this.data, overlays };
         this.updateOverlays();
+        if (this.semantic > 0)
+            this.continueSimulation();
         this.renderTable();
         this.draw();
+    }
+    /**
+     * Strength of the semantic overlays in the layout, from 0 (the default: they do not move
+     * the notes) to 1 (as strong as a written link). Changing it goes on from where the notes
+     * are, keeping the camera and the selection; at 0 only the written links lay the notes out.
+     */
+    setSemanticForce(strength) {
+        const value = Number.isFinite(strength) ? Math.min(1, Math.max(0, strength)) : 0;
+        if (value === this.semantic)
+            return;
+        this.semantic = value;
+        this.continueSimulation();
+    }
+    semanticForce() {
+        return this.semantic;
     }
     /** Replaces node styles without restarting the layout or changing the camera and selection. */
     setNodeStyles(styles) {
@@ -241,13 +266,39 @@ export class RelationsView {
             labelFade: typeof display.labelFade === 'number' && Number.isFinite(display.labelFade) ? Math.min(4, Math.max(0, display.labelFade)) : 0 };
         this.draw();
     }
-    /** Switch layout without changing the selected note. */
+    /**
+     * Switch layout without changing the selected note: `force` (links), `static` (radial, by
+     * folder) or `given` (the positions of `setGivenPositions`, for example by meaning). Between
+     * `force` and `given` the notes move from where they are.
+     */
     setLayout(layout) {
         if (layout === this.layout)
             return;
+        const previous = this.layout;
+        const wasGiven = this.givenActive();
         this.layout = layout;
-        if (this.graph)
+        if (!this.graph)
+            return;
+        if (this.sim && previous !== 'static' && layout !== 'static') {
+            if (wasGiven !== this.givenActive())
+                this.continueSimulation();
+        }
+        else
             this.restartSimulation();
+    }
+    layoutMode() {
+        return this.layout;
+    }
+    /**
+     * Positions of the given layout, by note id, in any unit: they are scaled to the graph.
+     * Notes without one stand in a column to the right. Without any, the given layout is the
+     * force layout.
+     */
+    setGivenPositions(positions) {
+        const was = this.givenActive();
+        this.given = positions;
+        if (this.layout === 'given' && this.sim && (was || this.givenActive()))
+            this.continueSimulation();
     }
     setFocus(id, depth = this.depth) {
         this.focusId = id;
@@ -318,9 +369,18 @@ export class RelationsView {
         this.viewChange.schedule();
         return true;
     }
-    /** Colour of a group's notes (the same as in `<sa-map>`), for a legend. */
+    /** Colour of a group's notes in the palette chosen (`muted`, as in `<sa-map>`, by default), for a legend. */
     groupColour(group) {
-        return colourOf(group);
+        return colourOf(group, this.paletteName);
+    }
+    /** Palette of the groups' colours; an unknown name gives `muted`. The notes do not move. */
+    setPalette(name) {
+        this.paletteName = isPaletteName(name) ? name : 'muted';
+        this.updateNodeStyles();
+        this.draw();
+    }
+    palette() {
+        return this.paletteName;
     }
     dispose() {
         if (this.disposed)
@@ -403,7 +463,7 @@ export class RelationsView {
             const node = this.data.nodes[g];
             if (node?.colour !== undefined)
                 return node.colour;
-            return node?.group === undefined ? null : colourOf(node.group);
+            return node?.group === undefined ? null : colourOf(node.group, this.paletteName);
         });
         this.sizes = this.visible.map((g) => this.data.nodes[g]?.size ?? null);
         for (const item of this.items.slice(this.visible.length)) {
@@ -456,13 +516,9 @@ export class RelationsView {
             this.draw();
             return;
         }
-        const t = this.triplets;
-        this.comps = !this.options.pack ? { labels: new Int32Array(n), count: 1 } : components(n, t.rows, t.cols);
-        this.offX = new Float64Array(this.comps.count);
-        this.offY = new Float64Array(this.comps.count);
-        this.packed = false;
-        const matrix = this.atlas.symmetrize(this.atlas.csrFromTriplets(n, t.rows, t.cols, new Float32Array(t.rows.length).fill(1)));
-        this.sim = this.atlas.createSimulation(matrix, this.options.params, this.options.seed);
+        this.resetComponents(n);
+        this.sim = this.newSimulation(n);
+        this.applyAnchors();
         if (this.options.reducedMotion) {
             this.sim.step(MAX_SETTLE_TICKS);
             this.readPositions(true);
@@ -474,6 +530,91 @@ export class RelationsView {
             this.fit();
             this.startLoop();
         }
+    }
+    /** Semantic overlays that take part in the layout: none while their force is 0. */
+    semanticPairs() {
+        return this.semantic > 0 ? this.overlays.filter((edge) => edge.kind === 'semantic') : [];
+    }
+    /** Components to pack, joined by the written links and the semantic overlays in the layout. */
+    resetComponents(n) {
+        const t = this.triplets;
+        const extra = this.semanticPairs();
+        const rows = extra.length ? Uint32Array.from([...t.rows, ...extra.map((e) => e.a)]) : t.rows;
+        const cols = extra.length ? Uint32Array.from([...t.cols, ...extra.map((e) => e.b)]) : t.cols;
+        this.comps = !this.options.pack || this.givenActive() ? { labels: new Int32Array(n), count: 1 } : components(n, rows, cols);
+        this.offX = new Float64Array(this.comps.count);
+        this.offY = new Float64Array(this.comps.count);
+        this.packed = false;
+    }
+    newSimulation(n) {
+        const t = this.triplets;
+        const extra = this.semanticPairs();
+        if (!extra.length) {
+            const matrix = this.atlas.symmetrize(this.atlas.csrFromTriplets(n, t.rows, t.cols, new Float32Array(t.rows.length).fill(1)));
+            return this.atlas.createSimulation(matrix, this.options.params, this.options.seed);
+        }
+        // Each pair once: weight 1 when a written link joins it, the semantic force otherwise.
+        const weights = new Map();
+        for (let k = 0; k < t.rows.length; k++) {
+            const i = t.rows[k];
+            const j = t.cols[k];
+            if (i !== j)
+                weights.set(Math.min(i, j) * n + Math.max(i, j), 1);
+        }
+        for (const { a, b } of extra) {
+            const key = Math.min(a, b) * n + Math.max(a, b);
+            weights.set(key, Math.max(weights.get(key) ?? 0, this.semantic));
+        }
+        const rows = new Uint32Array(2 * weights.size);
+        const cols = new Uint32Array(2 * weights.size);
+        const vals = new Float32Array(2 * weights.size);
+        let k = 0;
+        for (const [key, w] of weights) {
+            const i = Math.floor(key / n);
+            const j = key - i * n;
+            rows[k] = i;
+            cols[k] = j;
+            vals[k++] = w;
+            rows[k] = j;
+            cols[k] = i;
+            vals[k++] = w;
+        }
+        return this.atlas.createSimulation(this.atlas.csrFromTriplets(n, rows, cols, vals), this.options.params, this.options.seed, { weighted: true });
+    }
+    /** Rebuilds the forces and goes on from where the notes are drawn, keeping the camera. */
+    continueSimulation() {
+        if (!this.sim || this.layout === 'static')
+            return;
+        const n = this.items.length;
+        const x = this.xs.slice();
+        const y = this.ys.slice();
+        this.stopLoop();
+        this.sim.dispose();
+        this.resetComponents(n);
+        this.sim = this.newSimulation(n);
+        this.sim.setPositions(x, y);
+        this.applyAnchors();
+        this.sim.reheat(REFORCE_ALPHA);
+        this.reheat(REFORCE_ALPHA);
+        if (this.options.reducedMotion && !this.userMovedCamera) {
+            this.fit();
+            this.draw();
+        }
+    }
+    /** Whether the given layout is in use and places at least one drawn note. */
+    givenActive() {
+        return this.layout === 'given' && this.items.some((item) => {
+            const p = this.given.get(item.id);
+            return !!p && Number.isFinite(p[0]) && Number.isFinite(p[1]);
+        });
+    }
+    /** In the given layout, springs every note to its target, the other forces fading. */
+    applyAnchors() {
+        if (!this.sim || !this.givenActive())
+            return;
+        const t = givenTargets(this.items.map((item) => item.id), this.given);
+        this.sim.setAnchors(t.xs, t.ys);
+        this.sim.setForces({ anchor: 1 });
     }
     /**
      * Reads the simulation's positions and packs the components. While it moves, the offsets
@@ -947,6 +1088,10 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
         focusValue = null;
         depthValue = 1;
         scaleValue = 1;
+        forceValue = 0;
+        layoutValue = 'force';
+        givenValue = new Map();
+        paletteValue = 'muted';
         reducedMotion = undefined;
         showUnresolved = false;
         view = null;
@@ -960,6 +1105,27 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
         set nodeScale(value) {
             this.scaleValue = value;
             this.view?.setNodeScale(value);
+        }
+        get layout() {
+            return this.view?.layoutMode() ?? this.layoutValue;
+        }
+        set layout(value) {
+            this.layoutValue = value;
+            this.view?.setLayout(value);
+        }
+        get givenPositions() {
+            return this.givenValue;
+        }
+        set givenPositions(value) {
+            this.givenValue = value;
+            this.view?.setGivenPositions(value);
+        }
+        get semanticForce() {
+            return this.view?.semanticForce() ?? this.forceValue;
+        }
+        set semanticForce(value) {
+            this.forceValue = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+            this.view?.setSemanticForce(this.forceValue);
         }
         set data(value) {
             this.dataValue = value;
@@ -1014,7 +1180,14 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
             return this.view?.centerOn(id, options) ?? false;
         }
         groupColour(group) {
-            return colourOf(group);
+            return this.view?.groupColour(group) ?? colourOf(group, this.paletteValue);
+        }
+        get palette() {
+            return this.view?.palette() ?? this.paletteValue;
+        }
+        set palette(value) {
+            this.paletteValue = isPaletteName(value) ? value : 'muted';
+            this.view?.setPalette(this.paletteValue);
         }
         /** Keeps `focusNote` and `depth` equal to the view's after a restore. */
         syncFocus() {
@@ -1046,6 +1219,10 @@ export function defineRelationsElement(registry, name = 'sa-relations', Base = H
                 options.reducedMotion = this.reducedMotion;
             this.view = new RelationsView(container, this.atlas, options);
             this.view.setNodeScale(this.scaleValue);
+            this.view.setSemanticForce(this.forceValue);
+            this.view.setGivenPositions(this.givenValue);
+            this.view.setLayout(this.layoutValue);
+            this.view.setPalette(this.paletteValue);
             this.view.setData(this.dataValue);
             if (this.focusValue !== null)
                 this.view.setFocus(this.focusValue, this.depthValue);
