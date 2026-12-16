@@ -4,7 +4,7 @@ import type { Atlas } from '../src/index';
 import { RelationsView, defineRelationsElement, type RelationsData, type RelationsNodeStyle } from '../src/relations/view';
 import { colourOf } from '../src/map/view';
 import { drawGraph } from '../src/render/canvas2d';
-import { DEFAULT_THEME } from '../src/render/theme';
+import { DEFAULT_THEME, readTheme } from '../src/render/theme';
 import { ViewStateError, type Camera2DState, type ViewState } from '../src/render/view-state';
 import { loadAtlas } from './helpers';
 
@@ -99,6 +99,42 @@ describe('RelationsView', () => {
 		expect(ctx.setLineDash).toHaveBeenCalledWith([2, 6]);
 		expect(ctx.setLineDash).toHaveBeenCalledWith([8, 4, 2, 4, 2, 4]);
 		expect(ctx.stroke).toHaveBeenCalledTimes(2);
+	});
+
+	it('draws semantic overlays in their own theme colour, kept apart from the links and the selection (ATLAS-036)', () => {
+		host = document.createElement('div');
+		const styles: string[] = [];
+		const ctx = {
+			save: vi.fn(), restore: vi.fn(), setTransform: vi.fn(), clearRect: vi.fn(), setLineDash: vi.fn(),
+			beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), arc: vi.fn(), fill: vi.fn(),
+			stroke: vi.fn(function (this: { strokeStyle: string }) { styles.push(this.strokeStyle); }),
+			measureText: vi.fn(() => ({ width: 10 })), strokeText: vi.fn(), fillText: vi.fn(), strokeStyle: '',
+		};
+		const theme = { ...DEFAULT_THEME, semantic: '#0f766e' };
+		const scene = {
+			cam: { x: 0, y: 0, scale: 1, width: 100, height: 100 },
+			xs: Float32Array.of(0, 10, 20), ys: Float32Array.of(0, 10, 0), labels: ['', '', ''], degrees: [1, 1, 0],
+			rows: Uint32Array.of(0), cols: Uint32Array.of(2), kinds: ['link' as const],
+			overlays: [{ a: 0, b: 1, kind: 'semantic' as const }, { a: 1, b: 2, kind: 'suggested' as const }],
+			ghosts: new Set<number>(), hovered: -1, focus: -1, theme, pixelRatio: 1, showLabels: false,
+		};
+		drawGraph(ctx as unknown as CanvasRenderingContext2D, { ...scene, selected: -1, highlighted: new Set() });
+		expect(styles.slice(1, 3)).toEqual(['#0f766e', DEFAULT_THEME.edge]);
+		styles.length = 0;
+		drawGraph(ctx as unknown as CanvasRenderingContext2D, { ...scene, selected: 0, highlighted: new Set([1, 2]) });
+		expect(styles[0]).toBe(DEFAULT_THEME.accent);
+		expect(styles[1]).toBe('#0f766e');
+		drawGraph(ctx as unknown as CanvasRenderingContext2D, { ...scene, theme: DEFAULT_THEME, selected: -1, highlighted: new Set() });
+		expect(DEFAULT_THEME.semantic).toBeDefined();
+		expect(new Set([DEFAULT_THEME.semantic, DEFAULT_THEME.edge, DEFAULT_THEME.accent]).size).toBe(3);
+	});
+
+	it('reads the semantic overlay colour from --sa-semantic, with a default (ATLAS-036)', () => {
+		host = document.createElement('div');
+		document.body.append(host);
+		expect(readTheme(host).semantic).toBe(DEFAULT_THEME.semantic);
+		host.style.setProperty('--sa-semantic', '#123456');
+		expect(readTheme(host).semantic).toBe('#123456');
 	});
 
 	it('uses relative sizes for nodes, arrow endpoints and labels, falling back to degree', () => {

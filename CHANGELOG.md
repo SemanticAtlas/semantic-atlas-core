@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Link graph: semantic overlays take a colour of their own, `Theme.semantic`, read from `--sa-semantic` (teal by default), even next to the selection, so they are never taken for links.
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
 
 ## [0.26.1] - 2026-12-11

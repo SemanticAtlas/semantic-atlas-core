@@ -63,7 +63,7 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 - **Node size** grows with the number of links.
 - **Labels** are always shown for the selected, hovered and focused notes and for the neighbours of the selection. Everyone else is labelled when zoomed in, the most linked first, skipping labels that would overlap.
 - **Status line** (`role="status"`): number of notes, links and unresolved links.
-- **Colours** come from CSS custom properties, so the host's light or dark theme decides: `--sa-node`, `--sa-accent`, `--sa-edge`, `--sa-text`, `--sa-background`, `--sa-font`.
+- **Colours** come from CSS custom properties, so the host's light or dark theme decides: `--sa-node`, `--sa-accent`, `--sa-edge`, `--sa-text`, `--sa-background`, `--sa-font`, and `--sa-semantic` for the semantic overlays.
 
 ## Motion and resources
 
@@ -92,7 +92,7 @@ Provide `colourLabel` and `sizeLabel` with human-readable values, including an e
 
 ## Semantic and suggested overlays
 
-The host may supply `data.overlays` as `{ from, to, kind: 'semantic' | 'suggested' }[]`. Each pair is undirected and drawn with a distinct line pattern without an arrow. Visible pairs also appear in separate, labelled table columns, with buttons to open the other note. Reversed duplicates, self-pairs, unknown notes and pairs outside the current local graph are omitted. The host chooses which overlays to provide. `setOverlays(overlays)` changes them without restarting the layout or changing the camera and selection. They do not change the explicit links, status counts, local neighbourhood or force layout. Suggestion actions remain the host's responsibility.
+The host may supply `data.overlays` as `{ from, to, kind: 'semantic' | 'suggested' }[]`. Each pair is undirected and drawn with a distinct line pattern without an arrow. Semantic pairs take the colour `--sa-semantic` (`Theme.semantic`, teal by default), next to the selection too, so they are never taken for links; suggested pairs take the link colour. Visible pairs also appear in separate, labelled table columns, with buttons to open the other note. Reversed duplicates, self-pairs, unknown notes and pairs outside the current local graph are omitted. The host chooses which overlays to provide. `setOverlays(overlays)` changes them without restarting the layout or changing the camera and selection. They do not change the explicit links, status counts, local neighbourhood or force layout. Suggestion actions remain the host's responsibility.
 
 ## Node size
 
