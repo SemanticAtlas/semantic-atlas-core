@@ -44,6 +44,8 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 
 `view.setLayout('static')` uses a deterministic radial placement, grouping identifiers by their first path segment and centering the local focus. The same identifiers and focus give the same positions regardless of input order; adding or removing identifiers can change the layout. It does not start a simulation. `view.setLayout('force')` returns to the force layout. In static mode, dragging the background pans; nodes are not draggable.
 
+`view.setGivenPositions(positions)` (a `Map` from note id to `[x, y]`, in any unit) and `view.setLayout('given')` place the notes where the host says, for example by meaning: the positions are scaled around the origin (`givenTargets`), and every note is pulled to its target while the other forces fade to 5 %, so that notes do not overlap. Notes without a position stand in a column to the right. Without any position the given layout is the force layout. Between `force` and `given`, and when the positions change, the notes move from where they are, keeping the selection; the camera follows unless the user moved it. On `<sa-relations>`: the properties `layout` and `givenPositions`. `view.layoutMode()` gives the layout in use.
+
 ## Interaction
 
 | Action | Mouse or touch | Keyboard (canvas focused) |

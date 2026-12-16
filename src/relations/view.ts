@@ -10,6 +10,7 @@ import type { Atlas, ForceParams, Simulation } from '../atlas.js';
 import type { EdgeInput } from '../model/contract.js';
 import type { LinkGraph, LinkLayer } from '../model/graph.js';
 import { drawGraph, type GraphOverlay } from '../render/canvas2d.js';
+import { givenTargets } from './given-layout.js';
 import { relationsStaticLayout } from './static-layout.js';
 import { clampScale, fitCamera, keepSize, screenToWorld, zoomAt, type Camera } from '../render/camera.js';
 import { components, packComponents, type Components } from '../render/pack.js';
@@ -121,6 +122,9 @@ export const DEFAULT_LABELS: RelationsLabels = {
 	size: 'Size value',
 };
 
+/** How the link graph places its notes, see `RelationsView.setLayout`. */
+export type RelationsLayout = 'force' | 'static' | 'given';
+
 export interface RelationsViewOptions {
 	labels: Partial<RelationsLabels>;
 	/** `info` is given only for a note that does not exist yet (a ghost). */
@@ -230,7 +234,9 @@ export class RelationsView {
 	private sizes: (number | null)[] = [];
 	private scale = 1;
 	private display: { showAllLabels: boolean; showArrows: boolean; linkWidth: number; labelFade: number } | null = null;
-	private layout: 'force' | 'static' = 'force';
+	private layout: RelationsLayout = 'force';
+	/** Positions chosen by the host for the given layout, by note id. */
+	private given: ReadonlyMap<string, readonly [number, number]> = new Map();
 	private theme: Theme;
 	private frame: number | null = null;
 	private disposed = false;
@@ -383,11 +389,36 @@ export class RelationsView {
 		this.draw();
 	}
 
-	/** Switch layout without changing the selected note. */
-	setLayout(layout: 'force' | 'static'): void {
+	/**
+	 * Switch layout without changing the selected note: `force` (links), `static` (radial, by
+	 * folder) or `given` (the positions of `setGivenPositions`, for example by meaning). Between
+	 * `force` and `given` the notes move from where they are.
+	 */
+	setLayout(layout: RelationsLayout): void {
 		if (layout === this.layout) return;
+		const previous = this.layout;
+		const wasGiven = this.givenActive();
 		this.layout = layout;
-		if (this.graph) this.restartSimulation();
+		if (!this.graph) return;
+		if (this.sim && previous !== 'static' && layout !== 'static') {
+			if (wasGiven !== this.givenActive()) this.continueSimulation();
+		}
+		else this.restartSimulation();
+	}
+
+	layoutMode(): RelationsLayout {
+		return this.layout;
+	}
+
+	/**
+	 * Positions of the given layout, by note id, in any unit: they are scaled to the graph.
+	 * Notes without one stand in a column to the right. Without any, the given layout is the
+	 * force layout.
+	 */
+	setGivenPositions(positions: ReadonlyMap<string, readonly [number, number]>): void {
+		const was = this.givenActive();
+		this.given = positions;
+		if (this.layout === 'given' && this.sim && (was || this.givenActive())) this.continueSimulation();
 	}
 
 	setFocus(id: string | null, depth = this.depth): void {
@@ -602,6 +633,7 @@ export class RelationsView {
 		}
 		this.resetComponents(n);
 		this.sim = this.newSimulation(n);
+		this.applyAnchors();
 		if (this.options.reducedMotion) {
 			this.sim.step(MAX_SETTLE_TICKS);
 			this.readPositions(true);
@@ -625,7 +657,7 @@ export class RelationsView {
 		const extra = this.semanticPairs();
 		const rows = extra.length ? Uint32Array.from([...t.rows, ...extra.map((e) => e.a)]) : t.rows;
 		const cols = extra.length ? Uint32Array.from([...t.cols, ...extra.map((e) => e.b)]) : t.cols;
-		this.comps = !this.options.pack ? { labels: new Int32Array(n), count: 1 } : components(n, rows, cols);
+		this.comps = !this.options.pack || this.givenActive() ? { labels: new Int32Array(n), count: 1 } : components(n, rows, cols);
 		this.offX = new Float64Array(this.comps.count);
 		this.offY = new Float64Array(this.comps.count);
 		this.packed = false;
@@ -673,8 +705,29 @@ export class RelationsView {
 		this.resetComponents(n);
 		this.sim = this.newSimulation(n);
 		this.sim.setPositions(x, y);
+		this.applyAnchors();
 		this.sim.reheat(REFORCE_ALPHA);
 		this.reheat(REFORCE_ALPHA);
+		if (this.options.reducedMotion && !this.userMovedCamera) {
+			this.fit();
+			this.draw();
+		}
+	}
+
+	/** Whether the given layout is in use and places at least one drawn note. */
+	private givenActive(): boolean {
+		return this.layout === 'given' && this.items.some((item) => {
+			const p = this.given.get(item.id);
+			return !!p && Number.isFinite(p[0]) && Number.isFinite(p[1]);
+		});
+	}
+
+	/** In the given layout, springs every note to its target, the other forces fading. */
+	private applyAnchors(): void {
+		if (!this.sim || !this.givenActive()) return;
+		const t = givenTargets(this.items.map((item) => item.id), this.given);
+		this.sim.setAnchors(t.xs, t.ys);
+		this.sim.setForces({ anchor: 1 });
 	}
 
 	/**
@@ -1159,6 +1212,10 @@ export interface RelationsElement extends HTMLElement {
 	nodeScale: number;
 	/** Strength of the semantic overlays in the layout (0 to 1; 0 by default, they move nothing). */
 	semanticForce: number;
+	/** `force` (default), `static` or `given`, see `RelationsView.setLayout`. */
+	layout: RelationsLayout;
+	/** Positions of the `given` layout, by note id. */
+	givenPositions: ReadonlyMap<string, readonly [number, number]>;
 	refreshTheme(): void;
 	/** State of the view now (null before it is first rendered). */
 	getViewState(): ViewState | null;
@@ -1191,6 +1248,8 @@ export function defineRelationsElement(
 		private depthValue = 1;
 		private scaleValue = 1;
 		private forceValue = 0;
+		private layoutValue: RelationsLayout = 'force';
+		private givenValue: ReadonlyMap<string, readonly [number, number]> = new Map();
 		reducedMotion: boolean | undefined = undefined;
 		showUnresolved = false;
 		private view: RelationsView | null = null;
@@ -1205,6 +1264,20 @@ export function defineRelationsElement(
 		set nodeScale(value: number) {
 			this.scaleValue = value;
 			this.view?.setNodeScale(value);
+		}
+		get layout(): RelationsLayout {
+			return this.view?.layoutMode() ?? this.layoutValue;
+		}
+		set layout(value: RelationsLayout) {
+			this.layoutValue = value;
+			this.view?.setLayout(value);
+		}
+		get givenPositions(): ReadonlyMap<string, readonly [number, number]> {
+			return this.givenValue;
+		}
+		set givenPositions(value: ReadonlyMap<string, readonly [number, number]>) {
+			this.givenValue = value;
+			this.view?.setGivenPositions(value);
 		}
 		get semanticForce(): number {
 			return this.view?.semanticForce() ?? this.forceValue;
@@ -1306,6 +1379,8 @@ export function defineRelationsElement(
 			this.view = new RelationsView(container, this.atlas, options);
 			this.view.setNodeScale(this.scaleValue);
 			this.view.setSemanticForce(this.forceValue);
+			this.view.setGivenPositions(this.givenValue);
+			this.view.setLayout(this.layoutValue);
 			this.view.setData(this.dataValue);
 			if (this.focusValue !== null) this.view.setFocus(this.focusValue, this.depthValue);
 			if (this.pendingState) {
