@@ -16,7 +16,7 @@ import { clampScale, fitCamera, keepSize, screenToWorld, zoomAt, type Camera } f
 import { components, packComponents, type Components } from '../render/pack.js';
 import { pickNode } from '../render/hit.js';
 import { readTheme, type Theme } from '../render/theme.js';
-import { colourOf } from '../map/view.js';
+import { colourOf, isPaletteName, type PaletteName } from '../map/view.js';
 import {
 	VIEW_CHANGE_DELAY_MS,
 	animateCamera,
@@ -233,6 +233,7 @@ export class RelationsView {
 	private colours: (string | null)[] = [];
 	private sizes: (number | null)[] = [];
 	private scale = 1;
+	private paletteName: PaletteName = 'muted';
 	private display: { showAllLabels: boolean; showArrows: boolean; linkWidth: number; labelFade: number } | null = null;
 	private layout: RelationsLayout = 'force';
 	/** Positions chosen by the host for the given layout, by note id. */
@@ -498,9 +499,20 @@ export class RelationsView {
 		return true;
 	}
 
-	/** Colour of a group's notes (the same as in `<sa-map>`), for a legend. */
+	/** Colour of a group's notes in the palette chosen (`muted`, as in `<sa-map>`, by default), for a legend. */
 	groupColour(group: number): string {
-		return colourOf(group);
+		return colourOf(group, this.paletteName);
+	}
+
+	/** Palette of the groups' colours; an unknown name gives `muted`. The notes do not move. */
+	setPalette(name: PaletteName): void {
+		this.paletteName = isPaletteName(name) ? name : 'muted';
+		this.updateNodeStyles();
+		this.draw();
+	}
+
+	palette(): PaletteName {
+		return this.paletteName;
 	}
 
 	dispose(): void {
@@ -579,7 +591,7 @@ export class RelationsView {
 		this.colours = this.visible.map((g) => {
 			const node = this.data.nodes[g];
 			if (node?.colour !== undefined) return node.colour;
-			return node?.group === undefined ? null : colourOf(node.group);
+			return node?.group === undefined ? null : colourOf(node.group, this.paletteName);
 		});
 		this.sizes = this.visible.map((g) => this.data.nodes[g]?.size ?? null);
 		for (const item of this.items.slice(this.visible.length)) {
@@ -1225,6 +1237,8 @@ export interface RelationsElement extends HTMLElement {
 	centerOn(id: string, options?: CenterOptions): boolean;
 	/** Colour of a group's notes, for a legend. */
 	groupColour(group: number): string;
+	/** Palette of the groups' colours (`muted` by default), see `PALETTES`. */
+	palette: PaletteName;
 }
 
 /**
@@ -1250,6 +1264,7 @@ export function defineRelationsElement(
 		private forceValue = 0;
 		private layoutValue: RelationsLayout = 'force';
 		private givenValue: ReadonlyMap<string, readonly [number, number]> = new Map();
+		private paletteValue: PaletteName = 'muted';
 		reducedMotion: boolean | undefined = undefined;
 		showUnresolved = false;
 		private view: RelationsView | null = null;
@@ -1346,7 +1361,14 @@ export function defineRelationsElement(
 		}
 
 		groupColour(group: number): string {
-			return colourOf(group);
+			return this.view?.groupColour(group) ?? colourOf(group, this.paletteValue);
+		}
+		get palette(): PaletteName {
+			return this.view?.palette() ?? this.paletteValue;
+		}
+		set palette(value: PaletteName) {
+			this.paletteValue = isPaletteName(value) ? value : 'muted';
+			this.view?.setPalette(this.paletteValue);
 		}
 
 		/** Keeps `focusNote` and `depth` equal to the view's after a restore. */
@@ -1381,6 +1403,7 @@ export function defineRelationsElement(
 			this.view.setSemanticForce(this.forceValue);
 			this.view.setGivenPositions(this.givenValue);
 			this.view.setLayout(this.layoutValue);
+			this.view.setPalette(this.paletteValue);
 			this.view.setData(this.dataValue);
 			if (this.focusValue !== null) this.view.setFocus(this.focusValue, this.depthValue);
 			if (this.pendingState) {

@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Link graph: a `given` layout, `setLayout('given')` with `setGivenPositions(positions)` (and the `<sa-relations>` properties `layout` and `givenPositions`), places the notes at positions chosen by the host, such as by meaning, scaled by `givenTargets`; notes without one stand in a column to the right. Switching between `force` and `given` moves the notes from where they are and keeps the selection. `layoutMode()` and the type `RelationsLayout`.
 - Link graph: semantic overlays take a colour of their own, `Theme.semantic`, read from `--sa-semantic` (teal by default), even next to the selection, so they are never taken for links.
 - Link graph: `setSemanticForce(strength)` and the `<sa-relations>` property `semanticForce` (0 to 1, 0 by default) let semantic overlays pull their notes together in the layout, weaker than a written link below 1. A change goes on from where the notes are, keeping the camera and the selection. `Atlas.createSimulation` takes the engine's `SimulationOptions`.
+- Group palettes: `PALETTES` (`muted`, the default, `vibrant` and `okabe-ito`, all readable with colour-blindness), `PaletteName`, `isPaletteName`, `colourOf(group, palette)`, the `palette` option of `categoricalColours`, and `setPalette(name)` / `palette()` on the link graph with the `<sa-relations>` property `palette`, which recolour the groups without moving the notes.
 - Experimental pinned Clipstral text/image embedding adapter for `SemanticIndex` and an opt-in local Python process transport for Node/Electron hosts. The current WASM engine and Obsidian/PWO model selectors do not yet support it.
 
 ## [0.26.1] - 2026-12-11
@@ -550,7 +551,7 @@ view.fitAll();
 
 ## Encodings
 
-- `categoricalColours(values, { max, colourOf, otherLabel, missingLabel })`: the 17 most frequent values get a colour of the palette (or the colour given by `colourOf`, for example a cluster's), the others "other", missing values grey.
+- `categoricalColours(values, { max, palette, colourOf, otherLabel, missingLabel })`: the most frequent values (17 with the default `muted` palette, one less than the size of the palette) get a colour of the palette (or the colour given by `colourOf`, for example a cluster's), the others "other", missing values grey.
 - `numericColours(values)`: viridis by rank; missing values (NaN) grey and counted apart.
 - `sizes(values)`: 0 to 1 by rank; `null` gives a fixed size.
 
@@ -681,7 +682,7 @@ view.dispose();
 
 ## Reading
 
-- **Colours**: Paul Tol's palettes (18 colours readable with colour-blindness), chosen by the cluster's stable identifier, so a cluster keeps its colour from one analysis to the next. Each name is drawn on the map and in the legend, so colour is never the only cue.
+- **Colours**: Paul Tol's palettes (18 colours readable with colour-blindness), chosen by the cluster's stable identifier, so a cluster keeps its colour from one analysis to the next. Each name is drawn on the map and in the legend, so colour is never the only cue. `PALETTES` names the palettes a host can offer: `muted` (this one, the default), `vibrant` (Paul Tol's, 7 colours) and `okabe-ito` (Okabe and Ito's, 8 colours, grey instead of black), all readable with colour-blindness; `colourOf(group, palette)` gives a group's colour in one of them.
 - **Size** of a point: the `size` given, 0 to 1. Centrality, the cosine to the cluster centroid, is a good default.
 - **Names**: drawn larger for larger clusters, kept inside the frame, and skipped when they would overlap a larger one.
 - **Instability**: a cluster whose stability is below 0.6 is marked as unstable in the table.
@@ -999,7 +1000,7 @@ Event `sa-open` (`detail: { id }`, bubbles, composed) is sent on double-click, o
 - **Node size** grows with the number of links.
 - **Labels** are always shown for the selected, hovered and focused notes and for the neighbours of the selection. Everyone else is labelled when zoomed in, the most linked first, skipping labels that would overlap.
 - **Status line** (`role="status"`): number of notes, links and unresolved links.
-- **Colours** come from CSS custom properties, so the host's light or dark theme decides: `--sa-node`, `--sa-accent`, `--sa-edge`, `--sa-text`, `--sa-background`, `--sa-font`, and `--sa-semantic` for the semantic overlays.
+- **Colours** come from CSS custom properties, so the host's light or dark theme decides: `--sa-node`, `--sa-accent`, `--sa-edge`, `--sa-text`, `--sa-background`, `--sa-font`, and `--sa-semantic` for the semantic overlays. Group colours come from a palette: `setPalette(name)` (the `palette` property of `<sa-relations>`, see `PALETTES`) changes it without moving the notes, and `groupColour(group)` follows it, for a legend.
 
 ## Motion and resources
 

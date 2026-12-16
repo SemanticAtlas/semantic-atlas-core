@@ -30,7 +30,7 @@ view.fitAll();
 
 ## Encodings
 
-- `categoricalColours(values, { max, colourOf, otherLabel, missingLabel })`: the 17 most frequent values get a colour of the palette (or the colour given by `colourOf`, for example a cluster's), the others "other", missing values grey.
+- `categoricalColours(values, { max, palette, colourOf, otherLabel, missingLabel })`: the most frequent values (17 with the default `muted` palette, one less than the size of the palette) get a colour of the palette (or the colour given by `colourOf`, for example a cluster's), the others "other", missing values grey.
 - `numericColours(values)`: viridis by rank; missing values (NaN) grey and counted apart.
 - `sizes(values)`: 0 to 1 by rank; `null` gives a fixed size.
 
